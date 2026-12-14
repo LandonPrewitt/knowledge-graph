@@ -16,15 +16,15 @@ export type AutoLayoutResult = {
   containers: ContainerBox[];
 };
 
-const NODE_WIDTH = 224;
-const NODE_HEIGHT = 68;
+const NODE_WIDTH = 222;
+const NODE_HEIGHT = 66;
 
 const elk = new ELK();
 
-function paddingForDepth(depth: number): { top: number; side: number } {
-  if (depth === 0) return { top: 82, side: 38 };
-  if (depth === 1) return { top: 56, side: 26 };
-  return { top: 44, side: 20 };
+function paddingForDepth(depth: number): { top: number; side: number; bottom: number } {
+  if (depth === 0) return { top: 62, side: 22, bottom: 22 };
+  if (depth === 1) return { top: 42, side: 16, bottom: 16 };
+  return { top: 34, side: 12, bottom: 12 };
 }
 
 function buildSubgroupNode(
@@ -63,11 +63,10 @@ function buildSubgroupNode(
   return {
     id: elkId,
     layoutOptions: {
-      "elk.algorithm": "layered",
-      "elk.direction": depth % 2 === 0 ? "RIGHT" : "DOWN",
-      "elk.spacing.nodeNode": depth === 1 ? "28" : "22",
-      "elk.layered.spacing.nodeNodeBetweenLayers": depth === 1 ? "46" : "36",
-      "elk.padding": `[top=${pad.top},left=${pad.side},bottom=${pad.side},right=${pad.side}]`,
+      "elk.algorithm": "rectpacking",
+      "elk.aspectRatio": childContainers.length > 0 ? "1.6" : "1.8",
+      "elk.spacing.nodeNode": depth === 1 ? "16" : "12",
+      "elk.padding": `[top=${pad.top},left=${pad.side},bottom=${pad.bottom},right=${pad.side}]`,
     },
     children,
   };
@@ -90,7 +89,6 @@ function buildGroupNode(
     if (built) childContainers.push(built);
   }
 
-  // Concepts that belong directly to the top-level group (no subgroupId)
   const directConcepts = conceptsByContainer.get(`__group__:${g.id}`) ?? [];
   const conceptNodes: ElkNode[] = directConcepts.map((c) => ({
     id: c.id,
@@ -105,24 +103,23 @@ function buildGroupNode(
   return {
     id: elkId,
     layoutOptions: {
-      "elk.algorithm": "layered",
-      "elk.direction": "RIGHT",
-      "elk.spacing.nodeNode": "36",
-      "elk.layered.spacing.nodeNodeBetweenLayers": "58",
-      "elk.padding": `[top=${pad.top},left=${pad.side},bottom=${pad.side},right=${pad.side}]`,
+      "elk.algorithm": "rectpacking",
+      "elk.aspectRatio": "1.55",
+      "elk.spacing.nodeNode": "18",
+      "elk.padding": `[top=${pad.top},left=${pad.side},bottom=${pad.bottom},right=${pad.side}]`,
     },
     children: [...childContainers, ...conceptNodes],
   };
 }
 
 /**
- * Computes a recursive compound grouped layout using ELK layered algorithm so
- * top-level groups and arbitrarily nested subgroups are visually distinguished.
+ * Computes a compact, dense recursive compound layout using ELK rectpacking so
+ * groups and arbitrarily nested subgroups pack tightly with minimal panning.
  */
 export async function computeAutoLayout(
   bundle: DatasetBundle,
 ): Promise<AutoLayoutResult> {
-  const { subject, concepts: conceptsFile, relationships: relFile } = bundle;
+  const { subject, concepts: conceptsFile } = bundle;
 
   const conceptsByContainer = new Map<string, Concept[]>();
   for (const c of conceptsFile.concepts) {
@@ -144,19 +141,12 @@ export async function computeAutoLayout(
   const graph: ElkNode = {
     id: "root",
     layoutOptions: {
-      "elk.algorithm": "layered",
-      "elk.direction": "RIGHT",
-      "elk.hierarchyHandling": "INCLUDE_CHILDREN",
-      "elk.spacing.nodeNode": "76",
-      "elk.layered.spacing.nodeNodeBetweenLayers": "110",
-      "elk.aspectRatio": "1.6",
+      "elk.algorithm": "rectpacking",
+      "elk.aspectRatio": "1.65",
+      "elk.spacing.nodeNode": "34",
+      "elk.padding": "[top=0,left=0,bottom=0,right=0]",
     },
     children,
-    edges: relFile.relationships.map((r, i) => ({
-      id: `e${i}`,
-      sources: [r.from],
-      targets: [r.to],
-    })),
   };
 
   const laidOut = await elk.layout(graph);
@@ -185,8 +175,8 @@ export async function computeAutoLayout(
       const meta = metaByElkId.get(child.id);
 
       if (meta) {
-        const w = Math.max(child.width ?? 280, NODE_WIDTH + 48);
-        const h = Math.max(child.height ?? 140, NODE_HEIGHT + 72);
+        const w = Math.max(child.width ?? 260, NODE_WIDTH + 24);
+        const h = Math.max(child.height ?? 110, NODE_HEIGHT + 44);
         rawContainers.push({
           ...meta,
           x: absX,
