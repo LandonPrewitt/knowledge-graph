@@ -23,7 +23,7 @@
         {
           "prompt": "How is a dataset organized?",
           "answer": "An example is one unit of observation. A field is one property of that unit. A dataset can contain tables, text, images or multiple types together.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -51,7 +51,7 @@
         {
           "prompt": "Does a feature have to be a number?",
           "answer": "A raw feature can be a category, word or measurement. A neural network needs a numerical representation of it before doing calculations.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -79,7 +79,7 @@
         {
           "prompt": "What separates a label from a feature?",
           "answer": "The label is what the model should predict. Features are what it can use to predict it. The same column can play different roles for different tasks.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -107,7 +107,7 @@
         {
           "prompt": "How does supervision work?",
           "answer": "The training procedure predicts an answer, compares it with the supplied target and adjusts the rule to reduce future errors. The target is generally unavailable when the model is used.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -135,7 +135,7 @@
         {
           "prompt": "What does a classifier actually return?",
           "answer": "It can return a score for each category. A decision rule turns scores into a label, such as selecting the highest score or applying a threshold.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -163,7 +163,7 @@
         {
           "prompt": "What makes a number a regression target?",
           "answer": "Its numerical distance has meaning. Predicting 21 instead of 20 can be a smaller error than predicting 50. Categories numbered 20, 21 and 50 need not have that property.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -191,7 +191,7 @@
         {
           "prompt": "How can a method learn without answers?",
           "answer": "It can optimize a property of the inputs themselves, such as how closely similar points can be grouped or how accurately a compact representation reconstructs the data.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -219,7 +219,7 @@
         {
           "prompt": "How does a cluster form?",
           "answer": "In k-means, choose a number of groups and initial centers. Assign each point to its nearest center, move each center to the average of its assigned points and repeat until stable. The groups emerge from distances. Classification starts with known categories.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -247,7 +247,7 @@
         {
           "prompt": "Where does the learning signal come from?",
           "answer": "Part of an example is withheld and becomes the target. The system can measure a prediction error because the hidden part was available before the example was transformed.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -275,7 +275,7 @@
         {
           "prompt": "Can cleaning distort the data?",
           "answer": "Yes. An unusual measurement may be a valid rare case. Check how it was collected before treating it as an error.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -303,7 +303,7 @@
         {
           "prompt": "What exactly gets learned?",
           "answer": "Training selects a rule or adjusts numbers inside a rule. The resulting model can take a new input and produce a prediction without looking up a supplied answer.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -331,7 +331,7 @@
         {
           "prompt": "What is a layer?",
           "answer": "A layer transforms one collection of numbers into another. Nonlinear operations between layers allow the network to learn relationships more complex than a single weighted sum.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -359,7 +359,7 @@
         {
           "prompt": "What does one weight do?",
           "answer": "A weight multiplies one input signal before it is combined with others. A negative weight reverses the contribution’s sign. A zero weight removes that direct contribution.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -387,7 +387,7 @@
         {
           "prompt": "How does loss differ from accuracy?",
           "answer": "Accuracy asks whether the final choice is right. Loss can distinguish how certain the model was and often provides a smooth signal for adjusting weights.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -416,7 +416,7 @@
         {
           "prompt": "Why penalize a confident mistake so heavily?",
           "answer": "As the predicted probability of the correct outcome approaches zero, its negative logarithm grows without bound. The cost therefore reflects how surprising the observed answer was.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -444,7 +444,7 @@
         {
           "prompt": "How is this different from an optimizer?",
           "answer": "Backpropagation calculates sensitivities by following operations in reverse. An optimizer decides how to use those sensitivities to change parameters.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -472,7 +472,7 @@
         {
           "prompt": "How do you read a gradient entry?",
           "answer": "A positive entry means that a small increase in that parameter tends to raise the measured quantity locally. Its magnitude gives the rate per unit change.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -500,7 +500,7 @@
         {
           "prompt": "Why subtract the gradient?",
           "answer": "The gradient points uphill locally. Taking a small step the other way is predicted to reduce the loss. A large step can go beyond where that approximation works.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -528,7 +528,7 @@
         {
           "prompt": "Is the learning rate a model weight?",
           "answer": "It is a setting of the training algorithm. It controls how updates are made and may change on a schedule. It is usually unnecessary for making predictions afterward.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -556,7 +556,7 @@
         {
           "prompt": "What does the W stand for?",
           "answer": "Weight decay. AdamW applies a separate shrinkage step to weights so the adaptive scaling of the gradient does not also rescale the decay.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -585,7 +585,7 @@
         {
           "prompt": "What is batch size?",
           "answer": "It counts examples grouped together. Larger training batches usually produce less noisy gradient estimates but require more working memory at a given sequence length.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -613,7 +613,7 @@
         {
           "prompt": "Is one epoch one update?",
           "answer": "Only if the entire dataset is used for a single update. Ordinarily an epoch contains many batches and therefore many updates.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -641,7 +641,7 @@
         {
           "prompt": "Does tokenization understand meaning?",
           "answer": "Its immediate job is to encode text as IDs using consistent rules. Representations that reflect meaning are learned through the model’s subsequent calculations.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -669,7 +669,7 @@
         {
           "prompt": "Is a token a word?",
           "answer": "Sometimes. The boundaries depend on the tokenizer. Spaces, punctuation and parts of long words can each consume token positions.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -697,7 +697,7 @@
         {
           "prompt": "Why does vocabulary size matter?",
           "answer": "A larger inventory can represent some phrases with fewer tokens. It also requires more entries in the embedding table and usually more possible scores at each output step.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -725,7 +725,7 @@
         {
           "prompt": "How is an embedding different from an ID?",
           "answer": "An ID identifies a row. The row contains learned numbers that a model can combine and compare. Nearby ID numbers alone say nothing about similarity.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -753,7 +753,7 @@
         {
           "prompt": "What does a dimension mean?",
           "answer": "A dimension is one position in the list. A vector of 768 numbers has 768 coordinates. In learned representations, individual coordinates may have no simple name.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -781,7 +781,7 @@
         {
           "prompt": "What do the values mean?",
           "answer": "One means the directions agree, zero means they are perpendicular and minus one means they are opposite. Whether that represents semantic similarity depends on the embedding model.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -809,7 +809,7 @@
         {
           "prompt": "How are results retrieved?",
           "answer": "A system commonly encodes documents ahead of time, then encodes the search query in a compatible space and looks up nearby document vectors.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -837,7 +837,7 @@
         {
           "prompt": "How can a position be encoded?",
           "answer": "One approach adds a position-specific pattern of numbers to the input. Another rotates query and key vectors so the score depends on relative position.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -865,7 +865,7 @@
         {
           "prompt": "Is a larger window the same as better recall?",
           "answer": "A larger window allows more input positions. It does not guarantee that the model will identify and correctly use every relevant detail within them.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -893,7 +893,7 @@
         {
           "prompt": "Is a transformer the same as an LLM?",
           "answer": "A transformer is an architecture, meaning a way of organizing calculations. A large language model is a trained system defined by its scale and language task. Transformers can also process images.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -921,7 +921,7 @@
         {
           "prompt": "What is an attention head?",
           "answer": "One head computes a set of matches and returns a weighted combination of values. Multiple heads run in parallel with separate learned transformations.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -949,7 +949,7 @@
         {
           "prompt": "Where does a query come from?",
           "answer": "A learned matrix transforms the current token representation into a query. It is an internal array of numbers, even when the user has typed no question.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -977,7 +977,7 @@
         {
           "prompt": "Why keep a key separate from a value?",
           "answer": "The information useful for deciding relevance can differ from the information worth retrieving. Separate transformations let the model learn the two roles independently.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1005,7 +1005,7 @@
         {
           "prompt": "Does a higher attention score change the value?",
           "answer": "It changes how much the value contributes to the weighted sum. The stored vector itself can be reused by another query with a different weight.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1033,7 +1033,7 @@
         {
           "prompt": "How does the mask block information?",
           "answer": "For a prediction at a given position, scores for disallowed future keys are effectively set to negative infinity before normalization. Their resulting attention weights are zero.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1061,7 +1061,7 @@
         {
           "prompt": "What makes it different from attention?",
           "answer": "It transforms features inside one position at a time. Attention mixes information across positions. A transformer alternates these operations.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1089,7 +1089,7 @@
         {
           "prompt": "What is added to what?",
           "answer": "A block receives a vector x, computes a change F(x) and returns x + F(x). If the change is zero, the original information passes through.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1117,12 +1117,12 @@
         {
           "prompt": "What does expert mean here?",
           "answer": "An expert is a trainable subnetwork. It may become useful for particular input patterns, but it need not correspond to a topic or human profession.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         },
         {
           "prompt": "Does an MoE model only need the active experts in memory, or must the entire model still be loaded?",
           "answer": "The entire model—all experts plus shared layers—still needs to be loaded in memory for normal-speed inference, because the router selects different experts for every individual token at every layer. MoE saves compute (FLOPs) and speeds up generation rather than shrinking memory. Overflow experts can be offloaded to slower CPU RAM or SSD, at the cost of slower generation.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-14T07:55:52.061Z"
         }
       ],
       "notes": []
@@ -1150,7 +1150,7 @@
         {
           "prompt": "How does routing choose an expert?",
           "answer": "A learned transformation produces a score for each available block. A common rule activates the highest-scoring few and weights their contributions using those scores.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1178,7 +1178,7 @@
         {
           "prompt": "What is shared and what stays independent?",
           "answer": "Several heads read the same keys and values. Each has a different query, so the heads can assign different weights to the same history.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1207,7 +1207,7 @@
         {
           "prompt": "Where is the learned information stored?",
           "answer": "Patterns are distributed across many learned parameters. A particular fact usually has no single identifiable storage location that can be read like a database row.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1235,7 +1235,7 @@
         {
           "prompt": "What is left when pretraining ends?",
           "answer": "A saved set of learned parameters, often called a checkpoint. The checkpoint can be used directly or adapted through additional training.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1263,7 +1263,7 @@
         {
           "prompt": "What exactly is predicted?",
           "answer": "The output is a probability for each vocabulary entry given the earlier sequence. Choosing one entry from that distribution is a separate decoding decision.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1291,7 +1291,7 @@
         {
           "prompt": "Why use raw scores before probabilities?",
           "answer": "A model can produce any real number without enforcing limits. A separate conversion step ensures the final probabilities lie between zero and one and sum to one.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1320,7 +1320,7 @@
         {
           "prompt": "Why does the largest score get more probability?",
           "answer": "Exponentiation makes a score advantage multiplicative. A two-point lead gives about 7.4 times the probability, regardless of the original scores.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1348,7 +1348,7 @@
         {
           "prompt": "Does temperature change the ranking?",
           "answer": "For positive temperatures the ranking stays the same. Dividing by the temperature changes the gaps between scores, so sampling becomes more or less concentrated.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1376,7 +1376,7 @@
         {
           "prompt": "What role does randomness play?",
           "answer": "The probabilities define how often each token should be chosen over many draws. A random draw picks a particular outcome, so two runs may differ.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1404,7 +1404,7 @@
         {
           "prompt": "How does top-p differ from top-k?",
           "answer": "Top-k keeps a fixed number of candidates. Top-p keeps enough candidates to reach a probability total, so the number can change at every position.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1432,7 +1432,7 @@
         {
           "prompt": "Why might greedy decoding miss the best sentence?",
           "answer": "It considers only the current step. A slightly less likely first choice can lead to a much more likely continuation overall.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1460,7 +1460,7 @@
         {
           "prompt": "Can the output change while weights stay fixed?",
           "answer": "Yes. The input, previous tokens and random sampling decisions can all change the next prediction without any training taking place.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1488,7 +1488,7 @@
         {
           "prompt": "What changes during fine-tuning?",
           "answer": "Training modifies parameters or adds trainable ones. Those changes persist in the saved model or adapter, unlike an instruction supplied for only one conversation.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1516,7 +1516,7 @@
         {
           "prompt": "How is it different from writing a prompt?",
           "answer": "A prompt influences the current prediction through the input. Instruction tuning changes learned behavior by training on many examples of requests and desirable responses.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1544,7 +1544,7 @@
         {
           "prompt": "What does low rank mean?",
           "answer": "A large table of changes is expressed as two smaller tables multiplied together. Their narrow shared dimension limits how many independent directions of change can be represented.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1572,7 +1572,7 @@
         {
           "prompt": "What stays frozen and what learns?",
           "answer": "The compressed base weights remain fixed. Training adjusts the small adapter matrices. The precision used for arithmetic can be higher than the precision used for storage.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1601,7 +1601,7 @@
         {
           "prompt": "Why can a smaller model imitate a larger one?",
           "answer": "The teacher supplies informative targets on a chosen range of inputs. The student can approximate those behaviors without reproducing every ability or internal calculation of the teacher.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1629,7 +1629,7 @@
         {
           "prompt": "What is one preference example?",
           "answer": "It typically contains a prompt, a chosen answer and a rejected answer. The ordering says which response was preferred, without specifying an absolute quality score.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1657,7 +1657,7 @@
         {
           "prompt": "What does a reward score mean?",
           "answer": "Usually the ordering between two outputs for the same prompt matters most. A larger number need not correspond to a calibrated probability of correctness.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1685,7 +1685,7 @@
         {
           "prompt": "What is a policy?",
           "answer": "A policy is a rule that assigns actions or action probabilities to a situation. In language generation, the situation is the text so far and a possible action is choosing the next token.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1714,7 +1714,7 @@
         {
           "prompt": "Where do humans enter the process?",
           "answer": "People provide judgments, often by ranking alternative answers. A learned scoring model can generalize those judgments so people need not review every training response.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1743,7 +1743,7 @@
         {
           "prompt": "How can preferences train a model without a separate judge?",
           "answer": "The training loss compares how strongly the model favors a chosen reply over a rejected one relative to a reference. Updating that difference directly uses the human comparison.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1771,7 +1771,7 @@
         {
           "prompt": "Why compare answers to the same prompt?",
           "answer": "The group provides a local baseline for difficulty. An answer is reinforced according to its reward relative to other attempts at that problem.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1799,7 +1799,7 @@
         {
           "prompt": "What makes a verifier reliable?",
           "answer": "It must measure the desired property. A program that passes a few tests might still fail on other inputs, so the scope of the checks matters.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1827,7 +1827,7 @@
         {
           "prompt": "What gets lost during quantization?",
           "answer": "Values that fall into the same level become indistinguishable. A scale maps stored codes back to approximate numbers, but cannot restore the original distinctions.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1855,7 +1855,7 @@
         {
           "prompt": "Does pruning automatically speed up a model?",
           "answer": "Only if the implementation saves work. A dense calculation may still multiply by zeros. Removing whole blocks or using sparse kernels can avoid those operations.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1883,7 +1883,7 @@
         {
           "prompt": "Why do two models with the same parameter count occupy different space?",
           "answer": "Each parameter can use a different number of bits. Storage also includes information for decoding compressed values and sometimes uncompressed parts.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1911,7 +1911,7 @@
         {
           "prompt": "Why can earlier keys and values be reused?",
           "answer": "In causal attention, earlier positions cannot see newly appended text. Their computed information stays valid while the model and earlier input remain unchanged.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1940,7 +1940,7 @@
         {
           "prompt": "Does this change the model weights?",
           "answer": "This compresses temporary attention data produced by a specific input. It can be used independently of how the permanent model parameters are stored.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1968,7 +1968,7 @@
         {
           "prompt": "Is attention approximated to save time?",
           "answer": "The algorithm reorganizes the same mathematical calculation into smaller blocks. Ordinary numerical rounding can differ, but it need not discard any allowed token pairs.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -1997,7 +1997,7 @@
         {
           "prompt": "What happens when a draft token is rejected?",
           "answer": "The target procedure supplies a corrected token and discards later guesses that relied on the rejected prefix. The algorithm resumes from the accepted text.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -2025,7 +2025,7 @@
         {
           "prompt": "What makes continuous batching different?",
           "answer": "A static batch stays together until it finishes. A continuous scheduler can replace completed requests with waiting ones between token generation steps.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -2053,7 +2053,7 @@
         {
           "prompt": "Does higher throughput mean faster replies?",
           "answer": "A server can complete more total work by sharing calculations across requests while each individual request waits longer. Throughput and latency measure different outcomes.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -2081,7 +2081,7 @@
         {
           "prompt": "Which delay is being measured?",
           "answer": "Time to first token includes waiting and prompt processing. Time between output tokens describes the reading pace. End-to-end latency runs through the final token.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -2109,7 +2109,7 @@
         {
           "prompt": "What occupies memory besides weights?",
           "answer": "Intermediate results, temporary workspaces and stored attention history take space during inference. Training often adds gradients and the optimizer’s running statistics.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -2137,7 +2137,7 @@
         {
           "prompt": "What separates evaluation from training?",
           "answer": "Training changes a model. Evaluation fixes the system being tested, measures its outputs and summarizes how well they satisfy a criterion.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -2165,7 +2165,7 @@
         {
           "prompt": "Why keep a separate validation set?",
           "answer": "Comparing candidate models on their own training examples rewards memorization. A separate comparison set gives a better basis for choosing settings.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -2193,7 +2193,7 @@
         {
           "prompt": "Why avoid repeatedly consulting test scores?",
           "answer": "Each decision made using the score indirectly adapts the system to that sample. A new independent test is then needed for a clean final estimate.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -2221,7 +2221,7 @@
         {
           "prompt": "How can you tell whether learning transfers?",
           "answer": "Compare performance on familiar examples and independently collected examples. Good results on a similar population still leave uncertainty about very different settings.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -2249,7 +2249,7 @@
         {
           "prompt": "What causes the gap between training and new data?",
           "answer": "A flexible model can fit random quirks that occur only in the training sample. More representative data, constraints or stopping earlier can reduce the gap.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -2277,7 +2277,7 @@
         {
           "prompt": "How does regularization affect training?",
           "answer": "It changes what the optimizer favors or what the network sees while learning. A slightly worse training fit can be worthwhile when performance improves on new examples.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -2305,7 +2305,7 @@
         {
           "prompt": "Are the dropped units permanently deleted?",
           "answer": "No. A new random mask is sampled during training. Ordinary inference uses all units, unlike pruning which can remove connections permanently.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -2333,7 +2333,7 @@
         {
           "prompt": "What can accuracy hide?",
           "answer": "Every example counts equally. A model can miss every member of a rare category and still score highly if the common category dominates.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -2361,7 +2361,7 @@
         {
           "prompt": "What does a perplexity of 10 mean?",
           "answer": "The observed tokens had a geometric mean predicted probability of one tenth. That is as surprising on average as choosing among ten equally likely options at each step.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -2389,7 +2389,7 @@
         {
           "prompt": "How can a model sound certain and be wrong?",
           "answer": "The training signal rewards predicting plausible text. A plausible sequence of words may express a claim for which there is no supporting evidence.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -2417,7 +2417,7 @@
         {
           "prompt": "How is a benchmark different from a metric?",
           "answer": "A metric defines a calculation, such as accuracy. A benchmark also specifies the tasks, data and conditions under which that calculation is used.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []

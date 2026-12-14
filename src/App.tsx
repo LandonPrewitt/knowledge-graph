@@ -3,6 +3,7 @@ import { NewGraphModal } from "./Editor";
 import { buildGraphModelWithLayout, type GraphModel } from "./engine/graphModel";
 import { getExtension } from "./extensions/registry";
 import Graph from "./Graph";
+import { Notebook } from "./Notebook";
 import type { DatasetBundle, Preferences, SubjectUserState } from "./schema";
 import {
   cloneGraphToLocal,
@@ -43,6 +44,10 @@ export default function App() {
   const [saved, setSaved] = useState(true);
   const [cloning, setCloning] = useState(false);
   const [creatingGraph, setCreatingGraph] = useState(false);
+  const [pendingJump, setPendingJump] = useState<{
+    id: string;
+    nonce: number;
+  } | null>(null);
 
   const refreshLibrary = useCallback(async (preferredSlug?: string) => {
     const [listing, loadedPrefs] = await Promise.all([
@@ -298,15 +303,24 @@ export default function App() {
           </div>
         </header>
 
-          {extension && (
-            <nav aria-label="Views">
-              <button
-                aria-pressed={activeTab === "map"}
-                onClick={() => setActiveTab("map")}
-              >
-                Knowledge map
-              </button>
-              {extension.tabs.map((tab) => (
+          <nav aria-label="Views">
+            <button
+              aria-pressed={activeTab === "map"}
+              onClick={() => setActiveTab("map")}
+            >
+              Knowledge map
+            </button>
+            <button
+              aria-pressed={activeTab === "notebook"}
+              onClick={() => {
+                setActiveTab("notebook");
+                window.scrollTo(0, 0);
+              }}
+            >
+              Q&amp;A + Notes
+            </button>
+            {extension &&
+              extension.tabs.map((tab) => (
                 <button
                   key={tab.id}
                   aria-pressed={activeTab === tab.id}
@@ -319,8 +333,7 @@ export default function App() {
                   {tab.label}
                 </button>
               ))}
-            </nav>
-          )}
+          </nav>
 
           {error ? (
             <div className="emptyState">
@@ -344,7 +357,16 @@ export default function App() {
               storageMode={storageMode}
               expanded={prefs.expandedSections}
               onChangeExpanded={handleChangeExpanded}
+              initialSelection={pendingJump}
               extensionLessonFor={extensionLessonFor}
+            />
+          ) : activeTab === "notebook" ? (
+            <Notebook
+              model={loaded.model}
+              onJumpToEntity={(entityId) => {
+                setPendingJump({ id: entityId, nonce: Date.now() });
+                setActiveTab("map");
+              }}
             />
           ) : extension ? (
             extension.renderTab(activeTab, setActiveTab)

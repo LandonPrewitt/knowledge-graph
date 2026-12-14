@@ -98,6 +98,7 @@ export type GraphProps = {
   onChangeExpanded: (
     updater: (prev: Record<string, boolean>) => Record<string, boolean>,
   ) => void;
+  initialSelection?: { id: string; nonce: number } | null;
   extensionLessonFor?: (
     conceptId: string,
   ) => { label: string; open: () => void } | undefined;
@@ -123,6 +124,7 @@ export default function Graph({
   storageMode,
   expanded,
   onChangeExpanded,
+  initialSelection,
   extensionLessonFor,
 }: GraphProps) {
   const allPoints = [...model.points.values()];
@@ -398,6 +400,24 @@ export default function Graph({
       open(nodeId, focusConcept);
     }
   }
+
+  useEffect(() => {
+    if (!initialSelection) return;
+    const entity = model.entityById.get(initialSelection.id);
+    if (!entity) return;
+    setPathMode(false);
+    setEditorMode(null);
+    if (entity.kind === "group") {
+      setTag("@" + entity.id);
+      isolate(false);
+      choose("");
+    } else {
+      setTag("");
+      isolate(false);
+      choose(entity.id);
+      arm(entity.id);
+    }
+  }, [initialSelection, model]);
 
   function leaveFocus() {
     const view = previousView.current;

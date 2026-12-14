@@ -43,7 +43,7 @@
             {
               "prompt": "What happens if a model trains on messy or mislabeled data?",
               "answer": "The model learns the errors and duplicates as if they were real patterns, limiting accuracy no matter how sophisticated the architecture is.",
-              "createdAt": "2026-12-14T07:51:30.715Z"
+              "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
           "notes": []
@@ -68,7 +68,7 @@
             {
               "prompt": "How do you decide between classification and regression for a task?",
               "answer": "Use classification when the output belongs to a fixed set of categories, and regression when the output is a number on a continuous scale.",
-              "createdAt": "2026-12-14T07:51:30.715Z"
+              "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
           "notes": []
@@ -93,7 +93,7 @@
             {
               "prompt": "Why is learning from unlabeled data essential for modern language models?",
               "answer": "Human-labeled datasets are expensive and small, whereas raw text is abundant; self-supervision lets models learn language structure from trillions of unlabeled tokens.",
-              "createdAt": "2026-12-14T07:51:30.715Z"
+              "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
           "notes": []
@@ -116,7 +116,7 @@
         {
           "prompt": "Why does framing the data and task come before choosing a model architecture?",
           "answer": "Whether you have labels, categories, continuous numbers, or raw unlabeled text determines which learning paradigm and loss function can work at all.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -146,7 +146,7 @@
             {
               "prompt": "Where does a trained neural network actually store what it has learned?",
               "answer": "In its numerical weights and biases—the learned parameters that scale and combine signals as data flows through each layer.",
-              "createdAt": "2026-12-14T07:51:30.715Z"
+              "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
           "notes": []
@@ -176,7 +176,7 @@
                 {
                   "prompt": "Does backpropagation change the model's weights?",
                   "answer": "No. Backpropagation calculates the gradient of the loss with respect to each weight; a separate optimizer step applies the actual weight update.",
-                  "createdAt": "2026-12-14T07:51:30.715Z"
+                  "createdAt": "2026-12-13T18:00:00.000Z"
                 }
               ],
               "notes": []
@@ -202,7 +202,7 @@
                 {
                   "prompt": "Why do practitioners tune learning rate and batch size together?",
                   "answer": "Larger batches give smoother gradient estimates while the learning rate controls step size; a mismatch can cause training to stall or diverge.",
-                  "createdAt": "2026-12-14T07:51:30.715Z"
+                  "createdAt": "2026-12-13T18:00:00.000Z"
                 }
               ],
               "notes": []
@@ -226,7 +226,7 @@
             {
               "prompt": "Why is training split into measuring error and applying updates as two distinct stages?",
               "answer": "Backpropagation only computes how sensitive the loss is to each weight; an optimizer then decides how far and in what direction to move those weights safely.",
-              "createdAt": "2026-12-14T07:51:30.715Z"
+              "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
           "notes": []
@@ -250,7 +250,7 @@
         {
           "prompt": "What is the repeating loop at the heart of neural network training?",
           "answer": "Make a prediction, measure the loss against the target, compute gradients backward through the network, and step the weights with an optimizer.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -280,7 +280,7 @@
             {
               "prompt": "Why do modern LLMs use subword tokens instead of whole words or single characters?",
               "answer": "Subwords keep the vocabulary compact while still handling rare words, typos, and multiple languages without exploding sequence length.",
-              "createdAt": "2026-12-14T07:51:30.715Z"
+              "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
           "notes": []
@@ -306,7 +306,7 @@
             {
               "prompt": "How does semantic search match two sentences that share no exact words?",
               "answer": "Both sentences are encoded into dense vectors whose directions are close in embedding space, yielding high cosine similarity despite different wording.",
-              "createdAt": "2026-12-14T07:51:30.715Z"
+              "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
           "notes": []
@@ -332,7 +332,7 @@
             {
               "prompt": "Why does a Transformer need explicit position encoding?",
               "answer": "Self-attention compares all token pairs in parallel without inherent sequence order, so position information must be injected to distinguish word order.",
-              "createdAt": "2026-12-14T07:51:30.715Z"
+              "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
           "notes": []
@@ -356,7 +356,7 @@
         {
           "prompt": "Why can't a neural network operate directly on raw characters or words without embeddings?",
           "answer": "Neural networks multiply and add real numbers; embeddings map discrete token IDs into continuous vectors where similar meanings occupy nearby directions.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -386,7 +386,7 @@
             {
               "prompt": "Why are residual connections critical in deep Transformers?",
               "answer": "They provide a direct highway for gradients during backpropagation, preventing learning signals from vanishing across dozens of stacked layers.",
-              "createdAt": "2026-12-14T07:51:30.715Z"
+              "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
           "notes": []
@@ -415,7 +415,7 @@
                 {
                   "prompt": "Why does attention use separate key and value vectors for each token?",
                   "answer": "A token can match a query based on one aspect of its role (its key) while contributing different information to the output (its value).",
-                  "createdAt": "2026-12-14T07:51:30.715Z"
+                  "createdAt": "2026-12-13T18:00:00.000Z"
                 }
               ],
               "notes": []
@@ -440,7 +440,7 @@
                 {
                   "prompt": "What does a causal mask prevent during language model training?",
                   "answer": "It blocks each token position from attending to later positions so the model cannot cheat by peeking at the answer it is supposed to predict.",
-                  "createdAt": "2026-12-14T07:51:30.715Z"
+                  "createdAt": "2026-12-13T18:00:00.000Z"
                 }
               ],
               "notes": []
@@ -463,7 +463,7 @@
             {
               "prompt": "What problem does attention solve compared to reading text strictly one word at a time?",
               "answer": "It lets any token directly inspect any earlier token in a single step, capturing long-range dependencies without squeezing everything through one fixed state vector.",
-              "createdAt": "2026-12-14T07:51:30.715Z"
+              "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
           "notes": []
@@ -488,7 +488,7 @@
             {
               "prompt": "How does Mixture of Experts grow model capacity without proportionally increasing compute per token?",
               "answer": "A router sends each token to only the top-ranked experts rather than running every feed-forward block on every token.",
-              "createdAt": "2026-12-14T07:51:30.715Z"
+              "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
           "notes": []
@@ -511,7 +511,7 @@
         {
           "prompt": "What are the two main sub-layers inside a standard Transformer block?",
           "answer": "An attention layer that mixes information across token positions, followed by a feed-forward layer that transforms each token's representation independently.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -541,7 +541,7 @@
             {
               "prompt": "What is the main difference between pretraining and inference?",
               "answer": "Pretraining computes gradients and updates billions of weights across massive corpora, while inference keeps weights frozen to generate replies for new prompts.",
-              "createdAt": "2026-12-14T07:51:30.715Z"
+              "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
           "notes": []
@@ -567,7 +567,7 @@
             {
               "prompt": "How does raising temperature change the token probabilities produced by softmax?",
               "answer": "Higher temperature flattens the distribution so less likely tokens gain probability, producing more varied—and potentially less predictable—output.",
-              "createdAt": "2026-12-14T07:51:30.715Z"
+              "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
           "notes": []
@@ -592,7 +592,7 @@
             {
               "prompt": "Why do chat applications usually prefer top-p sampling over greedy decoding?",
               "answer": "Greedy decoding always picks the single highest-probability token, which can become repetitive, whereas top-p sampling balances variety with coherence.",
-              "createdAt": "2026-12-14T07:51:30.715Z"
+              "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
           "notes": []
@@ -616,7 +616,7 @@
         {
           "prompt": "What connects pretraining and text generation in a decoder-only LLM?",
           "answer": "Both use the exact same next-token prediction step; pretraining trains the probability distribution on real text, while inference samples from it repeatedly.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -646,7 +646,7 @@
             {
               "prompt": "When is LoRA or QLoRA preferred over full fine-tuning?",
               "answer": "When compute or GPU memory is limited, or when you want to keep one frozen base model and swap small task-specific adapter files.",
-              "createdAt": "2026-12-14T07:51:30.715Z"
+              "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
           "notes": []
@@ -675,7 +675,7 @@
                 {
                   "prompt": "What is the key structural difference between RLHF and DPO?",
                   "answer": "RLHF first trains a separate reward model and runs reinforcement learning against it, whereas DPO optimizes the language model directly on preference pairs.",
-                  "createdAt": "2026-12-14T07:51:30.715Z"
+                  "createdAt": "2026-12-13T18:00:00.000Z"
                 }
               ],
               "notes": []
@@ -700,7 +700,7 @@
                 {
                   "prompt": "Why are automated verifiers especially effective for coding and math reasoning?",
                   "answer": "They provide fast, objective, scalable reward signals without needing humans to grade every generated attempt.",
-                  "createdAt": "2026-12-14T07:51:30.715Z"
+                  "createdAt": "2026-12-13T18:00:00.000Z"
                 }
               ],
               "notes": []
@@ -724,7 +724,7 @@
             {
               "prompt": "What can feedback-based training teach that plain supervised fine-tuning struggles with?",
               "answer": "It teaches the model to distinguish strong answers from subtle mistakes and to optimize for verifiable correctness or human preferences across many candidate replies.",
-              "createdAt": "2026-12-14T07:51:30.715Z"
+              "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
           "notes": []
@@ -748,7 +748,7 @@
         {
           "prompt": "Why isn't pretraining alone enough to make a useful chat assistant?",
           "answer": "Pretraining teaches the model to continue internet text rather than follow instructions, refuse harmful requests, or match human preferences.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -778,7 +778,7 @@
             {
               "prompt": "How do quantization and pruning shrink a model differently?",
               "answer": "Quantization keeps all parameters but stores each number with fewer bits, while pruning removes parameters or structural blocks altogether.",
-              "createdAt": "2026-12-14T07:51:30.715Z"
+              "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
           "notes": []
@@ -804,7 +804,7 @@
             {
               "prompt": "Why does long-context inference stress attention efficiency so heavily?",
               "answer": "Both the stored KV cache and the number of token-pair interactions grow with sequence length, quickly dominating GPU memory and runtime.",
-              "createdAt": "2026-12-14T07:51:30.715Z"
+              "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
           "notes": []
@@ -830,7 +830,7 @@
             {
               "prompt": "Why is there often a trade-off between throughput and latency when serving an LLM?",
               "answer": "Grouping more requests into larger batches increases total tokens per second across the server, but can make each individual user wait longer for their reply.",
-              "createdAt": "2026-12-14T07:51:30.715Z"
+              "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
           "notes": []
@@ -854,7 +854,7 @@
         {
           "prompt": "Why is LLM inference often limited by memory bandwidth rather than raw arithmetic speed?",
           "answer": "Generating each token requires reading billions of weights and growing KV cache vectors from GPU memory, leaving compute units waiting on data transfers.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
@@ -885,7 +885,7 @@
             {
               "prompt": "Why must the test set stay untouched until all development choices are finalized?",
               "answer": "Repeatedly tuning a model based on test-set scores leaks information into your decisions and makes the final accuracy estimate overly optimistic.",
-              "createdAt": "2026-12-14T07:51:30.715Z"
+              "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
           "notes": []
@@ -911,7 +911,7 @@
             {
               "prompt": "How do regularization and dropout support better generalization?",
               "answer": "They constrain the network from relying on brittle, accidental shortcuts in the training set, encouraging patterns that transfer to unseen data.",
-              "createdAt": "2026-12-14T07:51:30.715Z"
+              "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
           "notes": []
@@ -936,7 +936,7 @@
             {
               "prompt": "Why do different tasks require different quality metrics?",
               "answer": "Accuracy counts exact label matches in classification, while perplexity measures how well a language model's probability distribution predicts continuing text.",
-              "createdAt": "2026-12-14T07:51:30.715Z"
+              "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
           "notes": []
@@ -959,7 +959,7 @@
         {
           "prompt": "Why can't you trust training loss alone to judge whether a model is ready?",
           "answer": "A model can memorize its training data and achieve very low training loss while failing badly on new real-world inputs.",
-          "createdAt": "2026-12-14T07:51:30.715Z"
+          "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
       "notes": []
