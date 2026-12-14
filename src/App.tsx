@@ -2,14 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildGraphModelWithLayout, type GraphModel } from "./engine/graphModel";
 import { getExtension } from "./extensions/registry";
 import Graph from "./Graph";
-import type { Preferences, SubjectUserState } from "./schema";
+import type { DatasetBundle, Preferences, SubjectUserState } from "./schema";
 import {
+  cloneGraphToLocal,
   defaultPreferences,
   defaultSubjectState,
   listGraphs,
   loadGraphBundle,
   loadPreferences,
   loadSubjectState,
+  saveGraphBundle,
   savePreferences,
   saveSubjectState,
   type GraphSummary,
@@ -20,6 +22,7 @@ import "./lab.css";
 type LoadedGraphState = {
   slug: string;
   source: "demo" | "local";
+  bundle: DatasetBundle;
   model: GraphModel;
   userState: SubjectUserState;
 };
@@ -35,6 +38,7 @@ export default function App() {
   const [error, setError] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [saved, setSaved] = useState(true);
+  const [cloning, setCloning] = useState(false);
 
   const refreshLibrary = useCallback(async (preferredSlug?: string) => {
     const [listing, loadedPrefs] = await Promise.all([
@@ -99,7 +103,7 @@ export default function App() {
       .then(async ([{ source, bundle }, userState]) => {
         const model = await buildGraphModelWithLayout(bundle);
         if (cancelled) return;
-        setLoaded({ slug: activeSlug, source, model, userState });
+        setLoaded({ slug: activeSlug, source, bundle, model, userState });
         setSaved(true);
         setLoading(false);
       })
@@ -142,6 +146,46 @@ export default function App() {
     },
     [],
   );
+
+  const handleSaveBundle = useCallback(
+    async (
+      nextBundle: DatasetBundle,
+    ): Promise<{ ok: boolean; errors?: string[] }> => {
+      if (!loaded) return { ok: false, errors: ["No active graph loaded."] };
+      const res = await saveGraphBundle(loaded.slug, nextBundle);
+      if (!res.ok) {
+        return {
+          ok: false,
+          errors: res.issues.length ? res.issues : [res.error],
+        };
+      }
+      const nextModel = await buildGraphModelWithLayout(nextBundle);
+      setLoaded((prev) =>
+        prev && prev.slug === loaded.slug
+          ? { ...prev, bundle: nextBundle, model: nextModel }
+          : prev,
+      );
+      listGraphs()
+        .then((listing) => setGraphs(listing.graphs))
+        .catch(() => {});
+      return { ok: true };
+    },
+    [loaded],
+  );
+
+  const handleCloneToLocal = async () => {
+    if (!loaded || cloning) return;
+    setCloning(true);
+    try {
+      const { slug } = await cloneGraphToLocal(loaded.slug);
+      await refreshLibrary(slug);
+      setPrefs((prev) => ({ ...prev, activeGraphSlug: slug }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setCloning(false);
+    }
+  };
 
   const extension = useMemo(
     () => getExtension(loaded?.model.subject.extensionId),
@@ -200,6 +244,17 @@ export default function App() {
             >
               ↻
             </button>
+            {storageMode === "disk" && loaded?.source === "demo" && (
+              <button
+                type="button"
+                className="themeBtn"
+                disabled={cloning}
+                title="Clone this demo graph into ~/.knowledge-graph/graphs/ so you can edit and expand it"
+                onClick={handleCloneToLocal}
+              >
+                {cloning ? "Cloning…" : "Clone to edit"}
+              </button>
+            )}
             <span
               className="storageBadge"
               title={
@@ -259,6 +314,9 @@ export default function App() {
             <Graph
               key={loaded.slug}
               model={loaded.model}
+              bundle={loaded.bundle}
+              canEdit={storageMode === "disk" && loaded.source === "local"}
+              onSaveBundle={handleSaveBundle}
               userState={loaded.userState ?? defaultSubjectState()}
               onUpdateUserState={handleUpdateUserState}
               saved={saved}

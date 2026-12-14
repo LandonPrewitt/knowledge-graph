@@ -1,0 +1,494 @@
+import { useState } from "react";
+import type { ConceptView, GraphModel } from "./engine/graphModel";
+import type { ConceptDraft } from "./engine/mutations";
+import type { Direction, Relationship, Source } from "./schema";
+import "./editor.css";
+
+const SOURCE_KINDS = [
+  "documentation",
+  "glossary",
+  "paper",
+  "standard",
+  "textbook",
+  "institution",
+  "reference",
+] as const;
+
+export function ConceptEditorForm({
+  model,
+  concept,
+  onSave,
+  onDelete,
+  onCancel,
+}: {
+  model: GraphModel;
+  concept?: ConceptView;
+  onSave: (draft: ConceptDraft) => Promise<{ ok: boolean; errors?: string[] }>;
+  onDelete?: () => Promise<{ ok: boolean; errors?: string[] }>;
+  onCancel: () => void;
+}) {
+  const firstSource = concept?.sources[0];
+  const [name, setName] = useState(concept?.name ?? "");
+  const [groupId, setGroupId] = useState(
+    concept?.groupId ?? model.groups[0]?.id ?? "",
+  );
+  const [definition, setDefinition] = useState(concept?.definition ?? "");
+  const [parentTags, setParentTags] = useState(
+    concept ? concept.parentTags.join(", ") : "",
+  );
+  const [aliases, setAliases] = useState(
+    concept ? concept.aliases.join(", ") : "",
+  );
+  const [questionPrompt, setQuestionPrompt] = useState(
+    concept?.studyQuestion?.prompt ?? "",
+  );
+  const [questionAnswer, setQuestionAnswer] = useState(
+    concept?.studyQuestion?.answer ?? "",
+  );
+  const [sourceStatus, setSourceStatus] = useState<"verified" | "unresolved">(
+    firstSource?.status ?? "verified",
+  );
+  const [sourceUrl, setSourceUrl] = useState(
+    firstSource?.status === "verified" ? firstSource.url : "",
+  );
+  const [sourcePublisher, setSourcePublisher] = useState(
+    firstSource?.status === "verified" ? firstSource.publisher : "",
+  );
+  const [sourceKind, setSourceKind] = useState<(typeof SOURCE_KINDS)[number]>(
+    firstSource?.status === "verified" ? firstSource.kind : "documentation",
+  );
+  const [sourceNote, setSourceNote] = useState(
+    firstSource?.status === "unresolved"
+      ? firstSource.note
+      : "Authoritative source pending review.",
+  );
+
+  const [saving, setSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [errors, setErrors] = useState<string[]>([]);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setErrors([]);
+
+    const source: Source =
+      sourceStatus === "verified"
+        ? {
+            status: "verified",
+            title: `${name.trim() || "Concept"} — ${sourcePublisher.trim() || "Reference"}`,
+            publisher: sourcePublisher.trim(),
+            kind: sourceKind,
+            url: sourceUrl.trim(),
+          }
+        : {
+            status: "unresolved",
+            note: sourceNote.trim() || "Authoritative source pending review.",
+          };
+
+    const extraSources = concept ? concept.sources.slice(1) : [];
+    const draft: ConceptDraft = {
+      name,
+      aliases: aliases
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      groupId,
+      definition,
+      studyQuestion:
+        questionPrompt.trim() && questionAnswer.trim()
+          ? { prompt: questionPrompt, answer: questionAnswer }
+          : undefined,
+      sources: [source, ...extraSources],
+      parentTags: parentTags
+        .split(/[,\s]+/)
+        .map((s) => s.replace(/^#/, "").trim())
+        .filter(Boolean),
+    };
+
+    setSaving(true);
+    const res = await onSave(draft);
+    setSaving(false);
+    if (!res.ok) {
+      setErrors(res.errors ?? ["Could not save concept."]);
+    }
+  }
+
+  async function handleDelete() {
+    if (!onDelete) return;
+    setSaving(true);
+    const res = await onDelete();
+    setSaving(false);
+    if (!res.ok) {
+      setErrors(res.errors ?? ["Could not delete concept."]);
+    }
+  }
+
+  return (
+    <form className="editorForm" onSubmit={handleSubmit}>
+      <div className="row termGroup">
+        <small>{concept ? "Edit concept" : "New concept"}</small>
+        <button type="button" className="editorCancel" onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+
+      <label>
+        <span>Name</span>
+        <input
+          required
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="e.g. Attention head"
+        />
+      </label>
+
+      <label>
+        <span>Group</span>
+        <select value={groupId} onChange={(e) => setGroupId(e.target.value)}>
+          {model.groups.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.name}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <label>
+        <span>Definition (min 20 characters)</span>
+        <textarea
+          required
+          minLength={20}
+          rows={4}
+          value={definition}
+          onChange={(e) => setDefinition(e.target.value)}
+          placeholder="Explain what kind of thing this is and what distinguishes it, from first principles…"
+        />
+      </label>
+
+      <label>
+        <span>Direct parent tags (comma or space separated)</span>
+        <input
+          value={parentTags}
+          onChange={(e) => setParentTags(e.target.value)}
+          placeholder="e.g. neural-network-components"
+        />
+      </label>
+
+      <label>
+        <span>Aliases (optional, comma separated)</span>
+        <input
+          value={aliases}
+          onChange={(e) => setAliases(e.target.value)}
+          placeholder="e.g. Multi-head attention"
+        />
+      </label>
+
+      <fieldset className="editorGroup">
+        <legend>Authoritative source (D04)</legend>
+        <div className="editorRadioRow">
+          <button
+            type="button"
+            aria-pressed={sourceStatus === "verified"}
+            onClick={() => setSourceStatus("verified")}
+          >
+            Verified URL
+          </button>
+          <button
+            type="button"
+            aria-pressed={sourceStatus === "unresolved"}
+            onClick={() => setSourceStatus("unresolved")}
+          >
+            Flag unresolved
+          </button>
+        </div>
+        {sourceStatus === "verified" ? (
+          <>
+            <label>
+              <span>URL</span>
+              <input
+                type="url"
+                required
+                value={sourceUrl}
+                onChange={(e) => setSourceUrl(e.target.value)}
+                placeholder="https://…"
+              />
+            </label>
+            <div className="editorTwoCol">
+              <label>
+                <span>Publisher</span>
+                <input
+                  required
+                  value={sourcePublisher}
+                  onChange={(e) => setSourcePublisher(e.target.value)}
+                  placeholder="e.g. arXiv, PyTorch"
+                />
+              </label>
+              <label>
+                <span>Kind</span>
+                <select
+                  value={sourceKind}
+                  onChange={(e) =>
+                    setSourceKind(
+                      e.target.value as (typeof SOURCE_KINDS)[number],
+                    )
+                  }
+                >
+                  {SOURCE_KINDS.map((k) => (
+                    <option key={k} value={k}>
+                      {k}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </>
+        ) : (
+          <label>
+            <span>Why unresolved?</span>
+            <input
+              required
+              value={sourceNote}
+              onChange={(e) => setSourceNote(e.target.value)}
+              placeholder="No single official standard yet…"
+            />
+          </label>
+        )}
+      </fieldset>
+
+      <fieldset className="editorGroup">
+        <legend>Study question (optional)</legend>
+        <label>
+          <span>Question</span>
+          <input
+            value={questionPrompt}
+            onChange={(e) => setQuestionPrompt(e.target.value)}
+            placeholder="A short question that tests intuition…"
+          />
+        </label>
+        <label>
+          <span>Answer</span>
+          <textarea
+            rows={2}
+            value={questionAnswer}
+            onChange={(e) => setQuestionAnswer(e.target.value)}
+            placeholder="Concise explanation…"
+          />
+        </label>
+      </fieldset>
+
+      {errors.length > 0 && (
+        <ul className="editorErrors" role="alert">
+          {errors.map((err, i) => (
+            <li key={i}>{err}</li>
+          ))}
+        </ul>
+      )}
+
+      <div className="editorActions">
+        <button type="submit" className="begin" disabled={saving}>
+          {saving ? "Saving…" : concept ? "Save changes" : "Create concept"}
+        </button>
+        {concept && onDelete && model.concepts.length > 1 && (
+          confirmDelete ? (
+            <div className="editorConfirm">
+              <button
+                type="button"
+                className="dangerBtn"
+                disabled={saving}
+                onClick={handleDelete}
+              >
+                Confirm delete
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(false)}
+              >
+                Keep
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="dangerBtn subtle"
+              onClick={() => setConfirmDelete(true)}
+            >
+              Delete
+            </button>
+          )
+        )}
+      </div>
+    </form>
+  );
+}
+
+export function RelationshipEditorForm({
+  model,
+  initialFrom,
+  relationship,
+  onSave,
+  onDelete,
+  onCancel,
+}: {
+  model: GraphModel;
+  initialFrom?: string;
+  relationship?: Relationship;
+  onSave: (rel: Relationship) => Promise<{ ok: boolean; errors?: string[] }>;
+  onDelete?: () => Promise<{ ok: boolean; errors?: string[] }>;
+  onCancel: () => void;
+}) {
+  const [from, setFrom] = useState(
+    relationship?.from ?? initialFrom ?? model.concepts[0]?.id ?? "",
+  );
+  const [to, setTo] = useState(
+    relationship?.to ??
+      model.concepts.find((c) => c.id !== (relationship?.from ?? initialFrom))
+        ?.id ??
+      "",
+  );
+  const [direction, setDirection] = useState<Direction>(
+    relationship?.direction ?? "one",
+  );
+  const [label, setLabel] = useState(relationship?.label ?? "");
+  const [explanation, setExplanation] = useState(
+    relationship?.explanation ?? "",
+  );
+  const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState<string[]>([]);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setErrors([]);
+    if (from === to) {
+      setErrors(["Source and target must be different concepts."]);
+      return;
+    }
+    setSaving(true);
+    const res = await onSave({
+      id: relationship?.id,
+      from,
+      to,
+      direction,
+      label,
+      explanation,
+    });
+    setSaving(false);
+    if (!res.ok) {
+      setErrors(res.errors ?? ["Could not save relationship."]);
+    }
+  }
+
+  async function handleDelete() {
+    if (!onDelete) return;
+    setSaving(true);
+    const res = await onDelete();
+    setSaving(false);
+    if (!res.ok) {
+      setErrors(res.errors ?? ["Could not delete relationship."]);
+    }
+  }
+
+  return (
+    <form className="editorForm" onSubmit={handleSubmit}>
+      <div className="row termGroup">
+        <small>{relationship ? "Edit relationship" : "New relationship"}</small>
+        <button type="button" className="editorCancel" onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+
+      <label>
+        <span>From</span>
+        <select value={from} onChange={(e) => setFrom(e.target.value)}>
+          {model.groups.map((g) => (
+            <optgroup key={g.id} label={g.name}>
+              {g.concepts.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+
+      <div className="editorTwoCol">
+        <label>
+          <span>Direction</span>
+          <select
+            value={direction}
+            onChange={(e) => setDirection(e.target.value as Direction)}
+          >
+            <option value="one">→ One way</option>
+            <option value="both">↔ Two ways</option>
+            <option value="none">— Association</option>
+          </select>
+        </label>
+        <label>
+          <span>Label (verb)</span>
+          <input
+            required
+            maxLength={48}
+            value={label}
+            onChange={(e) => setLabel(e.target.value)}
+            placeholder="e.g. produces, requires"
+          />
+        </label>
+      </div>
+
+      <label>
+        <span>To</span>
+        <select value={to} onChange={(e) => setTo(e.target.value)}>
+          {model.groups.map((g) => (
+            <optgroup key={g.id} label={g.name}>
+              {g.concepts.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+
+      <label>
+        <span>Explanation (min 20 characters)</span>
+        <textarea
+          required
+          minLength={20}
+          rows={4}
+          value={explanation}
+          onChange={(e) => setExplanation(e.target.value)}
+          placeholder="Explain how or why these two concepts connect without merely restating the label…"
+        />
+      </label>
+
+      {errors.length > 0 && (
+        <ul className="editorErrors" role="alert">
+          {errors.map((err, i) => (
+            <li key={i}>{err}</li>
+          ))}
+        </ul>
+      )}
+
+      <div className="editorActions">
+        <button type="submit" className="begin" disabled={saving}>
+          {saving
+            ? "Saving…"
+            : relationship
+              ? "Save relationship"
+              : "Add relationship"}
+        </button>
+        {relationship && onDelete && (
+          <button
+            type="button"
+            className="dangerBtn subtle"
+            disabled={saving}
+            onClick={handleDelete}
+          >
+            Remove
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}

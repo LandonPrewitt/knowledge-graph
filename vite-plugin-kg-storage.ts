@@ -10,6 +10,7 @@ import {
   RelationshipsFileSchema,
   SubjectSchema,
   TaxonomyFileSchema,
+  validateDataset,
   type DatasetBundle,
 } from "./src/schema/index.ts";
 
@@ -118,6 +119,148 @@ async function loadBundleFromDir(dir: string): Promise<DatasetBundle> {
   return { subject, concepts, relationships, taxonomy, learningPath, layout };
 }
 
+async function writeBundleToDir(dir: string, bundle: DatasetBundle): Promise<void> {
+  await fs.mkdir(dir, { recursive: true });
+  const writes: Promise<void>[] = [
+    fs.writeFile(
+      path.join(dir, "subject.json"),
+      JSON.stringify(bundle.subject, null, 2) + "\n",
+      "utf8",
+    ),
+    fs.writeFile(
+      path.join(dir, "concepts.json"),
+      JSON.stringify(bundle.concepts, null, 2) + "\n",
+      "utf8",
+    ),
+    fs.writeFile(
+      path.join(dir, "relationships.json"),
+      JSON.stringify(bundle.relationships, null, 2) + "\n",
+      "utf8",
+    ),
+    fs.writeFile(
+      path.join(dir, "taxonomy.json"),
+      JSON.stringify(bundle.taxonomy, null, 2) + "\n",
+      "utf8",
+    ),
+  ];
+
+  const lpPath = path.join(dir, "learning-path.json");
+  if (bundle.learningPath) {
+    writes.push(
+      fs.writeFile(
+        lpPath,
+        JSON.stringify(bundle.learningPath, null, 2) + "\n",
+        "utf8",
+      ),
+    );
+  } else if (await exists(lpPath)) {
+    writes.push(fs.unlink(lpPath));
+  }
+
+  const layoutPath = path.join(dir, "layout.json");
+  if (bundle.layout) {
+    writes.push(
+      fs.writeFile(
+        layoutPath,
+        JSON.stringify(bundle.layout, null, 2) + "\n",
+        "utf8",
+      ),
+    );
+  } else if (await exists(layoutPath)) {
+    writes.push(fs.unlink(layoutPath));
+  }
+
+  await Promise.all(writes);
+}
+
+function parseBundlePayload(raw: unknown): {
+  bundle?: DatasetBundle;
+  errors: string[];
+} {
+  if (!raw || typeof raw !== "object") {
+    return { errors: ["Request body must be a JSON object."] };
+  }
+  const obj = raw as Record<string, unknown>;
+  const errors: string[] = [];
+
+  const subject = SubjectSchema.safeParse(obj.subject);
+  if (!subject.success) {
+    errors.push(
+      ...subject.error.issues.map(
+        (i) => `subject.${i.path.join(".")}: ${i.message}`,
+      ),
+    );
+  }
+  const concepts = ConceptsFileSchema.safeParse(obj.concepts);
+  if (!concepts.success) {
+    errors.push(
+      ...concepts.error.issues.map(
+        (i) => `concepts.${i.path.join(".")}: ${i.message}`,
+      ),
+    );
+  }
+  const relationships = RelationshipsFileSchema.safeParse(obj.relationships);
+  if (!relationships.success) {
+    errors.push(
+      ...relationships.error.issues.map(
+        (i) => `relationships.${i.path.join(".")}: ${i.message}`,
+      ),
+    );
+  }
+  const taxonomy = TaxonomyFileSchema.safeParse(obj.taxonomy);
+  if (!taxonomy.success) {
+    errors.push(
+      ...taxonomy.error.issues.map(
+        (i) => `taxonomy.${i.path.join(".")}: ${i.message}`,
+      ),
+    );
+  }
+
+  const learningPath =
+    obj.learningPath !== undefined
+      ? LearningPathFileSchema.safeParse(obj.learningPath)
+      : undefined;
+  if (learningPath && !learningPath.success) {
+    errors.push(
+      ...learningPath.error.issues.map(
+        (i) => `learningPath.${i.path.join(".")}: ${i.message}`,
+      ),
+    );
+  }
+
+  const layout =
+    obj.layout !== undefined ? LayoutFileSchema.safeParse(obj.layout) : undefined;
+  if (layout && !layout.success) {
+    errors.push(
+      ...layout.error.issues.map(
+        (i) => `layout.${i.path.join(".")}: ${i.message}`,
+      ),
+    );
+  }
+
+  if (
+    errors.length > 0 ||
+    !subject.success ||
+    !concepts.success ||
+    !relationships.success ||
+    !taxonomy.success
+  ) {
+    return { errors };
+  }
+
+  return {
+    bundle: {
+      subject: subject.data,
+      concepts: concepts.data,
+      relationships: relationships.data,
+      taxonomy: taxonomy.data,
+      learningPath: learningPath?.success ? learningPath.data : undefined,
+      layout: layout?.success ? layout.data : undefined,
+    },
+    errors: [],
+  };
+}
+
 function createMiddleware(repoRoot: string): Connect.NextHandleFunction {
   const demoDir = path.join(repoRoot, "demo");
 
@@ -154,29 +297,110 @@ function createMiddleware(repoRoot: string): Connect.NextHandleFunction {
         return;
       }
 
-      // GET /api/graphs/:slug
+      // POST /api/graphs/:slug/clone — clone a demo or local graph into ~/.knowledge-graph/graphs/
+      const cloneMatch = pathname.match(/^\/api\/graphs\/([^/]+)\/clone$/);
+      if (req.method === "POST" && cloneMatch) {
+        const sourceSlug = decodeURIComponent(cloneMatch[1]);
+        if (!SAFE_KEY.test(sourceSlug)) {
+          sendJson(res, 400, { error: "Invalid source slug" });
+          return;
+        }
+        const sourceDir = (await exists(path.join(localGraphsDir, sourceSlug, "subject.json")))
+          ? path.join(localGraphsDir, sourceSlug)
+          : (await exists(path.join(demoDir, sourceSlug, "subject.json")))
+            ? path.join(demoDir, sourceSlug)
+            : null;
+        if (!sourceDir) {
+          sendJson(res, 404, { error: `Graph "${sourceSlug}" not found` });
+          return;
+        }
+
+        const bodyText = await readRequestBody(req);
+        const body = bodyText ? (JSON.parse(bodyText) as { targetSlug?: string; targetTitle?: string }) : {};
+
+        let targetSlug = body.targetSlug?.trim() || `${sourceSlug}-local`;
+        if (!SAFE_KEY.test(targetSlug)) {
+          sendJson(res, 400, { error: "Target slug must be lowercase kebab-case." });
+          return;
+        }
+        let suffix = 2;
+        while (await exists(path.join(localGraphsDir, targetSlug, "subject.json"))) {
+          targetSlug = `${body.targetSlug?.trim() || `${sourceSlug}-local`}-${suffix++}`;
+        }
+
+        const sourceBundle = await loadBundleFromDir(sourceDir);
+        const clonedBundle: DatasetBundle = {
+          ...sourceBundle,
+          subject: {
+            ...sourceBundle.subject,
+            slug: targetSlug,
+            title: body.targetTitle?.trim() || `${sourceBundle.subject.title} (Local)`,
+          },
+        };
+
+        await writeBundleToDir(path.join(localGraphsDir, targetSlug), clonedBundle);
+        sendJson(res, 200, {
+          ok: true,
+          slug: targetSlug,
+          title: clonedBundle.subject.title,
+        });
+        return;
+      }
+
+      // GET / PUT /api/graphs/:slug
       const graphMatch = pathname.match(/^\/api\/graphs\/([^/]+)$/);
-      if (req.method === "GET" && graphMatch) {
+      if (graphMatch) {
         const slug = decodeURIComponent(graphMatch[1]);
         if (!SAFE_KEY.test(slug)) {
           sendJson(res, 400, { error: "Invalid graph slug" });
           return;
         }
-        const localCandidate = path.join(localGraphsDir, slug);
-        const demoCandidate = path.join(demoDir, slug);
 
-        if (await exists(path.join(localCandidate, "subject.json"))) {
-          const bundle = await loadBundleFromDir(localCandidate);
-          sendJson(res, 200, { source: "local", bundle });
+        if (req.method === "GET") {
+          const localCandidate = path.join(localGraphsDir, slug);
+          const demoCandidate = path.join(demoDir, slug);
+
+          if (await exists(path.join(localCandidate, "subject.json"))) {
+            const bundle = await loadBundleFromDir(localCandidate);
+            sendJson(res, 200, { source: "local", bundle });
+            return;
+          }
+          if (await exists(path.join(demoCandidate, "subject.json"))) {
+            const bundle = await loadBundleFromDir(demoCandidate);
+            sendJson(res, 200, { source: "demo", bundle });
+            return;
+          }
+          sendJson(res, 404, { error: `Graph "${slug}" not found` });
           return;
         }
-        if (await exists(path.join(demoCandidate, "subject.json"))) {
-          const bundle = await loadBundleFromDir(demoCandidate);
-          sendJson(res, 200, { source: "demo", bundle });
+
+        if (req.method === "PUT") {
+          const bodyText = await readRequestBody(req);
+          const { bundle, errors: parseErrors } = parseBundlePayload(JSON.parse(bodyText));
+          if (!bundle || parseErrors.length > 0) {
+            sendJson(res, 400, {
+              error: "Schema validation failed",
+              issues: parseErrors,
+            });
+            return;
+          }
+
+          const validation = validateDataset(bundle, { expectedSlug: slug });
+          if (!validation.ok) {
+            sendJson(res, 400, {
+              error: "Structural validation failed",
+              issues: validation.errors.map((e) => `${e.file}: ${e.message}`),
+            });
+            return;
+          }
+
+          await writeBundleToDir(path.join(localGraphsDir, slug), bundle);
+          sendJson(res, 200, {
+            ok: true,
+            warnings: validation.warnings.map((w) => w.message),
+          });
           return;
         }
-        sendJson(res, 404, { error: `Graph "${slug}" not found` });
-        return;
       }
 
       // GET / PUT /api/state/:key

@@ -242,3 +242,71 @@ export async function saveSubjectState(
   }
   return true;
 }
+
+export type SaveGraphResult =
+  | { ok: true; warnings: string[] }
+  | { ok: false; error: string; issues: string[] };
+
+export async function saveGraphBundle(
+  slug: string,
+  bundle: DatasetBundle,
+): Promise<SaveGraphResult> {
+  if (cachedMode !== "disk") {
+    return {
+      ok: false,
+      error: "Saving graph edits requires local disk mode (npm run dev).",
+      issues: [],
+    };
+  }
+  try {
+    const res = await fetch(`/api/graphs/${encodeURIComponent(slug)}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(bundle),
+    });
+    const payload = (await res.json()) as {
+      ok?: boolean;
+      warnings?: string[];
+      error?: string;
+      issues?: string[];
+    };
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: payload.error ?? `HTTP ${res.status}`,
+        issues: payload.issues ?? [],
+      };
+    }
+    return { ok: true, warnings: payload.warnings ?? [] };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : String(err),
+      issues: [],
+    };
+  }
+}
+
+export async function cloneGraphToLocal(
+  sourceSlug: string,
+  targetSlug?: string,
+  targetTitle?: string,
+): Promise<{ slug: string; title: string }> {
+  const res = await fetch(
+    `/api/graphs/${encodeURIComponent(sourceSlug)}/clone`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ targetSlug, targetTitle }),
+    },
+  );
+  const payload = (await res.json()) as {
+    slug?: string;
+    title?: string;
+    error?: string;
+  };
+  if (!res.ok || !payload.slug) {
+    throw new Error(payload.error ?? "Failed to clone graph.");
+  }
+  return { slug: payload.slug, title: payload.title ?? payload.slug };
+}

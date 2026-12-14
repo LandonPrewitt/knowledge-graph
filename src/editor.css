@@ -1,0 +1,153 @@
+.editorForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font: 14px/1.45 "Segoe UI", sans-serif;
+}
+
+.editorForm label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.editorForm label > span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.editorForm input,
+.editorForm textarea,
+.editorForm select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.45 "Segoe UI", sans-serif;
+  margin: 0;
+  cursor: auto;
+}
+
+.editorForm textarea {
+  resize: vertical;
+}
+
+.editorForm select {
+  cursor: pointer;
+}
+
+.editorTwoCol {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.editorGroup {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.editorGroup legend {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mint);
+  padding: 0 6px;
+}
+
+.editorRadioRow {
+  display: flex;
+  gap: 6px;
+}
+
+.editorRadioRow button {
+  flex: 1;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.editorRadioRow button[aria-pressed="true"] {
+  border-color: var(--mint);
+  color: var(--mint);
+  background: color-mix(in srgb, var(--mint) 12%, transparent);
+  font-weight: 600;
+}
+
+.editorCancel {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.editorActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.editorConfirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dangerBtn {
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  background: #c93b3b;
+  color: #fff;
+}
+
+.dangerBtn.subtle {
+  background: transparent;
+  color: #e06c75;
+  border: 1px solid color-mix(in srgb, #e06c75 45%, transparent);
+}
+
+.editorErrors {
+  border: 1px solid #e06c75;
+  background: color-mix(in srgb, #e06c75 10%, transparent);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.inlineEditBtn {
+  font-size: 12px;
+  color: var(--muted);
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
+
+.inlineEditBtn:hover {
+  color: var(--mint);
+  border-color: var(--mint);
+}
+
+.relationActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.relationActions .jump {
+  margin-top: 0;
+}

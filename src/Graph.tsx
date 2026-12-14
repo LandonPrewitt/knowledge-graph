@@ -1,12 +1,26 @@
 ﻿import { useEffect, useMemo, useRef, useState } from "react";
 import { Branches, EditTags, useCategories } from "./Categories";
+import { ConceptEditorForm, RelationshipEditorForm } from "./Editor";
 import {
   formatTag,
   type GraphModel,
 } from "./engine/graphModel";
+import {
+  addConceptToBundle,
+  addRelationshipToBundle,
+  deleteConceptFromBundle,
+  deleteRelationshipFromBundle,
+  updateConceptInBundle,
+  updateRelationshipInBundle,
+} from "./engine/mutations";
 import { findShortestPath } from "./engine/pathfinder";
 import { useJourney } from "./Journey";
-import type { Point, Relationship, SubjectUserState } from "./schema";
+import type {
+  DatasetBundle,
+  Point,
+  Relationship,
+  SubjectUserState,
+} from "./schema";
 import Split from "./Split";
 import type { StorageMode } from "./storage/api";
 import "./panels.css";
@@ -59,6 +73,11 @@ function lines(name: string) {
 
 export type GraphProps = {
   model: GraphModel;
+  bundle: DatasetBundle;
+  canEdit: boolean;
+  onSaveBundle: (
+    nextBundle: DatasetBundle,
+  ) => Promise<{ ok: boolean; errors?: string[] }>;
   userState: SubjectUserState;
   onUpdateUserState: (
     updater: (prev: SubjectUserState) => SubjectUserState,
@@ -74,8 +93,18 @@ export type GraphProps = {
   ) => { label: string; open: () => void } | undefined;
 };
 
+type EditorMode =
+  | null
+  | { kind: "add-concept" }
+  | { kind: "edit-concept"; conceptId: string }
+  | { kind: "add-rel"; fromId?: string }
+  | { kind: "edit-rel"; rel: Relationship };
+
 export default function Graph({
   model,
+  bundle,
+  canEdit,
+  onSaveBundle,
   userState,
   onUpdateUserState,
   saved,
@@ -99,6 +128,7 @@ export default function Graph({
   const [pathFrom, setPathFrom] = useState("");
   const [pathTo, setPathTo] = useState("");
   const [pathDirectedOnly, setPathDirectedOnly] = useState(false);
+  const [editorMode, setEditorMode] = useState<EditorMode>(null);
 
   const pathResult = useMemo(
     () =>
@@ -301,6 +331,7 @@ export default function Graph({
   }
 
   function pick(id: string) {
+    setEditorMode(null);
     if (pathMode) {
       if (!pathFrom) {
         setPathFrom(id);
@@ -537,7 +568,20 @@ export default function Graph({
     return (
       <>
         {panelTop(selected.groupName, selected.groupId)}
-        <h2>{selected.name}</h2>
+        <div className="row">
+          <h2>{selected.name}</h2>
+          {canEdit && (
+            <button
+              type="button"
+              className="inlineEditBtn"
+              onClick={() =>
+                setEditorMode({ kind: "edit-concept", conceptId: selected.id })
+              }
+            >
+              Edit
+            </button>
+          )}
+        </div>
         <p className="termDefinition">{selected.definition}</p>
         <div className="tagGrid" role="group" aria-label="Tags">
           {(tags[selected.id] ?? []).map((t) => (
@@ -582,12 +626,39 @@ export default function Graph({
                     <b>{toName}</b>
                   </summary>
                   <p>{explanation}</p>
-                  <button className="jump" onClick={() => open(otherId)}>
-                    Explore {otherName} →
-                  </button>
+                  <div className="relationActions">
+                    <button className="jump" onClick={() => open(otherId)}>
+                      Explore {otherName} →
+                    </button>
+                    {canEdit && (
+                      <button
+                        type="button"
+                        className="inlineEditBtn"
+                        onClick={() =>
+                          setEditorMode({
+                            kind: "edit-rel",
+                            rel: links[i],
+                          })
+                        }
+                      >
+                        Edit
+                      </button>
+                    )}
+                  </div>
                 </details>
               );
             })}
+            {canEdit && (
+              <button
+                type="button"
+                className="jump"
+                onClick={() =>
+                  setEditorMode({ kind: "add-rel", fromId: selected.id })
+                }
+              >
+                + Add connection
+              </button>
+            )}
           </>,
           links.length,
         )}
@@ -661,10 +732,42 @@ export default function Graph({
           className="mapBtn"
           aria-pressed={pathMode}
           title="Find the shortest chain of relationships between any two concepts"
-          onClick={togglePathMode}
+          onClick={() => {
+            setEditorMode(null);
+            togglePathMode();
+          }}
         >
           {pathMode ? "Close path" : "Find path"}
         </button>
+        {canEdit && (
+          <>
+            <button
+              className="mapBtn"
+              aria-pressed={editorMode?.kind === "add-concept"}
+              onClick={() => {
+                setPathMode(false);
+                setTag("");
+                setEditorMode({ kind: "add-concept" });
+              }}
+            >
+              + Concept
+            </button>
+            <button
+              className="mapBtn"
+              aria-pressed={editorMode?.kind === "add-rel"}
+              onClick={() => {
+                setPathMode(false);
+                setTag("");
+                setEditorMode({
+                  kind: "add-rel",
+                  fromId: chosen || model.defaultConceptId,
+                });
+              }}
+            >
+              + Link
+            </button>
+          </>
+        )}
         {journey.start}
         <div className="find">
           <input
@@ -1199,9 +1302,102 @@ export default function Graph({
               restoreScroll.current = null;
             }
           }}
-          key={pathMode ? `path:${pathFrom}:${pathTo}` : tag || chosen}
+          key={
+            editorMode
+              ? `edit:${editorMode.kind}:${"conceptId" in editorMode ? editorMode.conceptId : ""}`
+              : pathMode
+                ? `path:${pathFrom}:${pathTo}`
+                : tag || chosen
+          }
         >
-          {pathMode ? (
+          {editorMode?.kind === "add-concept" ? (
+            <ConceptEditorForm
+              model={model}
+              onCancel={() => setEditorMode(null)}
+              onSave={async (draft) => {
+                const { bundle: nextBundle, conceptId } = addConceptToBundle(
+                  bundle,
+                  draft,
+                );
+                const res = await onSaveBundle(nextBundle);
+                if (res.ok) {
+                  setEditorMode(null);
+                  choose(conceptId);
+                  arm(conceptId);
+                }
+                return res;
+              }}
+            />
+          ) : editorMode?.kind === "edit-concept" ? (
+            <ConceptEditorForm
+              model={model}
+              concept={model.conceptById.get(editorMode.conceptId)}
+              onCancel={() => setEditorMode(null)}
+              onSave={async (draft) => {
+                const nextBundle = updateConceptInBundle(
+                  bundle,
+                  editorMode.conceptId,
+                  draft,
+                );
+                const res = await onSaveBundle(nextBundle);
+                if (res.ok) setEditorMode(null);
+                return res;
+              }}
+              onDelete={async () => {
+                const nextBundle = deleteConceptFromBundle(
+                  bundle,
+                  editorMode.conceptId,
+                );
+                const res = await onSaveBundle(nextBundle);
+                if (res.ok) {
+                  setEditorMode(null);
+                  choose(nextBundle.concepts.concepts[0]?.id ?? "");
+                  isolate(false);
+                }
+                return res;
+              }}
+            />
+          ) : editorMode?.kind === "add-rel" ? (
+            <RelationshipEditorForm
+              model={model}
+              initialFrom={editorMode.fromId}
+              onCancel={() => setEditorMode(null)}
+              onSave={async (rel) => {
+                const nextBundle = addRelationshipToBundle(bundle, rel);
+                const res = await onSaveBundle(nextBundle);
+                if (res.ok) {
+                  setEditorMode(null);
+                  choose(rel.from);
+                }
+                return res;
+              }}
+            />
+          ) : editorMode?.kind === "edit-rel" ? (
+            <RelationshipEditorForm
+              model={model}
+              relationship={editorMode.rel}
+              onCancel={() => setEditorMode(null)}
+              onSave={async (nextRel) => {
+                const nextBundle = updateRelationshipInBundle(
+                  bundle,
+                  editorMode.rel,
+                  nextRel,
+                );
+                const res = await onSaveBundle(nextBundle);
+                if (res.ok) setEditorMode(null);
+                return res;
+              }}
+              onDelete={async () => {
+                const nextBundle = deleteRelationshipFromBundle(
+                  bundle,
+                  editorMode.rel,
+                );
+                const res = await onSaveBundle(nextBundle);
+                if (res.ok) setEditorMode(null);
+                return res;
+              }}
+            />
+          ) : pathMode ? (
             <div className="pathPanel">
               <div className="row termGroup">
                 <small>
