@@ -339,23 +339,7 @@ export default function Graph({
     setPathFrom(chosen || model.defaultConceptId);
     setPathTo("");
     setPathMode(true);
-    frame(allPoints, 110);
   }
-
-  useEffect(() => {
-    if (!pathMode || !surface) return;
-    if (pathResult.kind === "found") {
-      const pts = pathResult.nodeIds
-        .map((id) => model.points.get(id))
-        .filter((p): p is Point => !!p);
-      if (pts.length) frame(pts, 140);
-    } else if (pathResult.kind === "disconnected") {
-      const pts = [pathFrom, pathTo]
-        .map((id) => model.points.get(id))
-        .filter((p): p is Point => !!p);
-      if (pts.length) frame(pts, 140);
-    }
-  }, [pathMode, pathResult, pathFrom, pathTo, surface, model]);
 
   function leaveFocus() {
     const view = previousView.current;
@@ -1226,14 +1210,21 @@ export default function Graph({
             </button>
             <button
               onClick={() =>
-                tag
+                pathMode && pathNodeSet.size > 0
                   ? frame(
-                      tagged.map((c) => model.points.get(c.id)!),
-                      120,
+                      [...pathNodeSet]
+                        .map((id) => model.points.get(id))
+                        .filter((p): p is Point => !!p),
+                      140,
                     )
-                  : focus && chosen
-                    ? open(chosen)
-                    : overview(group)
+                  : tag
+                    ? frame(
+                        tagged.map((c) => model.points.get(c.id)!),
+                        120,
+                      )
+                    : focus && chosen
+                      ? open(chosen)
+                      : overview(group)
               }
               aria-label="Fit view"
             >
