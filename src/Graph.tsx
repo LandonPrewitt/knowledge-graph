@@ -1553,7 +1553,8 @@ export default function Graph({
                     className="tagItem"
                     onClick={() => pick(c.id)}
                   >
-                    {c.name} →<small>{c.groupName}</small>
+                    {c.name} →
+                    {!tag.startsWith("@") && <small>{c.groupName}</small>}
                   </button>
                 ))}
               </div>
