@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#0c1114" stroke="#29353c" stroke-width="2.5"/>
+  <g stroke="#70e7c2" stroke-opacity="0.55" stroke-width="2.6" stroke-linecap="round">
+    <line x1="32" y1="32" x2="17" y2="18"/>
+    <line x1="32" y1="32" x2="47" y2="18"/>
+    <line x1="32" y1="32" x2="17" y2="46"/>
+    <line x1="32" y1="32" x2="47" y2="46"/>
+    <line x1="17" y1="18" x2="47" y2="18" stroke-opacity="0.24" stroke-width="1.8"/>
+    <line x1="17" y1="46" x2="47" y2="46" stroke-opacity="0.24" stroke-width="1.8"/>
+  </g>
+  <circle cx="17" cy="18" r="5.5" fill="#54c8ed"/>
+  <circle cx="47" cy="18" r="5.5" fill="#de9cff"/>
+  <circle cx="17" cy="46" r="5.5" fill="#ffc26d"/>
+  <circle cx="47" cy="46" r="5.5" fill="#91a6ff"/>
+  <polygon points="32,19 45,32 32,45 19,32" fill="#70e7c2"/>
+  <polygon points="32,25.5 38.5,32 32,38.5 25.5,32" fill="#0c1114"/>
+</svg>
