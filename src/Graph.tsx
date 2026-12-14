@@ -983,26 +983,28 @@ export default function Graph({
             <g transform={`translate(${cam.x} ${cam.y}) scale(${cam.k})`}>
               {!focus &&
                 model.containers.map((box) => {
-                  const isTop = box.depth === 0;
-                  const isSub = box.depth === 1;
+                  const d = box.depth;
+                  const isTop = d === 0;
                   const rx = isTop
                     ? Math.min(64, box.height * 0.12)
-                    : isSub
-                      ? 22
-                      : 14;
+                    : Math.max(8, 26 - d * 5);
                   const labelSize = isTop
                     ? Math.min(48, Math.max(26, 17 / cam.k))
-                    : isSub
-                      ? Math.min(30, Math.max(18, 12.5 / cam.k))
-                      : Math.min(22, Math.max(14, 10.5 / cam.k));
+                    : Math.min(
+                        Math.max(18, 34 - d * 5),
+                        Math.max(12, (13.5 - Math.min(d, 4) * 1.2) / cam.k),
+                      );
                   const labelY = isTop
                     ? -box.height / 2 + 44
-                    : isSub
-                      ? -box.height / 2 + 30
-                      : -box.height / 2 + 24;
+                    : -box.height / 2 + Math.max(20, 34 - d * 4);
+                  const dashPatterns = [undefined, "10 6", "4 4", "2 4"];
+                  const dash =
+                    d === 0
+                      ? undefined
+                      : dashPatterns[1 + ((d - 1) % (dashPatterns.length - 1))];
                   return (
                     <g
-                      key={`${box.depth}:${box.id}`}
+                      key={`${d}:${box.id}`}
                       transform={`translate(${box.center.x} ${box.center.y})`}
                     >
                       <rect
@@ -1012,17 +1014,15 @@ export default function Graph({
                         height={box.height}
                         rx={rx}
                         fill={box.color}
-                        fillOpacity={isTop ? 0.04 : isSub ? 0.055 : 0.075}
+                        fillOpacity={Math.min(0.13, 0.04 + d * 0.018)}
                         stroke={box.color}
-                        strokeOpacity={isTop ? 0.28 : isSub ? 0.36 : 0.44}
-                        strokeWidth={isTop ? 2.2 : isSub ? 1.5 : 1.2}
-                        strokeDasharray={
-                          isTop ? undefined : isSub ? "10 6" : "4 4"
-                        }
+                        strokeOpacity={Math.min(0.6, 0.28 + d * 0.08)}
+                        strokeWidth={Math.max(0.9, 2.2 - d * 0.35)}
+                        strokeDasharray={dash}
                       />
                       <text
                         textAnchor={isTop ? "middle" : "start"}
-                        x={isTop ? 0 : -box.width / 2 + 20}
+                        x={isTop ? 0 : -box.width / 2 + Math.max(12, 22 - d * 3)}
                         data-cluster={box.id}
                         y={labelY}
                         fill={isTop ? "var(--ink)" : box.color}
