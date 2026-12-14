@@ -2,8 +2,10 @@ import {
   toSlug,
   type Concept,
   type DatasetBundle,
+  type NoteItem,
   type Relationship,
   type Source,
+  type StudyQuestion,
 } from "../schema";
 import { DEFAULT_PALETTE } from "./graphModel";
 
@@ -110,14 +112,17 @@ export function addConceptToBundle(
     aliases: draft.aliases.map((a) => a.trim()).filter(Boolean),
     groupId: targetGroupId,
     definition: draft.definition.trim(),
-    ...(draft.studyQuestion?.prompt.trim() && draft.studyQuestion?.answer.trim()
-      ? {
-          studyQuestion: {
-            prompt: draft.studyQuestion.prompt.trim(),
-            answer: draft.studyQuestion.answer.trim(),
-          },
-        }
-      : {}),
+    qa:
+      draft.studyQuestion?.prompt.trim() && draft.studyQuestion?.answer.trim()
+        ? [
+            {
+              prompt: draft.studyQuestion.prompt.trim(),
+              answer: draft.studyQuestion.answer.trim(),
+              createdAt: new Date().toISOString(),
+            },
+          ]
+        : [],
+    notes: [],
     sources: draft.sources,
     parentTags,
   };
@@ -409,5 +414,187 @@ export function updateGroupInBundle(
     ...bundle,
     subject: { ...bundle.subject, groups },
     taxonomy,
+  };
+}
+
+export type QaNoteAddition =
+  | { kind: "qa"; prompt: string; answer: string }
+  | { kind: "note"; text: string };
+
+export function addQaOrNoteToBundle(
+  bundle: DatasetBundle,
+  entityId: string,
+  addition: QaNoteAddition,
+): DatasetBundle {
+  const now = new Date().toISOString();
+  const isConcept = bundle.concepts.concepts.some((c) => c.id === entityId);
+
+  if (isConcept) {
+    return {
+      ...bundle,
+      concepts: {
+        concepts: bundle.concepts.concepts.map((c) => {
+          if (c.id !== entityId) return c;
+          const existingQa: StudyQuestion[] = [...(c.qa ?? [])];
+          if (
+            c.studyQuestion &&
+            !existingQa.some((q) => q.prompt === c.studyQuestion!.prompt)
+          ) {
+            existingQa.unshift(c.studyQuestion);
+          }
+          const existingNotes: NoteItem[] = [...(c.notes ?? [])];
+          if (addition.kind === "qa") {
+            existingQa.push({
+              prompt: addition.prompt.trim(),
+              answer: addition.answer.trim(),
+              createdAt: now,
+            });
+          } else {
+            existingNotes.push({
+              text: addition.text.trim(),
+              createdAt: now,
+            });
+          }
+          return {
+            ...c,
+            studyQuestion: undefined,
+            qa: existingQa,
+            notes: existingNotes,
+          };
+        }),
+      },
+    };
+  }
+
+  const updateGroupNode = <
+    T extends {
+      studyQuestion?: StudyQuestion;
+      qa?: StudyQuestion[];
+      notes?: NoteItem[];
+    },
+  >(
+    node: T,
+  ): T => {
+    const existingQa: StudyQuestion[] = [...(node.qa ?? [])];
+    if (
+      node.studyQuestion &&
+      !existingQa.some((q) => q.prompt === node.studyQuestion!.prompt)
+    ) {
+      existingQa.unshift(node.studyQuestion);
+    }
+    const existingNotes: NoteItem[] = [...(node.notes ?? [])];
+    if (addition.kind === "qa") {
+      existingQa.push({
+        prompt: addition.prompt.trim(),
+        answer: addition.answer.trim(),
+        createdAt: now,
+      });
+    } else {
+      existingNotes.push({
+        text: addition.text.trim(),
+        createdAt: now,
+      });
+    }
+    return {
+      ...node,
+      studyQuestion: undefined,
+      qa: existingQa,
+      notes: existingNotes,
+    };
+  };
+
+  return {
+    ...bundle,
+    subject: {
+      ...bundle.subject,
+      groups: bundle.subject.groups.map((g) => {
+        if (g.id === entityId) return updateGroupNode(g);
+        return g.subgroups
+          ? {
+              ...g,
+              subgroups: mapSubgroupTree(g.subgroups, entityId, updateGroupNode),
+            }
+          : g;
+      }),
+    },
+  };
+}
+
+export function removeQaOrNoteFromBundle(
+  bundle: DatasetBundle,
+  entityId: string,
+  kind: "qa" | "note",
+  index: number,
+): DatasetBundle {
+  const isConcept = bundle.concepts.concepts.some((c) => c.id === entityId);
+
+  if (isConcept) {
+    return {
+      ...bundle,
+      concepts: {
+        concepts: bundle.concepts.concepts.map((c) => {
+          if (c.id !== entityId) return c;
+          const existingQa: StudyQuestion[] = [...(c.qa ?? [])];
+          if (
+            c.studyQuestion &&
+            !existingQa.some((q) => q.prompt === c.studyQuestion!.prompt)
+          ) {
+            existingQa.unshift(c.studyQuestion);
+          }
+          const existingNotes: NoteItem[] = [...(c.notes ?? [])];
+          if (kind === "qa") existingQa.splice(index, 1);
+          else existingNotes.splice(index, 1);
+          return {
+            ...c,
+            studyQuestion: undefined,
+            qa: existingQa,
+            notes: existingNotes,
+          };
+        }),
+      },
+    };
+  }
+
+  const updateGroupNode = <
+    T extends {
+      studyQuestion?: StudyQuestion;
+      qa?: StudyQuestion[];
+      notes?: NoteItem[];
+    },
+  >(
+    node: T,
+  ): T => {
+    const existingQa: StudyQuestion[] = [...(node.qa ?? [])];
+    if (
+      node.studyQuestion &&
+      !existingQa.some((q) => q.prompt === node.studyQuestion!.prompt)
+    ) {
+      existingQa.unshift(node.studyQuestion);
+    }
+    const existingNotes: NoteItem[] = [...(node.notes ?? [])];
+    if (kind === "qa") existingQa.splice(index, 1);
+    else existingNotes.splice(index, 1);
+    return {
+      ...node,
+      studyQuestion: undefined,
+      qa: existingQa,
+      notes: existingNotes,
+    };
+  };
+
+  return {
+    ...bundle,
+    subject: {
+      ...bundle.subject,
+      groups: bundle.subject.groups.map((g) => {
+        if (g.id === entityId) return updateGroupNode(g);
+        return g.subgroups
+          ? {
+              ...g,
+              subgroups: mapSubgroupTree(g.subgroups, entityId, updateGroupNode),
+            }
+          : g;
+      }),
+    },
   };
 }

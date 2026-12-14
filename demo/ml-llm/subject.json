@@ -26,10 +26,6 @@
           "id": "data-essentials",
           "name": "Data essentials",
           "definition": "The core building blocks of training data—datasets, features, labels, and data cleaning—that turn real-world observations into structured inputs a model can learn from.",
-          "studyQuestion": {
-            "prompt": "What happens if a model trains on messy or mislabeled data?",
-            "answer": "The model learns the errors and duplicates as if they were real patterns, limiting accuracy no matter how sophisticated the architecture is."
-          },
           "sources": [
             {
               "status": "verified",
@@ -42,16 +38,20 @@
           "parentTags": [
             "data-representation",
             "data-preparation"
-          ]
+          ],
+          "qa": [
+            {
+              "prompt": "What happens if a model trains on messy or mislabeled data?",
+              "answer": "The model learns the errors and duplicates as if they were real patterns, limiting accuracy no matter how sophisticated the architecture is.",
+              "createdAt": "2026-12-14T07:51:30.715Z"
+            }
+          ],
+          "notes": []
         },
         {
           "id": "prediction-tasks",
           "name": "Prediction tasks",
           "definition": "Supervised problem setups where a model learns from labeled examples to predict either discrete categories (classification) or continuous numerical quantities (regression).",
-          "studyQuestion": {
-            "prompt": "How do you decide between classification and regression for a task?",
-            "answer": "Use classification when the output belongs to a fixed set of categories, and regression when the output is a number on a continuous scale."
-          },
           "sources": [
             {
               "status": "verified",
@@ -63,16 +63,20 @@
           ],
           "parentTags": [
             "machine-learning-tasks"
-          ]
+          ],
+          "qa": [
+            {
+              "prompt": "How do you decide between classification and regression for a task?",
+              "answer": "Use classification when the output belongs to a fixed set of categories, and regression when the output is a number on a continuous scale.",
+              "createdAt": "2026-12-14T07:51:30.715Z"
+            }
+          ],
+          "notes": []
         },
         {
           "id": "learning-from-structure",
           "name": "Learning from structure",
           "definition": "Learning approaches that extract patterns directly from unlabeled data—by grouping similar examples or constructing training targets from the input itself.",
-          "studyQuestion": {
-            "prompt": "Why is learning from unlabeled data essential for modern language models?",
-            "answer": "Human-labeled datasets are expensive and small, whereas raw text is abundant; self-supervision lets models learn language structure from trillions of unlabeled tokens."
-          },
           "sources": [
             {
               "status": "verified",
@@ -84,14 +88,18 @@
           ],
           "parentTags": [
             "learning-paradigms"
-          ]
+          ],
+          "qa": [
+            {
+              "prompt": "Why is learning from unlabeled data essential for modern language models?",
+              "answer": "Human-labeled datasets are expensive and small, whereas raw text is abundant; self-supervision lets models learn language structure from trillions of unlabeled tokens.",
+              "createdAt": "2026-12-14T07:51:30.715Z"
+            }
+          ],
+          "notes": []
         }
       ],
       "definition": "The raw examples, input features, target labels, and problem formulations that define what a machine learning system is asked to learn before any model is trained.",
-      "studyQuestion": {
-        "prompt": "Why does framing the data and task come before choosing a model architecture?",
-        "answer": "Whether you have labels, categories, continuous numbers, or raw unlabeled text determines which learning paradigm and loss function can work at all."
-      },
       "sources": [
         {
           "status": "verified",
@@ -103,7 +111,15 @@
       ],
       "parentTags": [
         "machine-learning"
-      ]
+      ],
+      "qa": [
+        {
+          "prompt": "Why does framing the data and task come before choosing a model architecture?",
+          "answer": "Whether you have labels, categories, continuous numbers, or raw unlabeled text determines which learning paradigm and loss function can work at all.",
+          "createdAt": "2026-12-14T07:51:30.715Z"
+        }
+      ],
+      "notes": []
     },
     {
       "id": "learning-math",
@@ -114,10 +130,6 @@
           "id": "foundations",
           "name": "Foundations",
           "definition": "The core conceptual and structural primitives of machine learning: what a learned model is, how neural networks compose layers, and how numerical weights store learned behavior.",
-          "studyQuestion": {
-            "prompt": "Where does a trained neural network actually store what it has learned?",
-            "answer": "In its numerical weights and biases—the learned parameters that scale and combine signals as data flows through each layer."
-          },
           "sources": [
             {
               "status": "verified",
@@ -129,7 +141,15 @@
           ],
           "parentTags": [
             "machine-learning"
-          ]
+          ],
+          "qa": [
+            {
+              "prompt": "Where does a trained neural network actually store what it has learned?",
+              "answer": "In its numerical weights and biases—the learned parameters that scale and combine signals as data flows through each layer.",
+              "createdAt": "2026-12-14T07:51:30.715Z"
+            }
+          ],
+          "notes": []
         },
         {
           "id": "training",
@@ -139,10 +159,6 @@
               "id": "error-signals",
               "name": "Error signals",
               "definition": "The metrics and differentiation algorithms—loss, cross-entropy, backpropagation, and gradients—that quantify how wrong a prediction was and assign blame to every parameter.",
-              "studyQuestion": {
-                "prompt": "Does backpropagation change the model's weights?",
-                "answer": "No. Backpropagation calculates the gradient of the loss with respect to each weight; a separate optimizer step applies the actual weight update."
-              },
               "sources": [
                 {
                   "status": "verified",
@@ -155,16 +171,20 @@
               "parentTags": [
                 "optimization",
                 "calculus"
-              ]
+              ],
+              "qa": [
+                {
+                  "prompt": "Does backpropagation change the model's weights?",
+                  "answer": "No. Backpropagation calculates the gradient of the loss with respect to each weight; a separate optimizer step applies the actual weight update.",
+                  "createdAt": "2026-12-14T07:51:30.715Z"
+                }
+              ],
+              "notes": []
             },
             {
               "id": "updates",
               "name": "Updates",
               "definition": "The algorithms, hyperparameters, and data-scheduling units—gradient descent, learning rate, AdamW, batches, and epochs—that turn gradients into stable parameter updates.",
-              "studyQuestion": {
-                "prompt": "Why do practitioners tune learning rate and batch size together?",
-                "answer": "Larger batches give smoother gradient estimates while the learning rate controls step size; a mismatch can cause training to stall or diverge."
-              },
               "sources": [
                 {
                   "status": "verified",
@@ -177,14 +197,18 @@
               "parentTags": [
                 "optimization-algorithms",
                 "model-training"
-              ]
+              ],
+              "qa": [
+                {
+                  "prompt": "Why do practitioners tune learning rate and batch size together?",
+                  "answer": "Larger batches give smoother gradient estimates while the learning rate controls step size; a mismatch can cause training to stall or diverge.",
+                  "createdAt": "2026-12-14T07:51:30.715Z"
+                }
+              ],
+              "notes": []
             }
           ],
           "definition": "The iterative optimization process that measures prediction errors and converts them into parameter updates across batches and epochs of training data.",
-          "studyQuestion": {
-            "prompt": "Why is training split into measuring error and applying updates as two distinct stages?",
-            "answer": "Backpropagation only computes how sensitive the loss is to each weight; an optimizer then decides how far and in what direction to move those weights safely."
-          },
           "sources": [
             {
               "status": "verified",
@@ -197,14 +221,18 @@
           "parentTags": [
             "model-training",
             "optimization"
-          ]
+          ],
+          "qa": [
+            {
+              "prompt": "Why is training split into measuring error and applying updates as two distinct stages?",
+              "answer": "Backpropagation only computes how sensitive the loss is to each weight; an optimizer then decides how far and in what direction to move those weights safely.",
+              "createdAt": "2026-12-14T07:51:30.715Z"
+            }
+          ],
+          "notes": []
         }
       ],
       "definition": "The mathematical machinery of training: parameterized neural networks, numerical loss functions, calculus-based gradients, and iterative optimizers that adjust weights to reduce error.",
-      "studyQuestion": {
-        "prompt": "What is the repeating loop at the heart of neural network training?",
-        "answer": "Make a prediction, measure the loss against the target, compute gradients backward through the network, and step the weights with an optimizer."
-      },
       "sources": [
         {
           "status": "verified",
@@ -217,7 +245,15 @@
       "parentTags": [
         "machine-learning",
         "mathematics"
-      ]
+      ],
+      "qa": [
+        {
+          "prompt": "What is the repeating loop at the heart of neural network training?",
+          "answer": "Make a prediction, measure the loss against the target, compute gradients backward through the network, and step the weights with an optimizer.",
+          "createdAt": "2026-12-14T07:51:30.715Z"
+        }
+      ],
+      "notes": []
     },
     {
       "id": "text-meaning",
@@ -228,10 +264,6 @@
           "id": "text-units",
           "name": "Text units",
           "definition": "The discrete segmentation layer—tokenization, tokens, and vocabulary—that splits raw strings into numbered subword units a language model can index.",
-          "studyQuestion": {
-            "prompt": "Why do modern LLMs use subword tokens instead of whole words or single characters?",
-            "answer": "Subwords keep the vocabulary compact while still handling rare words, typos, and multiple languages without exploding sequence length."
-          },
           "sources": [
             {
               "status": "verified",
@@ -243,16 +275,20 @@
           ],
           "parentTags": [
             "natural-language-processing"
-          ]
+          ],
+          "qa": [
+            {
+              "prompt": "Why do modern LLMs use subword tokens instead of whole words or single characters?",
+              "answer": "Subwords keep the vocabulary compact while still handling rare words, typos, and multiple languages without exploding sequence length.",
+              "createdAt": "2026-12-14T07:51:30.715Z"
+            }
+          ],
+          "notes": []
         },
         {
           "id": "meaning-retrieval",
           "name": "Meaning & retrieval",
           "definition": "The geometric representation of meaning—vectors, learned embeddings, cosine similarity, and semantic search—used to compare and retrieve related text beyond exact keyword matching.",
-          "studyQuestion": {
-            "prompt": "How does semantic search match two sentences that share no exact words?",
-            "answer": "Both sentences are encoded into dense vectors whose directions are close in embedding space, yielding high cosine similarity despite different wording."
-          },
           "sources": [
             {
               "status": "verified",
@@ -265,16 +301,20 @@
           "parentTags": [
             "information-retrieval",
             "data-representation"
-          ]
+          ],
+          "qa": [
+            {
+              "prompt": "How does semantic search match two sentences that share no exact words?",
+              "answer": "Both sentences are encoded into dense vectors whose directions are close in embedding space, yielding high cosine similarity despite different wording.",
+              "createdAt": "2026-12-14T07:51:30.715Z"
+            }
+          ],
+          "notes": []
         },
         {
           "id": "sequence-structure",
           "name": "Sequence structure",
           "definition": "The mechanisms that track token order and bound how much text—position encoding and the context window—a Transformer can process at one time.",
-          "studyQuestion": {
-            "prompt": "Why does a Transformer need explicit position encoding?",
-            "answer": "Self-attention compares all token pairs in parallel without inherent sequence order, so position information must be injected to distinguish word order."
-          },
           "sources": [
             {
               "status": "verified",
@@ -287,14 +327,18 @@
           "parentTags": [
             "data-representation",
             "model-properties"
-          ]
+          ],
+          "qa": [
+            {
+              "prompt": "Why does a Transformer need explicit position encoding?",
+              "answer": "Self-attention compares all token pairs in parallel without inherent sequence order, so position information must be injected to distinguish word order.",
+              "createdAt": "2026-12-14T07:51:30.715Z"
+            }
+          ],
+          "notes": []
         }
       ],
       "definition": "The pipeline that converts raw human text into discrete token IDs, continuous geometric vectors, and position-aware sequences within a model's finite context window.",
-      "studyQuestion": {
-        "prompt": "Why can't a neural network operate directly on raw characters or words without embeddings?",
-        "answer": "Neural networks multiply and add real numbers; embeddings map discrete token IDs into continuous vectors where similar meanings occupy nearby directions."
-      },
       "sources": [
         {
           "status": "verified",
@@ -307,7 +351,15 @@
       "parentTags": [
         "natural-language-processing",
         "data-representation"
-      ]
+      ],
+      "qa": [
+        {
+          "prompt": "Why can't a neural network operate directly on raw characters or words without embeddings?",
+          "answer": "Neural networks multiply and add real numbers; embeddings map discrete token IDs into continuous vectors where similar meanings occupy nearby directions.",
+          "createdAt": "2026-12-14T07:51:30.715Z"
+        }
+      ],
+      "notes": []
     },
     {
       "id": "model-architecture",
@@ -318,10 +370,6 @@
           "id": "transformer-blocks",
           "name": "Transformer blocks",
           "definition": "The repeating structural backbone of a Transformer: the overall block, position-wise feed-forward layers, and residual skip connections that keep deep networks trainable.",
-          "studyQuestion": {
-            "prompt": "Why are residual connections critical in deep Transformers?",
-            "answer": "They provide a direct highway for gradients during backpropagation, preventing learning signals from vanishing across dozens of stacked layers."
-          },
           "sources": [
             {
               "status": "verified",
@@ -333,7 +381,15 @@
           ],
           "parentTags": [
             "neural-network-components"
-          ]
+          ],
+          "qa": [
+            {
+              "prompt": "Why are residual connections critical in deep Transformers?",
+              "answer": "They provide a direct highway for gradients during backpropagation, preventing learning signals from vanishing across dozens of stacked layers.",
+              "createdAt": "2026-12-14T07:51:30.715Z"
+            }
+          ],
+          "notes": []
         },
         {
           "id": "attention-mechanics",
@@ -343,10 +399,6 @@
               "id": "matching-content",
               "name": "Matching & content",
               "definition": "The three learned projections inside attention—queries, keys, and values—that separate what a token is looking for from what each token advertises and what content it supplies.",
-              "studyQuestion": {
-                "prompt": "Why does attention use separate key and value vectors for each token?",
-                "answer": "A token can match a query based on one aspect of its role (its key) while contributing different information to the output (its value)."
-              },
               "sources": [
                 {
                   "status": "verified",
@@ -358,16 +410,20 @@
               ],
               "parentTags": [
                 "attention-components"
-              ]
+              ],
+              "qa": [
+                {
+                  "prompt": "Why does attention use separate key and value vectors for each token?",
+                  "answer": "A token can match a query based on one aspect of its role (its key) while contributing different information to the output (its value).",
+                  "createdAt": "2026-12-14T07:51:30.715Z"
+                }
+              ],
+              "notes": []
             },
             {
               "id": "rules-variants",
               "name": "Rules & variants",
               "definition": "The attention operation itself along with structural constraints and efficiency variants—causal masks that block future tokens and grouped-query attention that shares keys and values.",
-              "studyQuestion": {
-                "prompt": "What does a causal mask prevent during language model training?",
-                "answer": "It blocks each token position from attending to later positions so the model cannot cheat by peeking at the answer it is supposed to predict."
-              },
               "sources": [
                 {
                   "status": "verified",
@@ -379,14 +435,18 @@
               ],
               "parentTags": [
                 "attention-components"
-              ]
+              ],
+              "qa": [
+                {
+                  "prompt": "What does a causal mask prevent during language model training?",
+                  "answer": "It blocks each token position from attending to later positions so the model cannot cheat by peeking at the answer it is supposed to predict.",
+                  "createdAt": "2026-12-14T07:51:30.715Z"
+                }
+              ],
+              "notes": []
             }
           ],
           "definition": "The core mechanism that lets each token selectively gather relevant information from other tokens using query-key matching, value mixing, causal masking, and head-sharing variants.",
-          "studyQuestion": {
-            "prompt": "What problem does attention solve compared to reading text strictly one word at a time?",
-            "answer": "It lets any token directly inspect any earlier token in a single step, capturing long-range dependencies without squeezing everything through one fixed state vector."
-          },
           "sources": [
             {
               "status": "verified",
@@ -398,16 +458,20 @@
           ],
           "parentTags": [
             "neural-network-mechanisms"
-          ]
+          ],
+          "qa": [
+            {
+              "prompt": "What problem does attention solve compared to reading text strictly one word at a time?",
+              "answer": "It lets any token directly inspect any earlier token in a single step, capturing long-range dependencies without squeezing everything through one fixed state vector.",
+              "createdAt": "2026-12-14T07:51:30.715Z"
+            }
+          ],
+          "notes": []
         },
         {
           "id": "expert-routing",
           "name": "Expert routing",
           "definition": "Sparse conditional computation—Mixture of Experts (MoE) and learned routers—that activates only a small subset of specialist feed-forward blocks for each individual token.",
-          "studyQuestion": {
-            "prompt": "How does Mixture of Experts grow model capacity without proportionally increasing compute per token?",
-            "answer": "A router sends each token to only the top-ranked experts rather than running every feed-forward block on every token."
-          },
           "sources": [
             {
               "status": "verified",
@@ -419,14 +483,18 @@
           ],
           "parentTags": [
             "model-architectures"
-          ]
+          ],
+          "qa": [
+            {
+              "prompt": "How does Mixture of Experts grow model capacity without proportionally increasing compute per token?",
+              "answer": "A router sends each token to only the top-ranked experts rather than running every feed-forward block on every token.",
+              "createdAt": "2026-12-14T07:51:30.715Z"
+            }
+          ],
+          "notes": []
         }
       ],
       "definition": "The internal blueprint of modern language models: stacked Transformer blocks combining attention mechanisms, feed-forward layers, residual connections, and sparse expert routing.",
-      "studyQuestion": {
-        "prompt": "What are the two main sub-layers inside a standard Transformer block?",
-        "answer": "An attention layer that mixes information across token positions, followed by a feed-forward layer that transforms each token's representation independently."
-      },
       "sources": [
         {
           "status": "verified",
@@ -438,7 +506,15 @@
       ],
       "parentTags": [
         "model-architectures"
-      ]
+      ],
+      "qa": [
+        {
+          "prompt": "What are the two main sub-layers inside a standard Transformer block?",
+          "answer": "An attention layer that mixes information across token positions, followed by a feed-forward layer that transforms each token's representation independently.",
+          "createdAt": "2026-12-14T07:51:30.715Z"
+        }
+      ],
+      "notes": []
     },
     {
       "id": "language-generation",
@@ -449,10 +525,6 @@
           "id": "language-modeling",
           "name": "Language modeling",
           "definition": "The lifecycle of a generative language model—from the LLM itself and large-scale pretraining on next-token prediction to running trained weights during inference.",
-          "studyQuestion": {
-            "prompt": "What is the main difference between pretraining and inference?",
-            "answer": "Pretraining computes gradients and updates billions of weights across massive corpora, while inference keeps weights frozen to generate replies for new prompts."
-          },
           "sources": [
             {
               "status": "verified",
@@ -464,16 +536,20 @@
           ],
           "parentTags": [
             "language-models"
-          ]
+          ],
+          "qa": [
+            {
+              "prompt": "What is the main difference between pretraining and inference?",
+              "answer": "Pretraining computes gradients and updates billions of weights across massive corpora, while inference keeps weights frozen to generate replies for new prompts.",
+              "createdAt": "2026-12-14T07:51:30.715Z"
+            }
+          ],
+          "notes": []
         },
         {
           "id": "token-scores",
           "name": "Token scores",
           "definition": "The numerical stages—raw logits, softmax normalization, and temperature scaling—that turn a model's final layer outputs into a tunable probability distribution over the vocabulary.",
-          "studyQuestion": {
-            "prompt": "How does raising temperature change the token probabilities produced by softmax?",
-            "answer": "Higher temperature flattens the distribution so less likely tokens gain probability, producing more varied—and potentially less predictable—output."
-          },
           "sources": [
             {
               "status": "verified",
@@ -486,16 +562,20 @@
           "parentTags": [
             "model-outputs",
             "probability-transformations"
-          ]
+          ],
+          "qa": [
+            {
+              "prompt": "How does raising temperature change the token probabilities produced by softmax?",
+              "answer": "Higher temperature flattens the distribution so less likely tokens gain probability, producing more varied—and potentially less predictable—output.",
+              "createdAt": "2026-12-14T07:51:30.715Z"
+            }
+          ],
+          "notes": []
         },
         {
           "id": "decoding",
           "name": "Decoding",
           "definition": "The decision strategies—greedy decoding, random sampling, and top-p (nucleus) sampling—that choose the next token from the model's probability distribution.",
-          "studyQuestion": {
-            "prompt": "Why do chat applications usually prefer top-p sampling over greedy decoding?",
-            "answer": "Greedy decoding always picks the single highest-probability token, which can become repetitive, whereas top-p sampling balances variety with coherence."
-          },
           "sources": [
             {
               "status": "verified",
@@ -507,14 +587,18 @@
           ],
           "parentTags": [
             "decoding-methods"
-          ]
+          ],
+          "qa": [
+            {
+              "prompt": "Why do chat applications usually prefer top-p sampling over greedy decoding?",
+              "answer": "Greedy decoding always picks the single highest-probability token, which can become repetitive, whereas top-p sampling balances variety with coherence.",
+              "createdAt": "2026-12-14T07:51:30.715Z"
+            }
+          ],
+          "notes": []
         }
       ],
       "definition": "How a large language model learns from next-token prediction during pretraining and produces text at inference time by converting logits into probabilities and decoding tokens one by one.",
-      "studyQuestion": {
-        "prompt": "What connects pretraining and text generation in a decoder-only LLM?",
-        "answer": "Both use the exact same next-token prediction step; pretraining trains the probability distribution on real text, while inference samples from it repeatedly."
-      },
       "sources": [
         {
           "status": "verified",
@@ -527,7 +611,15 @@
       "parentTags": [
         "text-generation",
         "natural-language-processing"
-      ]
+      ],
+      "qa": [
+        {
+          "prompt": "What connects pretraining and text generation in a decoder-only LLM?",
+          "answer": "Both use the exact same next-token prediction step; pretraining trains the probability distribution on real text, while inference samples from it repeatedly.",
+          "createdAt": "2026-12-14T07:51:30.715Z"
+        }
+      ],
+      "notes": []
     },
     {
       "id": "model-refinement",
@@ -538,10 +630,6 @@
           "id": "adaptation",
           "name": "Adaptation",
           "definition": "Methods for specializing or transferring a pretrained model's skills—full fine-tuning, instruction tuning, low-rank adapters (LoRA/QLoRA), and knowledge distillation.",
-          "studyQuestion": {
-            "prompt": "When is LoRA or QLoRA preferred over full fine-tuning?",
-            "answer": "When compute or GPU memory is limited, or when you want to keep one frozen base model and swap small task-specific adapter files."
-          },
           "sources": [
             {
               "status": "verified",
@@ -553,7 +641,15 @@
           ],
           "parentTags": [
             "model-adaptation"
-          ]
+          ],
+          "qa": [
+            {
+              "prompt": "When is LoRA or QLoRA preferred over full fine-tuning?",
+              "answer": "When compute or GPU memory is limited, or when you want to keep one frozen base model and swap small task-specific adapter files.",
+              "createdAt": "2026-12-14T07:51:30.715Z"
+            }
+          ],
+          "notes": []
         },
         {
           "id": "feedback",
@@ -563,10 +659,6 @@
               "id": "learning-preferences",
               "name": "Learning preferences",
               "definition": "Human-preference alignment pipelines—preference datasets, reward models, RLHF, and DPO—that steer generation toward chosen responses over rejected ones.",
-              "studyQuestion": {
-                "prompt": "What is the key structural difference between RLHF and DPO?",
-                "answer": "RLHF first trains a separate reward model and runs reinforcement learning against it, whereas DPO optimizes the language model directly on preference pairs."
-              },
               "sources": [
                 {
                   "status": "verified",
@@ -578,16 +670,20 @@
               ],
               "parentTags": [
                 "preference-learning"
-              ]
+              ],
+              "qa": [
+                {
+                  "prompt": "What is the key structural difference between RLHF and DPO?",
+                  "answer": "RLHF first trains a separate reward model and runs reinforcement learning against it, whereas DPO optimizes the language model directly on preference pairs.",
+                  "createdAt": "2026-12-14T07:51:30.715Z"
+                }
+              ],
+              "notes": []
             },
             {
               "id": "reward-optimization",
               "name": "Reward optimization",
               "definition": "Reinforcement learning methods—RL policies, GRPO, and automated verifiers—that reinforce model generations achieving objectively checkable outcomes such as passing tests or math proofs.",
-              "studyQuestion": {
-                "prompt": "Why are automated verifiers especially effective for coding and math reasoning?",
-                "answer": "They provide fast, objective, scalable reward signals without needing humans to grade every generated attempt."
-              },
               "sources": [
                 {
                   "status": "verified",
@@ -599,14 +695,18 @@
               ],
               "parentTags": [
                 "reinforcement-learning"
-              ]
+              ],
+              "qa": [
+                {
+                  "prompt": "Why are automated verifiers especially effective for coding and math reasoning?",
+                  "answer": "They provide fast, objective, scalable reward signals without needing humans to grade every generated attempt.",
+                  "createdAt": "2026-12-14T07:51:30.715Z"
+                }
+              ],
+              "notes": []
             }
           ],
           "definition": "Alignment and reasoning methods that improve a model from comparative preferences or verifiable outcome rewards rather than purely imitating fixed demonstrations.",
-          "studyQuestion": {
-            "prompt": "What can feedback-based training teach that plain supervised fine-tuning struggles with?",
-            "answer": "It teaches the model to distinguish strong answers from subtle mistakes and to optimize for verifiable correctness or human preferences across many candidate replies."
-          },
           "sources": [
             {
               "status": "verified",
@@ -619,14 +719,18 @@
           "parentTags": [
             "preference-learning",
             "training-methods"
-          ]
+          ],
+          "qa": [
+            {
+              "prompt": "What can feedback-based training teach that plain supervised fine-tuning struggles with?",
+              "answer": "It teaches the model to distinguish strong answers from subtle mistakes and to optimize for verifiable correctness or human preferences across many candidate replies.",
+              "createdAt": "2026-12-14T07:51:30.715Z"
+            }
+          ],
+          "notes": []
         }
       ],
       "definition": "Post-training techniques—supervised fine-tuning, parameter-efficient adapters, distillation, and feedback-based alignment—that turn a raw pretrained predictor into a helpful, specialized assistant.",
-      "studyQuestion": {
-        "prompt": "Why isn't pretraining alone enough to make a useful chat assistant?",
-        "answer": "Pretraining teaches the model to continue internet text rather than follow instructions, refuse harmful requests, or match human preferences."
-      },
       "sources": [
         {
           "status": "verified",
@@ -639,7 +743,15 @@
       "parentTags": [
         "model-adaptation",
         "training-methods"
-      ]
+      ],
+      "qa": [
+        {
+          "prompt": "Why isn't pretraining alone enough to make a useful chat assistant?",
+          "answer": "Pretraining teaches the model to continue internet text rather than follow instructions, refuse harmful requests, or match human preferences.",
+          "createdAt": "2026-12-14T07:51:30.715Z"
+        }
+      ],
+      "notes": []
     },
     {
       "id": "efficiency-memory",
@@ -650,10 +762,6 @@
           "id": "compression",
           "name": "Compression",
           "definition": "Techniques that shrink a model's memory footprint—understanding model size, quantizing weights to fewer bits, and pruning redundant parameters.",
-          "studyQuestion": {
-            "prompt": "How do quantization and pruning shrink a model differently?",
-            "answer": "Quantization keeps all parameters but stores each number with fewer bits, while pruning removes parameters or structural blocks altogether."
-          },
           "sources": [
             {
               "status": "verified",
@@ -665,16 +773,20 @@
           ],
           "parentTags": [
             "model-compression"
-          ]
+          ],
+          "qa": [
+            {
+              "prompt": "How do quantization and pruning shrink a model differently?",
+              "answer": "Quantization keeps all parameters but stores each number with fewer bits, while pruning removes parameters or structural blocks altogether.",
+              "createdAt": "2026-12-14T07:51:30.715Z"
+            }
+          ],
+          "notes": []
         },
         {
           "id": "attention-efficiency",
           "name": "Attention efficiency",
           "definition": "Optimizations targeting attention's memory and speed bottlenecks—KV caches, cache quantization, and IO-aware FlashAttention kernels.",
-          "studyQuestion": {
-            "prompt": "Why does long-context inference stress attention efficiency so heavily?",
-            "answer": "Both the stored KV cache and the number of token-pair interactions grow with sequence length, quickly dominating GPU memory and runtime."
-          },
           "sources": [
             {
               "status": "verified",
@@ -687,16 +799,20 @@
           "parentTags": [
             "inference-optimization",
             "attention-caches"
-          ]
+          ],
+          "qa": [
+            {
+              "prompt": "Why does long-context inference stress attention efficiency so heavily?",
+              "answer": "Both the stored KV cache and the number of token-pair interactions grow with sequence length, quickly dominating GPU memory and runtime.",
+              "createdAt": "2026-12-14T07:51:30.715Z"
+            }
+          ],
+          "notes": []
         },
         {
           "id": "serving",
           "name": "Serving",
           "definition": "Production inference concerns—GPU memory budgets, continuous batching, speculative decoding, latency, and throughput—that govern how well a deployed model serves live users.",
-          "studyQuestion": {
-            "prompt": "Why is there often a trade-off between throughput and latency when serving an LLM?",
-            "answer": "Grouping more requests into larger batches increases total tokens per second across the server, but can make each individual user wait longer for their reply."
-          },
           "sources": [
             {
               "status": "verified",
@@ -709,14 +825,18 @@
           "parentTags": [
             "model-execution",
             "performance-metrics"
-          ]
+          ],
+          "qa": [
+            {
+              "prompt": "Why is there often a trade-off between throughput and latency when serving an LLM?",
+              "answer": "Grouping more requests into larger batches increases total tokens per second across the server, but can make each individual user wait longer for their reply.",
+              "createdAt": "2026-12-14T07:51:30.715Z"
+            }
+          ],
+          "notes": []
         }
       ],
       "definition": "Systems and compression techniques—quantization, pruning, KV caching, FlashAttention, batching, and speculative decoding—that make large models faster and cheaper to run within real hardware limits.",
-      "studyQuestion": {
-        "prompt": "Why is LLM inference often limited by memory bandwidth rather than raw arithmetic speed?",
-        "answer": "Generating each token requires reading billions of weights and growing KV cache vectors from GPU memory, leaving compute units waiting on data transfers."
-      },
       "sources": [
         {
           "status": "verified",
@@ -729,7 +849,15 @@
       "parentTags": [
         "inference-optimization",
         "compression-methods"
-      ]
+      ],
+      "qa": [
+        {
+          "prompt": "Why is LLM inference often limited by memory bandwidth rather than raw arithmetic speed?",
+          "answer": "Generating each token requires reading billions of weights and growing KV cache vectors from GPU memory, leaving compute units waiting on data transfers.",
+          "createdAt": "2026-12-14T07:51:30.715Z"
+        }
+      ],
+      "notes": []
     },
     {
       "id": "evaluation-group",
@@ -740,10 +868,6 @@
           "id": "testing",
           "name": "Testing",
           "definition": "Structured assessment protocols—evaluation suites, validation sets, held-out test sets, and standardized benchmarks—that separate model development from independent measurement.",
-          "studyQuestion": {
-            "prompt": "Why must the test set stay untouched until all development choices are finalized?",
-            "answer": "Repeatedly tuning a model based on test-set scores leaks information into your decisions and makes the final accuracy estimate overly optimistic."
-          },
           "sources": [
             {
               "status": "verified",
@@ -756,16 +880,20 @@
           "parentTags": [
             "model-assessment",
             "dataset-splits"
-          ]
+          ],
+          "qa": [
+            {
+              "prompt": "Why must the test set stay untouched until all development choices are finalized?",
+              "answer": "Repeatedly tuning a model based on test-set scores leaks information into your decisions and makes the final accuracy estimate overly optimistic.",
+              "createdAt": "2026-12-14T07:51:30.715Z"
+            }
+          ],
+          "notes": []
         },
         {
           "id": "model-behavior",
           "name": "Model behavior",
           "definition": "How a trained model behaves beyond its training examples—generalization, failure modes like overfitting and hallucination, and regularization controls such as dropout.",
-          "studyQuestion": {
-            "prompt": "How do regularization and dropout support better generalization?",
-            "answer": "They constrain the network from relying on brittle, accidental shortcuts in the training set, encouraging patterns that transfer to unseen data."
-          },
           "sources": [
             {
               "status": "verified",
@@ -778,16 +906,20 @@
           "parentTags": [
             "model-properties",
             "model-errors"
-          ]
+          ],
+          "qa": [
+            {
+              "prompt": "How do regularization and dropout support better generalization?",
+              "answer": "They constrain the network from relying on brittle, accidental shortcuts in the training set, encouraging patterns that transfer to unseen data.",
+              "createdAt": "2026-12-14T07:51:30.715Z"
+            }
+          ],
+          "notes": []
         },
         {
           "id": "quality-metrics",
           "name": "Quality metrics",
           "definition": "Quantitative scores—accuracy for labeled classification and perplexity for language modeling—that summarize how closely a model's predictions match observed outcomes.",
-          "studyQuestion": {
-            "prompt": "Why do different tasks require different quality metrics?",
-            "answer": "Accuracy counts exact label matches in classification, while perplexity measures how well a language model's probability distribution predicts continuing text."
-          },
           "sources": [
             {
               "status": "verified",
@@ -799,14 +931,18 @@
           ],
           "parentTags": [
             "evaluation-metrics"
-          ]
+          ],
+          "qa": [
+            {
+              "prompt": "Why do different tasks require different quality metrics?",
+              "answer": "Accuracy counts exact label matches in classification, while perplexity measures how well a language model's probability distribution predicts continuing text.",
+              "createdAt": "2026-12-14T07:51:30.715Z"
+            }
+          ],
+          "notes": []
         }
       ],
       "definition": "The discipline of testing whether a model truly generalizes to unseen data—using held-out splits, standardized benchmarks, quantitative metrics, and checks for overfitting or hallucination.",
-      "studyQuestion": {
-        "prompt": "Why can't you trust training loss alone to judge whether a model is ready?",
-        "answer": "A model can memorize its training data and achieve very low training loss while failing badly on new real-world inputs."
-      },
       "sources": [
         {
           "status": "verified",
@@ -818,7 +954,15 @@
       ],
       "parentTags": [
         "model-assessment"
-      ]
+      ],
+      "qa": [
+        {
+          "prompt": "Why can't you trust training loss alone to judge whether a model is ready?",
+          "answer": "A model can memorize its training data and achieve very low training loss while failing badly on new real-world inputs.",
+          "createdAt": "2026-12-14T07:51:30.715Z"
+        }
+      ],
+      "notes": []
     }
   ]
 }

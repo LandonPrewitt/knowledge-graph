@@ -916,3 +916,118 @@ export function GroupEditorForm({
     </form>
   );
 }
+
+export function AddQaNoteForm({
+  entityName,
+  onSave,
+  onCancel,
+}: {
+  entityName: string;
+  onSave: (
+    item:
+      | { kind: "qa"; prompt: string; answer: string }
+      | { kind: "note"; text: string },
+  ) => Promise<{ ok: boolean; errors?: string[] }>;
+  onCancel: () => void;
+}) {
+  const [kind, setKind] = useState<"qa" | "note">("qa");
+  const [prompt, setPrompt] = useState("");
+  const [answer, setAnswer] = useState("");
+  const [noteText, setNoteText] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState<string[]>([]);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setErrors([]);
+    setSaving(true);
+    const res = await onSave(
+      kind === "qa"
+        ? { kind: "qa", prompt, answer }
+        : { kind: "note", text: noteText },
+    );
+    setSaving(false);
+    if (!res.ok) {
+      setErrors(res.errors ?? ["Could not save entry."]);
+    }
+  }
+
+  return (
+    <form className="editorForm" onSubmit={handleSubmit}>
+      <div className="row termGroup">
+        <small>Add Q&amp;A or Note · {entityName}</small>
+        <button type="button" className="editorCancel" onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+
+      <div className="editorRadioRow">
+        <button
+          type="button"
+          aria-pressed={kind === "qa"}
+          onClick={() => setKind("qa")}
+        >
+          Question &amp; Answer
+        </button>
+        <button
+          type="button"
+          aria-pressed={kind === "note"}
+          onClick={() => setKind("note")}
+        >
+          Note
+        </button>
+      </div>
+
+      {kind === "qa" ? (
+        <>
+          <label>
+            <span>Question</span>
+            <input
+              autoFocus
+              required
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              placeholder="e.g. Does the entire model still need to be loaded in memory?"
+            />
+          </label>
+          <label>
+            <span>Answer</span>
+            <textarea
+              required
+              rows={5}
+              value={answer}
+              onChange={(e) => setAnswer(e.target.value)}
+              placeholder="Clear, first-principles answer…"
+            />
+          </label>
+        </>
+      ) : (
+        <label>
+          <span>Note</span>
+          <textarea
+            autoFocus
+            required
+            rows={5}
+            value={noteText}
+            onChange={(e) => setNoteText(e.target.value)}
+            placeholder="Write a key takeaway, analogy, or reminder in your own words…"
+          />
+        </label>
+      )}
+
+      {errors.length > 0 && (
+        <ul className="editorErrors" role="alert">
+          {errors.map((err, i) => (
+            <li key={i}>{err}</li>
+          ))}
+        </ul>
+      )}
+
+      <div className="editorActions">
+        <button type="submit" className="begin" disabled={saving}>
+          {saving ? "Saving…" : kind === "qa" ? "Add Q&A" : "Add note"}
+        </button>
+      </div>
+    </form>
+  );
+}

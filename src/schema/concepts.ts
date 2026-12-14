@@ -4,6 +4,12 @@ import { SlugSchema, SourceSchema } from "./primitives";
 export const StudyQuestionSchema = z.object({
   prompt: z.string().min(1),
   answer: z.string().min(1),
+  createdAt: z.string().optional(),
+});
+
+export const NoteSchema = z.object({
+  text: z.string().min(1),
+  createdAt: z.string().optional(),
 });
 
 /**
@@ -17,7 +23,10 @@ export const ConceptSchema = z.object({
   groupId: SlugSchema,
   subgroupId: SlugSchema.optional(),
   definition: z.string().min(20),
+  /** Legacy single study question (normalized into `qa` at runtime) */
   studyQuestion: StudyQuestionSchema.optional(),
+  qa: z.array(StudyQuestionSchema).default([]),
+  notes: z.array(NoteSchema).default([]),
   sources: z.array(SourceSchema).min(1),
   parentTags: z.array(SlugSchema).min(1),
 });
@@ -27,5 +36,6 @@ export const ConceptsFileSchema = z.object({
 });
 
 export type StudyQuestion = z.infer<typeof StudyQuestionSchema>;
+export type NoteItem = z.infer<typeof NoteSchema>;
 export type Concept = z.infer<typeof ConceptSchema>;
 export type ConceptsFile = z.infer<typeof ConceptsFileSchema>;

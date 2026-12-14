@@ -1,6 +1,7 @@
 ﻿import { useEffect, useMemo, useRef, useState } from "react";
 import { Branches, EditTags, useCategories } from "./Categories";
 import {
+  AddQaNoteForm,
   ConceptEditorForm,
   GroupEditorForm,
   RelationshipEditorForm,
@@ -11,9 +12,11 @@ import {
 } from "./engine/graphModel";
 import {
   addConceptToBundle,
+  addQaOrNoteToBundle,
   addRelationshipToBundle,
   deleteConceptFromBundle,
   deleteRelationshipFromBundle,
+  removeQaOrNoteFromBundle,
   updateConceptInBundle,
   updateGroupInBundle,
   updateRelationshipInBundle,
@@ -22,8 +25,10 @@ import { findShortestPath } from "./engine/pathfinder";
 import { useJourney } from "./Journey";
 import type {
   DatasetBundle,
+  NoteItem,
   Point,
   Relationship,
+  StudyQuestion,
   SubjectUserState,
 } from "./schema";
 import Split from "./Split";
@@ -104,7 +109,8 @@ type EditorMode =
   | { kind: "edit-concept"; conceptId: string }
   | { kind: "edit-group"; groupId: string }
   | { kind: "add-rel"; fromId?: string }
-  | { kind: "edit-rel"; rel: Relationship };
+  | { kind: "edit-rel"; rel: Relationship }
+  | { kind: "add-qa-note"; entityId: string; entityName: string };
 
 export default function Graph({
   model,
@@ -588,6 +594,95 @@ export default function Graph({
     );
   }
 
+  function formatTimestamp(iso?: string): string {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleDateString(undefined, {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+  }
+
+  function renderQaNotesSection(
+    entityId: string,
+    entityName: string,
+    qaList: StudyQuestion[],
+    notesList: NoteItem[],
+  ) {
+    const total = qaList.length + notesList.length;
+    if (total === 0 && !canEdit) return null;
+    return section(
+      "question",
+      "Q&A + Notes",
+      <>
+        {total === 0 && <p>No Q&amp;As or notes yet.</p>}
+        {qaList.map((item, idx) => (
+          <details key={`qa:${idx}`} className="relation">
+            <summary>{item.prompt}</summary>
+            <p>{item.answer}</p>
+            <div className="qaMeta">
+              {item.createdAt && <small>{formatTimestamp(item.createdAt)}</small>}
+              {canEdit && (
+                <button
+                  type="button"
+                  className="inlineEditBtn"
+                  onClick={() =>
+                    onSaveBundle(
+                      removeQaOrNoteFromBundle(bundle, entityId, "qa", idx),
+                    )
+                  }
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+          </details>
+        ))}
+        {notesList.map((note, idx) => (
+          <div key={`note:${idx}`} className="noteItem">
+            <p>{note.text}</p>
+            <div className="qaMeta">
+              <small>
+                Note{note.createdAt ? ` · ${formatTimestamp(note.createdAt)}` : ""}
+              </small>
+              {canEdit && (
+                <button
+                  type="button"
+                  className="inlineEditBtn"
+                  onClick={() =>
+                    onSaveBundle(
+                      removeQaOrNoteFromBundle(bundle, entityId, "note", idx),
+                    )
+                  }
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+      </>,
+      total,
+      canEdit ? (
+        <button
+          type="button"
+          className="foldAction"
+          title="Add Q&A or note"
+          aria-label="Add Q&A or note"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setEditorMode({ kind: "add-qa-note", entityId, entityName });
+          }}
+        >
+          +
+        </button>
+      ) : undefined,
+    );
+  }
+
   function termPanel() {
     if (!selected) return null;
     const lesson = extensionLessonFor?.(selected.id);
@@ -692,12 +787,12 @@ export default function Graph({
             </button>
           ) : undefined,
         )}
-        {selected.studyQuestion &&
-          section(
-            "question",
-            selected.studyQuestion.prompt,
-            <p>{selected.studyQuestion.answer}</p>,
-          )}
+        {renderQaNotesSection(
+          selected.id,
+          selected.name,
+          selected.qa,
+          selected.notes,
+        )}
         {section(
           "source",
           selected.sources.length > 1
@@ -1438,7 +1533,22 @@ export default function Graph({
                 : tag || chosen
           }
         >
-          {editorMode?.kind === "edit-group" &&
+          {editorMode?.kind === "add-qa-note" ? (
+            <AddQaNoteForm
+              entityName={editorMode.entityName}
+              onCancel={() => setEditorMode(null)}
+              onSave={async (item) => {
+                const nextBundle = addQaOrNoteToBundle(
+                  bundle,
+                  editorMode.entityId,
+                  item,
+                );
+                const res = await onSaveBundle(nextBundle);
+                if (res.ok) setEditorMode(null);
+                return res;
+              }}
+            />
+          ) : editorMode?.kind === "edit-group" &&
           model.entityById.get(editorMode.groupId) ? (
             <GroupEditorForm
               group={model.entityById.get(editorMode.groupId)!}
@@ -1801,11 +1911,12 @@ export default function Graph({
                     </button>
                   ) : undefined,
                 )}
-              {selectedGroup?.studyQuestion &&
-                section(
-                  "question",
-                  selectedGroup.studyQuestion.prompt,
-                  <p>{selectedGroup.studyQuestion.answer}</p>,
+              {selectedGroup &&
+                renderQaNotesSection(
+                  selectedGroup.id,
+                  selectedGroup.name,
+                  selectedGroup.qa,
+                  selectedGroup.notes,
                 )}
               {selectedGroup &&
                 selectedGroup.sources.length > 0 &&

@@ -673,3 +673,27 @@
   color: var(--ink);
   margin: 6px 0 4px;
 }
+
+.noteItem {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+
+.noteItem p {
+  margin: 0;
+  font: 15px/1.6 Georgia, serif;
+  color: var(--ink);
+}
+
+.qaMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.qaMeta small {
+  color: var(--muted);
+  font-size: 12px;
+}

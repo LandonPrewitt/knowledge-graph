@@ -4,6 +4,7 @@ import type {
   Concept,
   DatasetBundle,
   Group,
+  NoteItem,
   Point,
   Relationship,
   Source,
@@ -34,6 +35,9 @@ export type ConceptView = Concept & {
   groupPathIds: string[];
   /** Full spatial path of display names: [groupName, ...subgroupNames] */
   groupPathNames: string[];
+  /** Normalized Q&A list (merges `qa` and any legacy `studyQuestion`) */
+  qa: StudyQuestion[];
+  notes: NoteItem[];
 };
 
 export type GroupView = {
@@ -100,6 +104,8 @@ export type GraphEntity = {
   aliases: string[];
   definition?: string;
   studyQuestion?: StudyQuestion;
+  qa: StudyQuestion[];
+  notes: NoteItem[];
   sources: Source[];
   parentTags: string[];
 };
@@ -134,6 +140,20 @@ export function formatTag(tag: string, model?: GraphModel): string {
   return "#" + tag;
 }
 
+function normalizeQa(
+  qa?: StudyQuestion[],
+  legacy?: StudyQuestion,
+): StudyQuestion[] {
+  const list = qa ? [...qa] : [];
+  if (
+    legacy &&
+    !list.some((item) => item.prompt.trim() === legacy.prompt.trim())
+  ) {
+    list.unshift(legacy);
+  }
+  return list;
+}
+
 function indexSubgroups(
   subgroups: Subgroup[] | undefined,
   parentIds: string[],
@@ -163,6 +183,8 @@ function indexSubgroups(
       aliases: sg.aliases ?? [],
       definition: sg.definition,
       studyQuestion: sg.studyQuestion,
+      qa: normalizeQa(sg.qa, sg.studyQuestion),
+      notes: sg.notes ?? [],
       sources: sg.sources ?? [],
       parentTags: sg.parentTags ?? [],
     });
@@ -207,6 +229,8 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
       aliases: g.aliases ?? [],
       definition: g.definition,
       studyQuestion: g.studyQuestion,
+      qa: normalizeQa(g.qa, g.studyQuestion),
+      notes: g.notes ?? [],
       sources: g.sources ?? [],
       parentTags: g.parentTags ?? [],
     });
@@ -236,6 +260,8 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
 
     return {
       ...c,
+      qa: normalizeQa(c.qa, c.studyQuestion),
+      notes: c.notes ?? [],
       groupIndex,
       groupName,
       color,
@@ -256,6 +282,8 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
       aliases: c.aliases,
       definition: c.definition,
       studyQuestion: c.studyQuestion,
+      qa: c.qa,
+      notes: c.notes,
       sources: c.sources,
       parentTags: c.parentTags,
     });
