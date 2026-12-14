@@ -10,6 +10,7 @@ import {
   RelationshipsFileSchema,
   SubjectSchema,
   TaxonomyFileSchema,
+  toSlug,
   validateDataset,
   type DatasetBundle,
 } from "./src/schema/index.ts";
@@ -278,23 +279,135 @@ function createMiddleware(repoRoot: string): Connect.NextHandleFunction {
     const stateDir = path.join(dataDir, "state");
 
     try {
-      // GET /api/graphs
-      if (req.method === "GET" && pathname === "/api/graphs") {
-        const [localGraphs, demoGraphs] = await Promise.all([
-          scanGraphDir(localGraphsDir, "local"),
-          scanGraphDir(demoDir, "demo"),
-        ]);
-        const seen = new Set(localGraphs.map((g) => g.slug));
-        const combined = [
-          ...localGraphs,
-          ...demoGraphs.filter((g) => !seen.has(g.slug)),
-        ];
-        sendJson(res, 200, {
-          storageMode: "disk",
-          dataDir,
-          graphs: combined,
-        });
-        return;
+      // GET / POST /api/graphs
+      if (pathname === "/api/graphs") {
+        if (req.method === "GET") {
+          const [localGraphs, demoGraphs] = await Promise.all([
+            scanGraphDir(localGraphsDir, "local"),
+            scanGraphDir(demoDir, "demo"),
+          ]);
+          const seen = new Set(localGraphs.map((g) => g.slug));
+          const combined = [
+            ...localGraphs,
+            ...demoGraphs.filter((g) => !seen.has(g.slug)),
+          ];
+          sendJson(res, 200, {
+            storageMode: "disk",
+            dataDir,
+            graphs: combined,
+          });
+          return;
+        }
+
+        if (req.method === "POST") {
+          const bodyText = await readRequestBody(req);
+          const body = JSON.parse(bodyText) as {
+            title?: string;
+            slug?: string;
+            subtitle?: string;
+            scope?: string;
+            firstGroupName?: string;
+            firstConceptName?: string;
+            firstConceptDefinition?: string;
+          };
+
+          const title = body.title?.trim() ?? "";
+          if (!title) {
+            sendJson(res, 400, { error: "Graph title is required." });
+            return;
+          }
+
+          const baseSlug = toSlug(body.slug?.trim() || title);
+          if (!baseSlug || !SAFE_KEY.test(baseSlug)) {
+            sendJson(res, 400, {
+              error: "Slug must be lowercase kebab-case (a-z, 0-9, hyphens).",
+            });
+            return;
+          }
+
+          let slug = baseSlug;
+          let suffix = 2;
+          while (
+            (await exists(path.join(localGraphsDir, slug, "subject.json"))) ||
+            (await exists(path.join(demoDir, slug, "subject.json")))
+          ) {
+            slug = `${baseSlug}-${suffix++}`;
+          }
+
+          const firstGroupName = body.firstGroupName?.trim() || "Core concepts";
+          const firstGroupId = toSlug(firstGroupName) || "core-concepts";
+          const firstConceptName = body.firstConceptName?.trim() || title;
+          const firstConceptId = toSlug(firstConceptName) || "overview";
+          const firstConceptDefinition =
+            body.firstConceptDefinition?.trim() &&
+            body.firstConceptDefinition.trim().length >= 20
+              ? body.firstConceptDefinition.trim()
+              : `Foundational entry point for ${title}. Edit this definition to explain the core idea from first principles.`;
+
+          const rootTag =
+            firstGroupId === firstConceptId
+              ? `${firstGroupId}-topics`
+              : firstGroupId;
+
+          const bundle: DatasetBundle = {
+            subject: {
+              schemaVersion: 1,
+              slug,
+              title,
+              ...(body.subtitle?.trim() ? { subtitle: body.subtitle.trim() } : {}),
+              scope:
+                body.scope?.trim() ||
+                `Interactive knowledge graph exploring ${title} from first principles.`,
+              omissions: [],
+              learningGoals: [
+                `Understand the foundational concepts of ${title} and how they connect.`,
+              ],
+              defaultConceptId: firstConceptId,
+              groups: [
+                {
+                  id: firstGroupId,
+                  name: firstGroupName,
+                  color: "#54c8ed",
+                },
+              ],
+            },
+            concepts: {
+              concepts: [
+                {
+                  id: firstConceptId,
+                  name: firstConceptName,
+                  aliases: [],
+                  groupId: firstGroupId,
+                  definition: firstConceptDefinition,
+                  sources: [
+                    {
+                      status: "unresolved",
+                      note: "Add an authoritative reference for this concept.",
+                    },
+                  ],
+                  parentTags: [rootTag],
+                },
+              ],
+            },
+            relationships: { relationships: [] },
+            taxonomy: {
+              categories: [{ id: rootTag, parents: [] }],
+            },
+          };
+
+          const validation = validateDataset(bundle, { expectedSlug: slug });
+          if (!validation.ok) {
+            sendJson(res, 400, {
+              error: "Could not initialize graph",
+              issues: validation.errors.map((e) => `${e.file}: ${e.message}`),
+            });
+            return;
+          }
+
+          await writeBundleToDir(path.join(localGraphsDir, slug), bundle);
+          sendJson(res, 200, { ok: true, slug, title });
+          return;
+        }
       }
 
       // POST /api/graphs/:slug/clone — clone a demo or local graph into ~/.knowledge-graph/graphs/

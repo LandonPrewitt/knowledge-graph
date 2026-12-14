@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { NewGraphModal } from "./Editor";
 import { buildGraphModelWithLayout, type GraphModel } from "./engine/graphModel";
 import { getExtension } from "./extensions/registry";
 import Graph from "./Graph";
 import type { DatasetBundle, Preferences, SubjectUserState } from "./schema";
 import {
   cloneGraphToLocal,
+  createLocalGraph,
   defaultPreferences,
   defaultSubjectState,
   listGraphs,
@@ -14,6 +16,7 @@ import {
   saveGraphBundle,
   savePreferences,
   saveSubjectState,
+  type CreateGraphInput,
   type GraphSummary,
   type StorageMode,
 } from "./storage/api";
@@ -39,6 +42,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [saved, setSaved] = useState(true);
   const [cloning, setCloning] = useState(false);
+  const [creatingGraph, setCreatingGraph] = useState(false);
 
   const refreshLibrary = useCallback(async (preferredSlug?: string) => {
     const [listing, loadedPrefs] = await Promise.all([
@@ -187,6 +191,13 @@ export default function App() {
     }
   };
 
+  const handleCreateGraph = async (input: CreateGraphInput) => {
+    const { slug } = await createLocalGraph(input);
+    setCreatingGraph(false);
+    await refreshLibrary(slug);
+    setPrefs((prev) => ({ ...prev, activeGraphSlug: slug }));
+  };
+
   const extension = useMemo(
     () => getExtension(loaded?.model.subject.extensionId),
     [loaded?.model.subject.extensionId],
@@ -244,6 +255,16 @@ export default function App() {
             >
               ↻
             </button>
+            {storageMode === "disk" && (
+              <button
+                type="button"
+                className="themeBtn"
+                title="Create a new local knowledge graph in ~/.knowledge-graph/graphs/"
+                onClick={() => setCreatingGraph(true)}
+              >
+                + New graph
+              </button>
+            )}
             {storageMode === "disk" && loaded?.source === "demo" && (
               <button
                 type="button"
@@ -329,6 +350,12 @@ export default function App() {
             extension.renderTab(activeTab, setActiveTab)
           ) : null}
         </div>
+        {creatingGraph && (
+          <NewGraphModal
+            onCreate={handleCreateGraph}
+            onClose={() => setCreatingGraph(false)}
+          />
+        )}
       </main>
   );
 }

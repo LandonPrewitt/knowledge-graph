@@ -310,3 +310,34 @@ export async function cloneGraphToLocal(
   }
   return { slug: payload.slug, title: payload.title ?? payload.slug };
 }
+
+export type CreateGraphInput = {
+  title: string;
+  slug?: string;
+  subtitle?: string;
+  scope?: string;
+  firstGroupName?: string;
+  firstConceptName?: string;
+  firstConceptDefinition?: string;
+};
+
+export async function createLocalGraph(
+  input: CreateGraphInput,
+): Promise<{ slug: string; title: string }> {
+  const res = await fetch("/api/graphs", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const payload = (await res.json()) as {
+    slug?: string;
+    title?: string;
+    error?: string;
+    issues?: string[];
+  };
+  if (!res.ok || !payload.slug) {
+    const detail = payload.issues?.length ? ` (${payload.issues.join("; ")})` : "";
+    throw new Error((payload.error ?? "Failed to create graph.") + detail);
+  }
+  return { slug: payload.slug, title: payload.title ?? input.title };
+}

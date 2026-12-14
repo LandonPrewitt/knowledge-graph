@@ -5,16 +5,47 @@ import {
   type Relationship,
   type Source,
 } from "../schema";
+import { DEFAULT_PALETTE } from "./graphModel";
 
 export type ConceptDraft = {
   name: string;
   aliases: string[];
   groupId: string;
+  newGroupName?: string;
   definition: string;
   studyQuestion?: { prompt: string; answer: string };
   sources: Source[];
   parentTags: string[];
 };
+
+export function addGroupToBundle(
+  bundle: DatasetBundle,
+  groupName: string,
+): { bundle: DatasetBundle; groupId: string } {
+  const trimmed = groupName.trim() || "New group";
+  const existingIds = new Set(bundle.subject.groups.map((g) => g.id));
+  const baseSlug = toSlug(trimmed) || "group";
+  let groupId = baseSlug;
+  let n = 2;
+  while (existingIds.has(groupId)) {
+    groupId = `${baseSlug}-${n++}`;
+  }
+  const color =
+    DEFAULT_PALETTE[bundle.subject.groups.length % DEFAULT_PALETTE.length];
+  return {
+    groupId,
+    bundle: {
+      ...bundle,
+      subject: {
+        ...bundle.subject,
+        groups: [
+          ...bundle.subject.groups,
+          { id: groupId, name: trimmed, color },
+        ],
+      },
+    },
+  };
+}
 
 function ensureDeclaredTags(
   bundle: DatasetBundle,
@@ -47,7 +78,15 @@ export function addConceptToBundle(
   bundle: DatasetBundle,
   draft: ConceptDraft,
 ): { bundle: DatasetBundle; conceptId: string } {
-  const existingIds = new Set(bundle.concepts.concepts.map((c) => c.id));
+  let working = bundle;
+  let targetGroupId = draft.groupId;
+  if (draft.newGroupName?.trim()) {
+    const added = addGroupToBundle(working, draft.newGroupName);
+    working = added.bundle;
+    targetGroupId = added.groupId;
+  }
+
+  const existingIds = new Set(working.concepts.concepts.map((c) => c.id));
   const baseSlug = toSlug(draft.name) || "concept";
   let id = baseSlug;
   let n = 2;
@@ -58,15 +97,15 @@ export function addConceptToBundle(
   const normalizedTags = [
     ...new Set(draft.parentTags.map(toSlug).filter((t) => t && t !== id)),
   ];
-  const parentTags = normalizedTags.length
-    ? normalizedTags
-    : [draft.groupId];
+  const fallbackTag =
+    targetGroupId === id ? `${targetGroupId}-topics` : targetGroupId;
+  const parentTags = normalizedTags.length ? normalizedTags : [fallbackTag];
 
   const concept: Concept = {
     id,
     name: draft.name.trim(),
     aliases: draft.aliases.map((a) => a.trim()).filter(Boolean),
-    groupId: draft.groupId,
+    groupId: targetGroupId,
     definition: draft.definition.trim(),
     ...(draft.studyQuestion?.prompt.trim() && draft.studyQuestion?.answer.trim()
       ? {
@@ -80,9 +119,9 @@ export function addConceptToBundle(
     parentTags,
   };
 
-  const taxonomy = ensureDeclaredTags(bundle, [id], parentTags);
+  const taxonomy = ensureDeclaredTags(working, [id], parentTags);
 
-  let learningPath = bundle.learningPath;
+  let learningPath = working.learningPath;
   if (learningPath && learningPath.chapters.length > 0) {
     const chapters = learningPath.chapters.map((ch, idx) =>
       idx === learningPath!.chapters.length - 1
@@ -95,8 +134,8 @@ export function addConceptToBundle(
   return {
     conceptId: id,
     bundle: {
-      ...bundle,
-      concepts: { concepts: [...bundle.concepts.concepts, concept] },
+      ...working,
+      concepts: { concepts: [...working.concepts.concepts, concept] },
       taxonomy,
       learningPath,
     },
@@ -108,21 +147,31 @@ export function updateConceptInBundle(
   conceptId: string,
   draft: ConceptDraft,
 ): DatasetBundle {
+  let working = bundle;
+  let targetGroupId = draft.groupId;
+  if (draft.newGroupName?.trim()) {
+    const added = addGroupToBundle(working, draft.newGroupName);
+    working = added.bundle;
+    targetGroupId = added.groupId;
+  }
+
   const normalizedTags = [
     ...new Set(
       draft.parentTags.map(toSlug).filter((t) => t && t !== conceptId),
     ),
   ];
-  const parentTags = normalizedTags.length ? normalizedTags : [draft.groupId];
+  const fallbackTag =
+    targetGroupId === conceptId ? `${targetGroupId}-topics` : targetGroupId;
+  const parentTags = normalizedTags.length ? normalizedTags : [fallbackTag];
 
-  const concepts = bundle.concepts.concepts.map((c) => {
+  const concepts = working.concepts.concepts.map((c) => {
     if (c.id !== conceptId) return c;
-    const sameGroup = c.groupId === draft.groupId;
+    const sameGroup = c.groupId === targetGroupId;
     return {
       ...c,
       name: draft.name.trim(),
       aliases: draft.aliases.map((a) => a.trim()).filter(Boolean),
-      groupId: draft.groupId,
+      groupId: targetGroupId,
       subgroupId: sameGroup ? c.subgroupId : undefined,
       definition: draft.definition.trim(),
       studyQuestion:
@@ -137,15 +186,15 @@ export function updateConceptInBundle(
     };
   });
 
-  const taxonomy = ensureDeclaredTags(bundle, [], parentTags);
+  const taxonomy = ensureDeclaredTags(working, [], parentTags);
 
   // If group changed and this concept was an anchor for its old group, clear anchor
-  let layout = bundle.layout;
+  let layout = working.layout;
   if (layout?.groups) {
     const updatedGroups = { ...layout.groups };
     let changed = false;
     for (const [gId, hint] of Object.entries(updatedGroups)) {
-      if (hint.anchorConceptId === conceptId && gId !== draft.groupId) {
+      if (hint.anchorConceptId === conceptId && gId !== targetGroupId) {
         updatedGroups[gId] = { ...hint, anchorConceptId: undefined };
         changed = true;
       }
@@ -154,7 +203,7 @@ export function updateConceptInBundle(
   }
 
   return {
-    ...bundle,
+    ...working,
     concepts: { concepts },
     taxonomy,
     layout,

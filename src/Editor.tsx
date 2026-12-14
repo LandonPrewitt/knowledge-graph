@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { ConceptView, GraphModel } from "./engine/graphModel";
 import type { ConceptDraft } from "./engine/mutations";
-import type { Direction, Relationship, Source } from "./schema";
+import { toSlug, type Direction, type Relationship, type Source } from "./schema";
+import type { CreateGraphInput } from "./storage/api";
 import "./editor.css";
 
 const SOURCE_KINDS = [
@@ -32,6 +33,7 @@ export function ConceptEditorForm({
   const [groupId, setGroupId] = useState(
     concept?.groupId ?? model.groups[0]?.id ?? "",
   );
+  const [newGroupName, setNewGroupName] = useState("");
   const [definition, setDefinition] = useState(concept?.definition ?? "");
   const [parentTags, setParentTags] = useState(
     concept ? concept.parentTags.join(", ") : "",
@@ -92,7 +94,8 @@ export function ConceptEditorForm({
         .split(",")
         .map((s) => s.trim())
         .filter(Boolean),
-      groupId,
+      groupId: groupId === "__new__" ? model.groups[0]?.id ?? "" : groupId,
+      newGroupName: groupId === "__new__" ? newGroupName : undefined,
       definition,
       studyQuestion:
         questionPrompt.trim() && questionAnswer.trim()
@@ -150,8 +153,21 @@ export function ConceptEditorForm({
               {g.name}
             </option>
           ))}
+          <option value="__new__">+ New group…</option>
         </select>
       </label>
+
+      {groupId === "__new__" && (
+        <label>
+          <span>New group name</span>
+          <input
+            required
+            value={newGroupName}
+            onChange={(e) => setNewGroupName(e.target.value)}
+            placeholder="e.g. Harmony & chords"
+          />
+        </label>
+      )}
 
       <label>
         <span>Definition (min 20 characters)</span>
@@ -490,5 +506,148 @@ export function RelationshipEditorForm({
         )}
       </div>
     </form>
+  );
+}
+
+export function NewGraphModal({
+  onCreate,
+  onClose,
+}: {
+  onCreate: (input: CreateGraphInput) => Promise<void>;
+  onClose: () => void;
+}) {
+  const [title, setTitle] = useState("");
+  const [customSlug, setCustomSlug] = useState("");
+  const [scope, setScope] = useState("");
+  const [firstGroupName, setFirstGroupName] = useState("Core concepts");
+  const [firstConceptName, setFirstConceptName] = useState("");
+  const [firstConceptDefinition, setFirstConceptDefinition] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const previewSlug = toSlug(customSlug || title) || "my-graph";
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setSaving(true);
+    try {
+      await onCreate({
+        title,
+        slug: customSlug.trim() || undefined,
+        scope: scope.trim() || undefined,
+        firstGroupName: firstGroupName.trim() || undefined,
+        firstConceptName: firstConceptName.trim() || undefined,
+        firstConceptDefinition: firstConceptDefinition.trim() || undefined,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div
+      className="modalBackdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="new-graph-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !saving) onClose();
+      }}
+    >
+      <div className="modalCard">
+        <form className="editorForm" onSubmit={handleSubmit}>
+          <div className="row termGroup">
+            <small id="new-graph-title">New local knowledge graph</small>
+            <button
+              type="button"
+              className="editorCancel"
+              disabled={saving}
+              onClick={onClose}
+            >
+              Cancel
+            </button>
+          </div>
+
+          <label>
+            <span>Subject title</span>
+            <input
+              autoFocus
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. Music Theory, Distributed Systems, Stoic Philosophy"
+            />
+          </label>
+
+          <div className="editorTwoCol">
+            <label>
+              <span>Folder slug (optional)</span>
+              <input
+                value={customSlug}
+                onChange={(e) => setCustomSlug(e.target.value)}
+                placeholder={previewSlug}
+              />
+            </label>
+            <label>
+              <span>First group</span>
+              <input
+                value={firstGroupName}
+                onChange={(e) => setFirstGroupName(e.target.value)}
+                placeholder="Core concepts"
+              />
+            </label>
+          </div>
+
+          <label>
+            <span>Scope (optional)</span>
+            <input
+              value={scope}
+              onChange={(e) => setScope(e.target.value)}
+              placeholder="What this graph covers and who it is for…"
+            />
+          </label>
+
+          <fieldset className="editorGroup">
+            <legend>Starter concept (optional)</legend>
+            <label>
+              <span>Concept name</span>
+              <input
+                value={firstConceptName}
+                onChange={(e) => setFirstConceptName(e.target.value)}
+                placeholder={title.trim() || "Defaults to subject title"}
+              />
+            </label>
+            <label>
+              <span>Definition (min 20 chars if provided)</span>
+              <textarea
+                rows={3}
+                value={firstConceptDefinition}
+                onChange={(e) => setFirstConceptDefinition(e.target.value)}
+                placeholder="Optional starting definition — you can edit or expand it anytime…"
+              />
+            </label>
+          </fieldset>
+
+          <small className="modalHint">
+            Saved locally to <code>~/.knowledge-graph/graphs/{previewSlug}/</code>{" "}
+            with automatic grouped layout.
+          </small>
+
+          {error && (
+            <ul className="editorErrors" role="alert">
+              <li>{error}</li>
+            </ul>
+          )}
+
+          <div className="editorActions">
+            <button type="submit" className="begin" disabled={saving || !title.trim()}>
+              {saving ? "Creating…" : "Create graph"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   );
 }
