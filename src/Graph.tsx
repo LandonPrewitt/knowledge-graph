@@ -156,7 +156,11 @@ export default function Graph({
     const s = new Set<string>();
     if (!pathMode) return s;
     if (pathResult.kind === "found") {
+      s.add(pathResult.fromId);
+      s.add(pathResult.toId);
       for (const id of pathResult.nodeIds) s.add(id);
+    } else if (pathResult.kind === "contained") {
+      for (const id of pathResult.hierarchyIds) s.add(id);
     } else {
       if (pathFrom) s.add(pathFrom);
       if (pathTo) s.add(pathTo);
@@ -1407,7 +1411,12 @@ export default function Graph({
                   return null;
                 }
                 const isPathEndpoint =
-                  pathMode && (c.id === pathFrom || c.id === pathTo);
+                  pathMode &&
+                  (c.id === pathFrom ||
+                    c.id === pathTo ||
+                    (pathResult.kind === "found" &&
+                      (c.id === pathResult.startId ||
+                        c.id === pathResult.endId)));
                 const isOnPath = pathMode && pathNodeSet.has(c.id);
                 const current = pathMode
                   ? isPathEndpoint
@@ -1680,15 +1689,17 @@ export default function Graph({
                   Path explorer
                   {pathResult.kind === "found" &&
                     ` · ${pathResult.steps.length} ${pathResult.steps.length === 1 ? "step" : "steps"}`}
+                  {pathResult.kind === "contained" &&
+                    ` · ${pathResult.hierarchyIds.length - 1} ${pathResult.hierarchyIds.length - 1 === 1 ? "layer" : "layers"}`}
                 </small>
               </div>
               {pathResult.kind === "idle" ? (
                 <>
                   <h2>Trace a connection</h2>
                   <p className="termDefinition">
-                    Choose a starting and ending concept above, or click any
-                    concept on the map to see how two ideas connect across the
-                    graph.
+                    Choose any starting and ending concept or group above, or
+                    click any node or group on the map to see how two ideas or
+                    regions connect across the graph.
                   </p>
                 </>
               ) : pathResult.kind === "same" ? (
@@ -1699,8 +1710,64 @@ export default function Graph({
                   </h2>
                   <p className="termDefinition">
                     Start and destination are the same node. Pick a different
-                    destination to trace a multi-step connection.
+                    destination to trace a connection.
                   </p>
+                </>
+              ) : pathResult.kind === "contained" ? (
+                <>
+                  <h2 className="branchName">
+                    {model.entityById.get(pathResult.fromId)?.name} →{" "}
+                    {model.entityById.get(pathResult.toId)?.name}
+                  </h2>
+                  <p className="termDefinition">
+                    {pathResult.relation === "ancestor" ? (
+                      <>
+                        <b>{model.entityById.get(pathResult.toId)?.name}</b>{" "}
+                        lives inside{" "}
+                        <b>{model.entityById.get(pathResult.fromId)?.name}</b>.
+                      </>
+                    ) : (
+                      <>
+                        <b>{model.entityById.get(pathResult.fromId)?.name}</b>{" "}
+                        belongs to{" "}
+                        <b>{model.entityById.get(pathResult.toId)?.name}</b>.
+                      </>
+                    )}
+                  </p>
+                  <ol className="pathSteps">
+                    {pathResult.hierarchyIds.slice(0, -1).map((id, idx) => {
+                      const nextId = pathResult.hierarchyIds[idx + 1]!;
+                      const fromName = model.entityById.get(id)?.name ?? id;
+                      const toName =
+                        model.entityById.get(nextId)?.name ?? nextId;
+                      const verb =
+                        pathResult.relation === "ancestor"
+                          ? "contains"
+                          : "belongs to";
+                      return (
+                        <li key={idx} className="pathStep">
+                          <div className="pathStepHead">
+                            <span className="pathStepNum">
+                              {String(idx + 1).padStart(2, "0")}
+                            </span>
+                            <div className="pathStepRel">
+                              <b>{fromName}</b> <span>→ {verb} →</span>{" "}
+                              <b>{toName}</b>
+                            </div>
+                          </div>
+                          <button
+                            className="jump"
+                            onClick={() => {
+                              setPathMode(false);
+                              exploreNode(nextId, false);
+                            }}
+                          >
+                            Open {toName} →
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ol>
                 </>
               ) : pathResult.kind === "disconnected" ? (
                 <>
@@ -1742,6 +1809,25 @@ export default function Graph({
                     {model.entityById.get(pathFrom)?.name} →{" "}
                     {model.entityById.get(pathTo)?.name}
                   </h2>
+                  {(pathResult.startId !== pathResult.fromId ||
+                    pathResult.endId !== pathResult.toId) && (
+                    <p className="pathNoteInline">
+                      Closest bridge:{" "}
+                      <b>
+                        {model.entityById.get(pathResult.startId)?.name ??
+                          pathResult.startId}
+                      </b>
+                      {pathResult.startId !== pathResult.fromId &&
+                        ` (in ${model.entityById.get(pathResult.fromId)?.name ?? pathResult.fromId})`}{" "}
+                      →{" "}
+                      <b>
+                        {model.entityById.get(pathResult.endId)?.name ??
+                          pathResult.endId}
+                      </b>
+                      {pathResult.endId !== pathResult.toId &&
+                        ` (in ${model.entityById.get(pathResult.toId)?.name ?? pathResult.toId})`}
+                    </p>
+                  )}
                   {!pathResult.directed && (
                     <p className="pathNoteInline">
                       Connected through shared concepts — some arrows point
