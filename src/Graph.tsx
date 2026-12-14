@@ -226,6 +226,7 @@ export default function Graph({
     title: string,
     content: React.ReactNode,
     count?: number,
+    action?: React.ReactNode,
   ) {
     return (
       <details
@@ -243,6 +244,7 @@ export default function Graph({
         <summary>
           {title}
           {count !== undefined && <small>{count}</small>}
+          {action}
         </summary>
         <div>{content}</div>
       </details>
@@ -672,19 +674,23 @@ export default function Graph({
                 </details>
               );
             })}
-            {canEdit && (
-              <button
-                type="button"
-                className="jump"
-                onClick={() =>
-                  setEditorMode({ kind: "add-rel", fromId: selected.id })
-                }
-              >
-                + Add connection
-              </button>
-            )}
           </>,
           links.length,
+          canEdit ? (
+            <button
+              type="button"
+              className="foldAction"
+              title="Add connection"
+              aria-label="Add connection"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setEditorMode({ kind: "add-rel", fromId: selected.id });
+              }}
+            >
+              +
+            </button>
+          ) : undefined,
         )}
         {selected.studyQuestion &&
           section(
@@ -1774,22 +1780,26 @@ export default function Graph({
                         );
                       },
                     )}
-                    {canEdit && (
-                      <button
-                        type="button"
-                        className="jump"
-                        onClick={() =>
-                          setEditorMode({
-                            kind: "add-rel",
-                            fromId: selectedGroup.id,
-                          })
-                        }
-                      >
-                        + Add connection
-                      </button>
-                    )}
                   </>,
                   links.length,
+                  canEdit ? (
+                    <button
+                      type="button"
+                      className="foldAction"
+                      title="Add connection"
+                      aria-label="Add connection"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setEditorMode({
+                          kind: "add-rel",
+                          fromId: selectedGroup.id,
+                        });
+                      }}
+                    >
+                      +
+                    </button>
+                  ) : undefined,
                 )}
               {selectedGroup?.studyQuestion &&
                 section(

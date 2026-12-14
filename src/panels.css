@@ -129,6 +129,28 @@
 }
 .inspector.variant1 .fold[open] > summary:before {
   content: "−";
+  transform: none;
+}
+.inspector.variant1 .fold > summary:has(.foldAction):before {
+  margin-left: 0;
+}
+.inspector.variant1 .foldAction {
+  order: 2;
+  margin-left: auto;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  color: var(--mint);
+  font: 600 16px/1 "Segoe UI", sans-serif;
+  flex: none;
+}
+.inspector.variant1 .foldAction:hover {
+  background: var(--mint);
+  color: var(--plane);
+  border-color: var(--mint);
 }
 .inspector.variant1 .fold > summary:after {
   content: counter(item, decimal-leading-zero);
