@@ -732,7 +732,7 @@
       ]
     },
     {
-      "id": "evaluation",
+      "id": "evaluation-group",
       "name": "Evaluation",
       "color": "#f59e77",
       "subgroups": [

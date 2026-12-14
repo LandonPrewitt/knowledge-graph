@@ -335,9 +335,11 @@ function createMiddleware(repoRoot: string): Connect.NextHandleFunction {
           }
 
           const firstGroupName = body.firstGroupName?.trim() || "Core concepts";
-          const firstGroupId = toSlug(firstGroupName) || "core-concepts";
+          const rawGroupId = toSlug(firstGroupName) || "core-concepts";
           const firstConceptName = body.firstConceptName?.trim() || title;
           const firstConceptId = toSlug(firstConceptName) || "overview";
+          const firstGroupId =
+            rawGroupId === firstConceptId ? `${rawGroupId}-group` : rawGroupId;
           const firstConceptDefinition =
             body.firstConceptDefinition?.trim() &&
             body.firstConceptDefinition.trim().length >= 20

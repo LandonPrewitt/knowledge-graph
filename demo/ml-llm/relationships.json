@@ -876,7 +876,7 @@
       "explanation": "Compression, KV caching, FlashAttention, and serving schedulers reduce the memory and latency cost of running generative language models at scale."
     },
     {
-      "from": "evaluation",
+      "from": "evaluation-group",
       "to": "language-generation",
       "direction": "one",
       "label": "assesses",

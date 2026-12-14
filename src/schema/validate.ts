@@ -125,6 +125,14 @@ export function validateDataset(
       });
       continue;
     }
+    if (allGroupEntities.has(concept.id)) {
+      issues.push({
+        severity: "error",
+        code: "GROUP_CONCEPT_ID_COLLISION",
+        file: "concepts.json",
+        message: `Concept id "${concept.id}" collides with a group/subgroup id. Use a distinct id for the group (e.g. "${concept.id}-group").`,
+      });
+    }
     conceptMap.set(concept.id, concept);
 
     const lowerName = concept.name.trim().toLowerCase();

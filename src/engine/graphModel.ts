@@ -447,15 +447,15 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
   }));
 
   const boundsById = new Map<string, NodeBounds>();
-  for (const [id, pt] of points.entries()) {
-    boundsById.set(id, { center: pt, halfW: 111, halfH: 34 });
-  }
   for (const box of containers) {
     boundsById.set(box.id, {
       center: box.center,
       halfW: box.width / 2,
       halfH: box.height / 2,
     });
+  }
+  for (const [id, pt] of points.entries()) {
+    boundsById.set(id, { center: pt, halfW: 111, halfH: 34 });
   }
 
   return {
@@ -519,15 +519,15 @@ export async function buildGraphModelWithLayout(
   }));
 
   const boundsById = new Map<string, NodeBounds>();
-  for (const [id, pt] of mergedPoints.entries()) {
-    boundsById.set(id, { center: pt, halfW: 111, halfH: 34 });
-  }
   for (const box of containers) {
     boundsById.set(box.id, {
       center: box.center,
       halfW: box.width / 2,
       halfH: box.height / 2,
     });
+  }
+  for (const [id, pt] of mergedPoints.entries()) {
+    boundsById.set(id, { center: pt, halfW: 111, halfH: 34 });
   }
 
   return {

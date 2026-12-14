@@ -1813,7 +1813,7 @@
       "id": "evaluation",
       "name": "Evaluation",
       "aliases": [],
-      "groupId": "evaluation",
+      "groupId": "evaluation-group",
       "subgroupId": "testing",
       "definition": "A procedure for measuring how well a model meets a goal. It specifies examples, how predictions are collected, how they are scored and how scores are summarized.",
       "studyQuestion": {
@@ -1837,7 +1837,7 @@
       "id": "validation-set",
       "name": "Validation set",
       "aliases": [],
-      "groupId": "evaluation",
+      "groupId": "evaluation-group",
       "subgroupId": "testing",
       "definition": "A held-out subset used during development to select settings, compare checkpoints or decide when to stop training. Repeated tuning can make results on this subset optimistic.",
       "studyQuestion": {
@@ -1861,7 +1861,7 @@
       "id": "test-set",
       "name": "Test set",
       "aliases": [],
-      "groupId": "evaluation",
+      "groupId": "evaluation-group",
       "subgroupId": "testing",
       "definition": "Examples reserved for a final assessment after development decisions are made. Keeping them out of training and tuning helps estimate performance on unseen data.",
       "studyQuestion": {
@@ -1885,7 +1885,7 @@
       "id": "generalization",
       "name": "Generalization",
       "aliases": [],
-      "groupId": "evaluation",
+      "groupId": "evaluation-group",
       "subgroupId": "model-behavior",
       "definition": "The ability to perform well on previously unseen examples from the intended use setting. A model can memorize training answers yet fail to generalize.",
       "studyQuestion": {
@@ -1909,7 +1909,7 @@
       "id": "overfitting",
       "name": "Overfitting",
       "aliases": [],
-      "groupId": "evaluation",
+      "groupId": "evaluation-group",
       "subgroupId": "model-behavior",
       "definition": "Learning patterns specific to the training sample that fail to carry over to new examples. A common sign is falling training loss alongside rising validation loss.",
       "studyQuestion": {
@@ -1933,7 +1933,7 @@
       "id": "regularization",
       "name": "Regularization",
       "aliases": [],
-      "groupId": "evaluation",
+      "groupId": "evaluation-group",
       "subgroupId": "model-behavior",
       "definition": "Methods that constrain or influence learning to improve performance on unseen data. Examples include penalizing large weights and applying noise during training.",
       "studyQuestion": {
@@ -1957,7 +1957,7 @@
       "id": "dropout",
       "name": "Dropout",
       "aliases": [],
-      "groupId": "evaluation",
+      "groupId": "evaluation-group",
       "subgroupId": "model-behavior",
       "definition": "A training technique that randomly sets some activation values to zero on each pass. Standard dropout rescales the remaining activations and is switched off for ordinary inference.",
       "studyQuestion": {
@@ -1981,7 +1981,7 @@
       "id": "accuracy",
       "name": "Accuracy",
       "aliases": [],
-      "groupId": "evaluation",
+      "groupId": "evaluation-group",
       "subgroupId": "quality-metrics",
       "definition": "The number of correct predictions divided by the number evaluated. High accuracy can be misleading when one category dominates the dataset.",
       "studyQuestion": {
@@ -2005,7 +2005,7 @@
       "id": "perplexity",
       "name": "Perplexity",
       "aliases": [],
-      "groupId": "evaluation",
+      "groupId": "evaluation-group",
       "subgroupId": "quality-metrics",
       "definition": "The exponential of the mean negative log probability assigned to observed tokens, using natural logarithms. Lower values mean the text was easier to predict. Comparisons require compatible tokenization and evaluation data.",
       "studyQuestion": {
@@ -2029,7 +2029,7 @@
       "id": "hallucination",
       "name": "Hallucination",
       "aliases": [],
-      "groupId": "evaluation",
+      "groupId": "evaluation-group",
       "subgroupId": "model-behavior",
       "definition": "Generated content that conflicts with known facts or lacks support in the source it claims to describe. A fluent response can still contain invented names, quotes or references.",
       "studyQuestion": {
@@ -2053,7 +2053,7 @@
       "id": "benchmark",
       "name": "Benchmark",
       "aliases": [],
-      "groupId": "evaluation",
+      "groupId": "evaluation-group",
       "subgroupId": "testing",
       "definition": "A standardized task or suite with specified data, evaluation rules and metrics. Results are comparable only when systems follow compatible versions and conditions.",
       "studyQuestion": {

@@ -23,12 +23,15 @@ export function addGroupToBundle(
   groupName: string,
 ): { bundle: DatasetBundle; groupId: string } {
   const trimmed = groupName.trim() || "New group";
-  const existingIds = new Set(bundle.subject.groups.map((g) => g.id));
+  const existingIds = new Set([
+    ...bundle.subject.groups.map((g) => g.id),
+    ...bundle.concepts.concepts.map((c) => c.id),
+  ]);
   const baseSlug = toSlug(trimmed) || "group";
-  let groupId = baseSlug;
+  let groupId = existingIds.has(baseSlug) ? `${baseSlug}-group` : baseSlug;
   let n = 2;
   while (existingIds.has(groupId)) {
-    groupId = `${baseSlug}-${n++}`;
+    groupId = `${baseSlug}-group-${n++}`;
   }
   const color =
     DEFAULT_PALETTE[bundle.subject.groups.length % DEFAULT_PALETTE.length];
