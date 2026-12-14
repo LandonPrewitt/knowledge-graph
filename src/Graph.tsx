@@ -988,15 +988,27 @@ export default function Graph({
                   const rx = isTop
                     ? Math.min(64, box.height * 0.12)
                     : Math.max(8, 26 - d * 5);
-                  const labelSize = isTop
-                    ? Math.min(48, Math.max(26, 17 / cam.k))
-                    : Math.min(
-                        Math.max(18, 34 - d * 5),
-                        Math.max(12, (13.5 - Math.min(d, 4) * 1.2) / cam.k),
-                      );
-                  const labelY = isTop
-                    ? -box.height / 2 + 44
-                    : -box.height / 2 + Math.max(20, 34 - d * 4);
+                  const topPad = isTop ? 62 : d === 1 ? 42 : 34;
+                  const sidePad = isTop ? 24 : Math.max(12, 22 - d * 3);
+                  const maxByHeight = isTop ? 36 : Math.max(15, topPad * 0.54);
+                  const maxByWidth = Math.max(
+                    11,
+                    (box.width - sidePad * 2) /
+                      Math.max(box.name.length * 0.62, 1),
+                  );
+                  const maxSize = Math.min(maxByHeight, maxByWidth);
+                  const minSize = Math.min(
+                    maxSize,
+                    isTop ? 22 : Math.max(11, 17 - d * 2),
+                  );
+                  const zoomed =
+                    (isTop ? 15 : Math.max(9.5, 12 - d * 1.1)) / cam.k;
+                  const labelSize = Math.min(
+                    maxSize,
+                    Math.max(minSize, zoomed),
+                  );
+                  const labelY =
+                    -box.height / 2 + (topPad + labelSize * 0.68) / 2;
                   const dashPatterns = [undefined, "10 6", "4 4", "2 4"];
                   const dash =
                     d === 0
@@ -1022,7 +1034,7 @@ export default function Graph({
                       />
                       <text
                         textAnchor={isTop ? "middle" : "start"}
-                        x={isTop ? 0 : -box.width / 2 + Math.max(12, 22 - d * 3)}
+                        x={isTop ? 0 : -box.width / 2 + sidePad}
                         data-cluster={box.id}
                         y={labelY}
                         fill={isTop ? "var(--ink)" : box.color}
