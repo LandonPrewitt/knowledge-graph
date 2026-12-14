@@ -628,9 +628,6 @@ export default function Graph({
           "connections",
           "Connections",
           <>
-            <div className="directions">
-              → One way　 ↔ Two ways　 — Association
-            </div>
             {links.map(({ from, label, to, explanation, direction }, i) => {
               const otherId = from === selected.id ? to : from;
               const fromName = model.entityById.get(from)?.name ?? from;
@@ -1728,9 +1725,6 @@ export default function Graph({
                   "connections",
                   "Connections",
                   <>
-                    <div className="directions">
-                      → One way　 ↔ Two ways　 — Association
-                    </div>
                     {links.map(
                       ({ from, label, to, explanation, direction }, i) => {
                         const otherId = from === selectedGroup.id ? to : from;

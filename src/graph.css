@@ -424,12 +424,6 @@
   }
 }
 
-.directions {
-  font-size: 14px;
-  color: var(--muted);
-  margin-bottom: 10px;
-}
-
 .divider {
   grid-row: 1;
   grid-column: 2;
