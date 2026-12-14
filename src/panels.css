@@ -117,19 +117,21 @@
   gap: 11px;
 }
 .inspector.variant1 .fold > summary:before {
-  content: "+";
+  content: "";
   order: 3;
-  font: 22px/1 "Segoe UI";
-  width: auto;
-  height: auto;
-  transform: none;
+  width: 8px;
+  height: 8px;
+  flex: none;
   border: 0;
-  color: var(--mint);
-  margin: 0 0 0 auto;
+  border-right: 1.8px solid var(--mint);
+  border-bottom: 1.8px solid var(--mint);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 0.15s ease;
+  margin: 0 3px 0 auto;
 }
 .inspector.variant1 .fold[open] > summary:before {
-  content: "−";
-  transform: none;
+  content: "";
+  transform: rotate(-135deg) translateY(-2px);
 }
 .inspector.variant1 .fold > summary:has(.foldAction):before {
   margin-left: 0;
