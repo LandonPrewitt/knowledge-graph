@@ -1,204 +1,17 @@
-﻿.studio {
-  max-width: 2450px;
-  margin: auto;
-  padding-top: 14px;
-}
-.studioTop,
-.sampleHead {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  flex-wrap: wrap;
-}
-.studioTop {
-  padding: 0 0 30px;
-  max-width: 2100px;
-  margin: auto;
-}
-.studioTop > div {
-  margin-right: auto;
-}
-.studio h1 {
-  font-size: 38px;
-}
-.studio p {
-  font-size: 17px;
-  margin-top: 8px;
-}
-.studioTop label {
-  display: grid;
-  gap: 6px;
-  font-size: 14px;
-  color: var(--muted);
-}
-.studioTop select {
-  width: min(285px, 80vw);
-  font-size: 16px;
-  background: var(--plane);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  padding: 8px;
-  border-radius: 8px;
-}
-.studioTop input {
-  margin: 6px 0;
-  width: 180px;
-}
-.studioTop .mapBtn {
-  align-self: end;
-}
-.samples {
-  display: grid;
-  grid-template-columns: repeat(
-    auto-fit,
-    minmax(min(100%, var(--panel)), var(--panel))
-  );
-  gap: 30px 22px;
-  justify-content: center;
-}
-.sample {
-  min-width: 0;
-}
-.sampleHead {
-  margin-bottom: 14px;
-  gap: 12px;
-  line-height: 1.25;
-}
-.sampleHead small {
-  display: block;
-  color: var(--muted);
-  font-size: 14px;
-  margin-top: 3px;
-}
-.letter {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  font:
-    18px Consolas,
-    monospace;
-  color: var(--mint);
-}
-.sampleTry {
-  color: var(--mint);
-  font-size: 15px;
-  margin-left: auto;
-  padding: 6px;
-}
-.sample .inspector {
-  height: clamp(520px, calc(100dvh - 455px), 710px);
-  background-color: var(--plane);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  scrollbar-width: thin;
-}
-.spec {
-  font:
-    14px Consolas,
-    monospace;
-  color: var(--muted);
-  margin: 14px 3px;
-}
-
-.inspector[class*="variant"] {
-  --mint: #91461e;
+﻿.inspector.variant1 {
   --ink: #322622;
   --muted: #78614f;
-  --line: #dacebc;
-  --plane: #faf5ec;
-  background: var(--plane);
-  color: var(--ink);
-  padding: clamp(16px, calc(var(--panel) * 0.052), 30px);
-}
-.dark .inspector[class*="variant"] {
-  --mint: #eeb681;
-  --ink: #f7eddb;
-  --muted: #c5b5a1;
-  --line: #4a3d35;
-  --plane: #221e1b;
-}
-.inspector .termGroup small {
-  font:
-    600 12px "Segoe UI",
-    sans-serif;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--mint);
-}
-.inspector[class*="variant"] h2 {
-  font:
-    normal clamp(29px, 10cqi, 44px)/1.1 Georgia,
-    serif;
-  letter-spacing: -0.03em;
-  margin: 12px 0 9px;
-}
-.inspector .tagGrid {
-  gap: 5px;
-  margin: 13px 0 17px;
-}
-.inspector[class*="variant"] .tagGrid button {
-  background: color-mix(in srgb, var(--mint) 12%, transparent);
-  border-radius: 999px;
-  font:
-    600 11.5px/1.4 "Segoe UI",
-    sans-serif;
-  padding: 4px 9px;
-}
-.inspector .tagGrid button:hover {
-  background: var(--mint);
-  color: var(--plane);
-}
-.inspector[class*="variant"]
-  :is(.termDefinition, .fold > div > p, .relation p, .pathNote p) {
-  font:
-    15px/1.62 Georgia,
-    serif;
-  color: var(--ink);
-}
-.inspector .termDefinition {
-  margin: 0;
-}
-.inspector[class*="variant"] .fold > summary {
-  font:
-    15px/1.4 Georgia,
-    serif;
-  padding: 11px 0;
-}
-.inspector[class*="variant"] .fold > summary:before {
-  content: "+";
-  order: 3;
-  font: 22px/1 "Segoe UI";
-  width: auto;
-  height: auto;
-  transform: none;
-  border: 0;
-  color: var(--mint);
-  margin: 0 0 0 auto;
-}
-.inspector[class*="variant"] .fold[open] > summary:before {
-  content: "−";
-}
-.inspector .fold > summary small {
-  margin: 0;
-  color: var(--mint);
-  font-size: 13px;
-}
-.inspector .relation summary {
-  font:
-    15px/1.5 Georgia,
-    serif;
-}
-.inspector.variant1 {
   --plane: color-mix(in srgb, var(--group-color) 6%, #fffcf7);
   --mint: color-mix(in srgb, var(--group-color) 46%, #18130f);
   --line: color-mix(in srgb, var(--mint) 25%, var(--plane));
+  background: var(--plane);
+  color: var(--ink);
   counter-reset: item;
   padding: clamp(18px, calc(var(--panel) * 0.055), 32px);
 }
 .dark .inspector.variant1 {
+  --ink: #f7eddb;
+  --muted: #c5b5a1;
   --plane: color-mix(in srgb, var(--group-color) 6%, #141516);
   --mint: var(--group-color);
   --line: color-mix(in srgb, var(--mint) 22%, var(--plane));
@@ -208,182 +21,18 @@
   padding: 9px 0;
   justify-content: space-between;
 }
-
-.inspector.variant1 h2 {
-  font-size: clamp(30px, 10cqi, 44px);
-  font-style: italic;
-  margin: 17px 0 12px;
-}
-.inspector.variant1 .tagGrid {
-  margin-bottom: 18px;
-}
-.inspector.variant1 .termDefinition {
-  line-height: 1.5;
-  padding: 0;
-}
-.variant1 .termDefinition:first-letter {
-  font: 44px/0.84 Georgia;
-  float: left;
-  color: var(--mint);
-  padding: 4px 6px 0 0;
-}
-.inspector.variant1 .fold {
-  counter-increment: item;
-}
-.inspector.variant1 .fold > summary {
-  padding: 12px 0;
-  gap: 11px;
-}
-.inspector.variant1 .fold > summary:after {
-  content: counter(item, decimal-leading-zero);
-  order: -1;
-  font: 12px Consolas;
-  color: var(--mint);
-}
-.inspector.variant2 {
-  --plane: #f2f7f1;
-  --ink: #18352c;
-  --mint: #246c52;
-  --muted: #4b675a;
-  --line: #c4dbce;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--mint) 8%, var(--plane)),
-    var(--plane) 50%
-  );
-}
-.dark .inspector.variant2 {
-  --plane: #12201e;
-  --mint: #96d6b8;
-  --ink: #edf7ee;
-  --line: #314941;
-  --muted: #b8cec4;
-}
-.inspector.variant2 .termGroup,
-.variant2 .tagGrid {
-  justify-content: center;
-  text-align: center;
-}
-.inspector.variant2 h2 {
-  text-align: center;
-  font-size: clamp(32px, 10cqi, 48px);
-  margin: 17px 0;
-}
-.inspector.variant2 .tagGrid button {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-.inspector.variant2 .tagGrid button:hover {
-  background: var(--mint);
-}
-.inspector.variant2 .termDefinition {
-  padding: 18px;
-  border-block: 1px solid var(--line);
-  background: color-mix(in srgb, var(--mint) 5%, transparent);
-  line-height: 1.7;
-}
-.inspector.variant2 .fold {
-  border: 0;
-}
-.inspector.variant2 .fold > summary {
-  padding: 12px 0;
-  justify-content: center;
-  text-align: center;
-  gap: 8px;
-}
-.inspector.variant2 .fold > summary:before {
-  order: 0;
-  margin: 0;
-  font-size: 17px;
-}
-.inspector.variant3 {
-  --plane: #f4f4fc;
-  --ink: #282743;
-  --mint: #534d9b;
-  --line: #d3d5eb;
-  --muted: #696887;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 9px;
-  align-content: start;
-}
-.dark .inspector.variant3 {
-  --plane: #191a27;
-  --ink: #f2f1ff;
-  --mint: #bebafa;
-  --line: #383954;
-  --muted: #b4b1c9;
-}
-.inspector.variant3 > * {
-  grid-column: 1/-1;
-}
-.inspector.variant3 h2 {
-  font-size: clamp(32px, 10cqi, 46px);
-  margin: 12px 0;
-}
-.inspector.variant3 .termDefinition {
-  margin: 0;
-  padding: 0 0 0 15px;
-  border-left: 2px solid var(--mint);
-}
-.inspector.variant3 .fold {
-  margin: 4px 0;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--mint) 5%, var(--plane));
-}
-.inspector.variant3 .fold > summary {
-  padding: 13px 0;
-}
-.inspector.variant3
-  .fold:is([data-kind="source"], [data-kind="lesson"]):not([open]) {
-  grid-column: auto;
-}
-.inspector.variant3
-  .fold:is([data-kind="source"], [data-kind="lesson"]):not([open])
-  > summary {
-  display: grid;
-  align-content: space-between;
-  gap: 10px;
-  min-height: 92px;
-}
-.inspector.variant3
-  .fold:is([data-kind="source"], [data-kind="lesson"]):not([open])
-  > summary:before {
-  order: -1;
-  margin: 0;
-}
-.inspector.variant3
-  .fold[data-kind="source"]:not(:has(+ [data-kind="lesson"])) {
-  grid-column: 1/-1;
-}
-@media (max-width: 640px) {
-  .samples {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-  .sample {
-    width: min(100%, var(--panel));
-  }
-  .studioTop {
-    gap: 12px;
-  }
-  .sample .inspector {
-    height: auto;
-    min-height: 460px;
-  }
-}
 .inspector .termGroup {
   gap: 10px;
   min-height: 25px;
   align-items: center;
 }
 .inspector .termGroup small {
-  font-size: 11px;
+  font:
+    600 11px/1.3 "Segoe UI",
+    sans-serif;
   letter-spacing: 0.09em;
-  line-height: 1.3;
+  text-transform: uppercase;
+  color: var(--mint);
 }
 .inspector .termGroup:has(.tagBack) small {
   text-align: right;
@@ -416,9 +65,84 @@
 .inspector .termGroup:has(.tagBack) {
   justify-content: space-between;
 }
+.inspector.variant1 h2 {
+  font:
+    italic clamp(30px, 10cqi, 44px)/1.1 Georgia,
+    serif;
+  letter-spacing: -0.03em;
+  margin: 17px 0 12px;
+}
 .inspector .tagGrid {
   gap: 4px 5px;
+  margin: 13px 0 18px;
 }
-.inspector .tagGrid button {
-  line-height: 1.25;
+.inspector.variant1 .tagGrid button {
+  background: color-mix(in srgb, var(--mint) 12%, transparent);
+  border-radius: 999px;
+  font:
+    600 11.5px/1.25 "Segoe UI",
+    sans-serif;
+  padding: 4px 9px;
+}
+.inspector .tagGrid button:hover {
+  background: var(--mint);
+  color: var(--plane);
+}
+.inspector.variant1
+  :is(.termDefinition, .fold > div > p, .relation p, .pathNote p) {
+  font:
+    15px/1.62 Georgia,
+    serif;
+  color: var(--ink);
+}
+.inspector.variant1 .termDefinition {
+  margin: 0;
+  line-height: 1.5;
+  padding: 0;
+}
+.variant1 .termDefinition:first-letter {
+  font: 44px/0.84 Georgia;
+  float: left;
+  color: var(--mint);
+  padding: 4px 6px 0 0;
+}
+.inspector.variant1 .fold {
+  counter-increment: item;
+}
+.inspector.variant1 .fold > summary {
+  font:
+    15px/1.4 Georgia,
+    serif;
+  padding: 12px 0;
+  gap: 11px;
+}
+.inspector.variant1 .fold > summary:before {
+  content: "+";
+  order: 3;
+  font: 22px/1 "Segoe UI";
+  width: auto;
+  height: auto;
+  transform: none;
+  border: 0;
+  color: var(--mint);
+  margin: 0 0 0 auto;
+}
+.inspector.variant1 .fold[open] > summary:before {
+  content: "−";
+}
+.inspector.variant1 .fold > summary:after {
+  content: counter(item, decimal-leading-zero);
+  order: -1;
+  font: 12px Consolas;
+  color: var(--mint);
+}
+.inspector .fold > summary small {
+  margin: 0;
+  color: var(--mint);
+  font-size: 13px;
+}
+.inspector .relation summary {
+  font:
+    15px/1.5 Georgia,
+    serif;
 }

@@ -1,4 +1,4 @@
-﻿import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+﻿import { useEffect, useMemo, useRef, useState } from "react";
 import { Branches, EditTags, useCategories } from "./Categories";
 import {
   formatTag,
@@ -6,10 +6,10 @@ import {
 } from "./engine/graphModel";
 import { findShortestPath } from "./engine/pathfinder";
 import { useJourney } from "./Journey";
-import { Panels } from "./Panels";
 import type { Point, Relationship, SubjectUserState } from "./schema";
 import Split from "./Split";
 import type { StorageMode } from "./storage/api";
+import "./panels.css";
 import "./graph.css";
 
 const symbols = { one: "→", both: "↔", none: "—" } as const;
@@ -95,9 +95,6 @@ export default function Graph({
   const [tag, setTag] = useState("");
   const [armed, arm] = useState("");
   const [hover, peek] = useState("");
-  const [comparing, setComparing] = useState(false);
-  const [variant, setVariant] = useState(1);
-  const [demoSections, setDemoSections] = useState<Record<string, boolean>>({});
   const [pathMode, setPathMode] = useState(false);
   const [pathFrom, setPathFrom] = useState("");
   const [pathTo, setPathTo] = useState("");
@@ -194,19 +191,17 @@ export default function Graph({
     content: React.ReactNode,
     count?: number,
   ) {
-    const states = comparing ? demoSections : expanded;
-    const update = comparing ? setDemoSections : onChangeExpanded;
     return (
       <details
         data-kind={id}
         className="fold"
         key={id}
-        open={!!states[id]}
+        open={!!expanded[id]}
         onToggle={(e) => {
           const el = e.currentTarget;
-          if (!el.isConnected || el.open === !!states[id]) return;
+          if (!el.isConnected || el.open === !!expanded[id]) return;
           const value = el.open;
-          update((old) => ({ ...old, [id]: value }));
+          onChangeExpanded((old) => ({ ...old, [id]: value }));
         }}
       >
         <summary>
@@ -513,10 +508,7 @@ export default function Graph({
             className="tagBack"
             title={"Back to " + destination}
             aria-label={"Back to " + destination}
-            onClick={() => {
-              if (last?.tag) setComparing(false);
-              back();
-            }}
+            onClick={back}
           >
             <span aria-hidden="true">←</span>
             <span>{destination}</span>
@@ -529,10 +521,7 @@ export default function Graph({
             <button
               className="groupBrowse"
               title={"Browse " + selected?.groupPathNames.join(" → ")}
-              onClick={() => {
-                setComparing(false);
-                filterBy("@" + groupId);
-              }}
+              onClick={() => filterBy("@" + groupId)}
             >
               {label} ▾
             </button>
@@ -542,130 +531,111 @@ export default function Graph({
     );
   }
 
-  function changeSample(id: string) {
-    if (chosen !== id) {
-      remember();
-      choose(id);
-    }
-  }
-
-  function termPanel(style: number) {
+  function termPanel() {
     if (!selected) return null;
     const lesson = extensionLessonFor?.(selected.id);
-    const pieces = [
-      panelTop(selected.groupName, selected.groupId),
-      <h2>{selected.name}</h2>,
-      <div className="tagGrid" role="group" aria-label="Tags">
-        {(tags[selected.id] ?? []).map((t) => (
-          <button
-            key={t}
-            aria-pressed={tag === t}
-            onClick={() => {
-              setComparing(false);
-              filterBy(t);
-            }}
-          >
-            {formatTag(t, model)}
-          </button>
-        ))}
-        <EditTags
-          key={selected.id}
-          conceptId={selected.id}
-          model={model}
-          library={library}
-        />
-      </div>,
-      <p className="termDefinition">{selected.definition}</p>,
-      selected.studyQuestion &&
-        section(
-          "question",
-          selected.studyQuestion.prompt,
-          <p>{selected.studyQuestion.answer}</p>,
-        ),
-      section(
-        "source",
-        selected.sources.length > 1 ? "Official resources" : "Official resource",
-        <>
-          {selected.sources.map((src, idx) =>
-            src.status === "verified" ? (
-              <a
-                key={idx}
-                className="resource"
-                rel="noopener noreferrer"
-                target="_blank"
-                href={src.url}
-              >
-                Explore {selected.name} ↗
-                <small>
-                  {src.publisher} · {src.kind}
-                </small>
-              </a>
-            ) : (
-              <p key={idx}>
-                <small>Unresolved source: {src.note}</small>
-              </p>
-            ),
-          )}
-        </>,
-      ),
-      lesson &&
-        section(
-          "lesson",
-          "Interactive lesson",
-          <button className="jump" onClick={lesson.open}>
-            {lesson.label} →
-          </button>,
-        ),
-      journey.aside && section("check", "Chapter check", journey.aside),
-      section(
-        "connections",
-        "Connections",
-        <>
-          <div className="directions">
-            → One way　 ↔ Two ways　 — Association
-          </div>
-          {links.map(({ from, label, to, explanation, direction }, i) => {
-            const otherId = from === selected.id ? to : from;
-            const fromName = model.conceptById.get(from)?.name ?? from;
-            const toName = model.conceptById.get(to)?.name ?? to;
-            const otherName = model.conceptById.get(otherId)?.name ?? otherId;
-            return (
-              <details
-                key={from + ":" + to + ":" + i}
-                id={comparing ? undefined : "edge-" + i}
-                className="relation"
-              >
-                <summary>
-                  <b>{fromName}</b>{" "}
-                  <span>
-                    {symbols[direction]} {label} {symbols[direction]}
-                  </span>{" "}
-                  <b>{toName}</b>
-                </summary>
-                <p>{explanation}</p>
-                <button
-                  className="jump"
-                  onClick={() =>
-                    comparing ? changeSample(otherId) : open(otherId)
-                  }
+    return (
+      <>
+        {panelTop(selected.groupName, selected.groupId)}
+        <h2>{selected.name}</h2>
+        <p className="termDefinition">{selected.definition}</p>
+        <div className="tagGrid" role="group" aria-label="Tags">
+          {(tags[selected.id] ?? []).map((t) => (
+            <button
+              key={t}
+              aria-pressed={tag === t}
+              onClick={() => filterBy(t)}
+            >
+              {formatTag(t, model)}
+            </button>
+          ))}
+          <EditTags
+            key={selected.id}
+            conceptId={selected.id}
+            model={model}
+            library={library}
+          />
+        </div>
+        {section(
+          "connections",
+          "Connections",
+          <>
+            <div className="directions">
+              → One way　 ↔ Two ways　 — Association
+            </div>
+            {links.map(({ from, label, to, explanation, direction }, i) => {
+              const otherId = from === selected.id ? to : from;
+              const fromName = model.conceptById.get(from)?.name ?? from;
+              const toName = model.conceptById.get(to)?.name ?? to;
+              const otherName = model.conceptById.get(otherId)?.name ?? otherId;
+              return (
+                <details
+                  key={from + ":" + to + ":" + i}
+                  id={"edge-" + i}
+                  className="relation"
                 >
-                  Explore {otherName} →
-                </button>
-              </details>
-            );
-          })}
-        </>,
-        links.length,
-      ),
-    ];
-
-    const order = [
-      [0, 1, 3, 2, 4, 8, 5, 6, 7],
-      [0, 1, 3, 2, 8, 4, 5, 6, 7],
-      [0, 1, 3, 2, 4, 5, 6, 8, 7],
-      [0, 1, 3, 2, 5, 6, 4, 8, 7],
-    ][style];
-    return order.map((i) => <Fragment key={i}>{pieces[i]}</Fragment>);
+                  <summary>
+                    <b>{fromName}</b>{" "}
+                    <span>
+                      {symbols[direction]} {label} {symbols[direction]}
+                    </span>{" "}
+                    <b>{toName}</b>
+                  </summary>
+                  <p>{explanation}</p>
+                  <button className="jump" onClick={() => open(otherId)}>
+                    Explore {otherName} →
+                  </button>
+                </details>
+              );
+            })}
+          </>,
+          links.length,
+        )}
+        {selected.studyQuestion &&
+          section(
+            "question",
+            selected.studyQuestion.prompt,
+            <p>{selected.studyQuestion.answer}</p>,
+          )}
+        {section(
+          "source",
+          selected.sources.length > 1
+            ? "Official resources"
+            : "Official resource",
+          <>
+            {selected.sources.map((src, idx) =>
+              src.status === "verified" ? (
+                <a
+                  key={idx}
+                  className="resource"
+                  rel="noopener noreferrer"
+                  target="_blank"
+                  href={src.url}
+                >
+                  Explore {selected.name} ↗
+                  <small>
+                    {src.publisher} · {src.kind}
+                  </small>
+                </a>
+              ) : (
+                <p key={idx}>
+                  <small>Unresolved source: {src.note}</small>
+                </p>
+              ),
+            )}
+          </>,
+        )}
+        {lesson &&
+          section(
+            "lesson",
+            "Interactive lesson",
+            <button className="jump" onClick={lesson.open}>
+              {lesson.label} →
+            </button>,
+          )}
+        {journey.aside && section("check", "Chapter check", journey.aside)}
+      </>
+    );
   }
 
   const accentStyle = {
@@ -674,23 +644,6 @@ export default function Graph({
         ? tagged[0].color
         : (selected?.color ?? model.groups[0]?.color ?? "#65eac1"),
   } as React.CSSProperties;
-
-  if (comparing) {
-    return (
-      <Panels
-        model={model}
-        accentStyle={accentStyle}
-        chosenId={chosen || model.defaultConceptId}
-        select={changeSample}
-        render={termPanel}
-        close={() => setComparing(false)}
-        preview={(i) => {
-          setVariant(i);
-          setComparing(false);
-        }}
-      />
-    );
-  }
 
   const dot = cam.k * 42;
 
@@ -704,17 +657,6 @@ export default function Graph({
             relationships
           </span>
         </div>
-        <button
-          className="mapBtn"
-          onClick={() => {
-            setPathMode(false);
-            setTag("");
-            if (!chosen) choose(model.defaultConceptId);
-            setComparing(true);
-          }}
-        >
-          Compare panels
-        </button>
         <button
           className="mapBtn"
           aria-pressed={pathMode}
@@ -1249,7 +1191,7 @@ export default function Graph({
         </div>
         <div
           style={accentStyle}
-          className={"inspector variant" + variant}
+          className="inspector variant1"
           ref={(el) => {
             inspector.current = el;
             if (el && restoreScroll.current !== null) {
@@ -1421,7 +1363,7 @@ export default function Graph({
               </div>
             </>
           ) : (
-            <>{termPanel(variant)}</>
+            <>{termPanel()}</>
           )}
         </div>
       </Split>
