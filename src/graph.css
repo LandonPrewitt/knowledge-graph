@@ -413,7 +413,7 @@
 }
 
 @media (min-width: 881px) {
-  .atlas:has(.journey) :is(.space, .inspector) {
+  .atlas:has(.journey, .pathBar) :is(.space, .inspector) {
     height: max(510px, calc(100dvh - 482px));
   }
 }
@@ -558,4 +558,118 @@
 .mapBtn:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+
+.mapBtn[aria-pressed="true"] {
+  border-color: var(--mint);
+  color: var(--mint);
+  background: color-mix(in srgb, var(--mint) 10%, var(--plane));
+}
+
+.pathBar {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+  background: color-mix(in srgb, var(--mint) 5%, var(--plane));
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 18px;
+  margin-bottom: 14px;
+  font-size: 15px;
+}
+
+.pathBar label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 200px;
+  min-width: 170px;
+}
+
+.pathBar label small {
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.pathBar select {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--plane);
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.pathSwap {
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  background: var(--plane);
+  color: var(--muted);
+  border-radius: 10px;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.pathSwap:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.pathBar .mapBtn {
+  padding: 9px 14px;
+  font-size: 14px;
+}
+
+.pathNoteInline {
+  font: 13.5px/1.45 "Segoe UI", sans-serif;
+  color: var(--muted);
+  border-left: 2px solid var(--mint);
+  padding-left: 10px;
+  margin: 12px 0 16px;
+}
+
+.pathSteps {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pathStep {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+
+.pathStepHead {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.pathStepNum {
+  font: 12px/1 Consolas, monospace;
+  color: var(--mint);
+  flex: none;
+}
+
+.pathStepRel {
+  font: 15px/1.45 Georgia, serif;
+  color: var(--ink);
+}
+
+.pathStepRel span {
+  color: var(--mint);
+}
+
+.pathStep p {
+  font: 15px/1.6 Georgia, serif;
+  color: var(--ink);
+  margin: 6px 0 4px;
 }

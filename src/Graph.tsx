@@ -1,12 +1,13 @@
-﻿import { Fragment, useEffect, useRef, useState } from "react";
+﻿import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Branches, EditTags, useCategories } from "./Categories";
 import {
   formatTag,
   type GraphModel,
 } from "./engine/graphModel";
+import { findShortestPath } from "./engine/pathfinder";
 import { useJourney } from "./Journey";
 import { Panels } from "./Panels";
-import type { Point, SubjectUserState } from "./schema";
+import type { Point, Relationship, SubjectUserState } from "./schema";
 import Split from "./Split";
 import type { StorageMode } from "./storage/api";
 import "./graph.css";
@@ -97,6 +98,38 @@ export default function Graph({
   const [comparing, setComparing] = useState(false);
   const [variant, setVariant] = useState(1);
   const [demoSections, setDemoSections] = useState<Record<string, boolean>>({});
+  const [pathMode, setPathMode] = useState(false);
+  const [pathFrom, setPathFrom] = useState("");
+  const [pathTo, setPathTo] = useState("");
+  const [pathDirectedOnly, setPathDirectedOnly] = useState(false);
+
+  const pathResult = useMemo(
+    () =>
+      pathMode
+        ? findShortestPath(model, pathFrom, pathTo, pathDirectedOnly)
+        : ({ kind: "idle" } as const),
+    [model, pathMode, pathFrom, pathTo, pathDirectedOnly],
+  );
+
+  const pathNodeSet = useMemo(() => {
+    const s = new Set<string>();
+    if (!pathMode) return s;
+    if (pathResult.kind === "found") {
+      for (const id of pathResult.nodeIds) s.add(id);
+    } else {
+      if (pathFrom) s.add(pathFrom);
+      if (pathTo) s.add(pathTo);
+    }
+    return s;
+  }, [pathMode, pathResult, pathFrom, pathTo]);
+
+  const pathEdgeIndex = useMemo(() => {
+    const m = new Map<Relationship, number>();
+    if (pathResult.kind === "found") {
+      pathResult.steps.forEach((step, idx) => m.set(step.edge, idx + 1));
+    }
+    return m;
+  }, [pathResult]);
 
   const previousView = useRef<{ cam: typeof cam; id: string } | null>(null);
   const history = useRef<ReturnType<typeof snapshot>[]>([]);
@@ -211,16 +244,25 @@ export default function Graph({
 
   const visible = focus
     ? links
-    : onlySelected
-      ? tag
-        ? []
-        : links
-      : model.relationships;
-  const active = tag
-    ? ""
-    : (!armed && !focus && !onlySelected && hover) || chosen;
+    : pathMode
+      ? onlySelected
+        ? pathResult.kind === "found"
+          ? pathResult.steps.map((s) => s.edge)
+          : []
+        : model.relationships
+      : onlySelected
+        ? tag
+          ? []
+          : links
+        : model.relationships;
+  const active =
+    tag || pathMode
+      ? ""
+      : (!armed && !focus && !onlySelected && hover) || chosen;
   const activeConcept = model.conceptById.get(active || chosen);
-  const accent = activeConcept?.color ?? model.groups[0]?.color ?? "#65eac1";
+  const accent = pathMode
+    ? "var(--mint)"
+    : (activeConcept?.color ?? model.groups[0]?.color ?? "#65eac1");
   const neighbors = new Set(
     (active ? model.related(active) : []).flatMap((e) => [e.from, e.to]),
   );
@@ -264,6 +306,14 @@ export default function Graph({
   }
 
   function pick(id: string) {
+    if (pathMode) {
+      if (!pathFrom) {
+        setPathFrom(id);
+      } else if (id !== pathFrom) {
+        setPathTo(id);
+      }
+      return;
+    }
     if (focus || armed === id) {
       open(id);
       return;
@@ -275,6 +325,37 @@ export default function Graph({
     choose(id);
     arm(id);
   }
+
+  function togglePathMode() {
+    if (pathMode) {
+      setPathMode(false);
+      return;
+    }
+    isolate(false);
+    setTag("");
+    arm("");
+    setGroup(-1);
+    search("");
+    setPathFrom(chosen || model.defaultConceptId);
+    setPathTo("");
+    setPathMode(true);
+    frame(allPoints, 110);
+  }
+
+  useEffect(() => {
+    if (!pathMode || !surface) return;
+    if (pathResult.kind === "found") {
+      const pts = pathResult.nodeIds
+        .map((id) => model.points.get(id))
+        .filter((p): p is Point => !!p);
+      if (pts.length) frame(pts, 140);
+    } else if (pathResult.kind === "disconnected") {
+      const pts = [pathFrom, pathTo]
+        .map((id) => model.points.get(id))
+        .filter((p): p is Point => !!p);
+      if (pts.length) frame(pts, 140);
+    }
+  }, [pathMode, pathResult, pathFrom, pathTo, surface, model]);
 
   function leaveFocus() {
     const view = previousView.current;
@@ -642,12 +723,21 @@ export default function Graph({
         <button
           className="mapBtn"
           onClick={() => {
+            setPathMode(false);
             setTag("");
             if (!chosen) choose(model.defaultConceptId);
             setComparing(true);
           }}
         >
           Compare panels
+        </button>
+        <button
+          className="mapBtn"
+          aria-pressed={pathMode}
+          title="Find the shortest chain of relationships between any two concepts"
+          onClick={togglePathMode}
+        >
+          {pathMode ? "Close path" : "Find path"}
         </button>
         {journey.start}
         <div className="find">
@@ -719,7 +809,78 @@ export default function Graph({
         </button>
       </div>
       {journey.nav}
-      <Split guide={journey.on}>
+      {pathMode && (
+        <div className="pathBar" role="region" aria-label="Shortest path explorer">
+          <label>
+            <small>From</small>
+            <select
+              value={pathFrom}
+              onChange={(e) => setPathFrom(e.target.value)}
+            >
+              <option value="">Choose starting concept…</option>
+              {model.groups.map((grp) => (
+                <optgroup key={grp.id} label={grp.name}>
+                  {grp.concepts.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            className="pathSwap"
+            title="Swap From and To"
+            aria-label="Swap From and To"
+            disabled={!pathFrom && !pathTo}
+            onClick={() => {
+              setPathFrom(pathTo);
+              setPathTo(pathFrom);
+            }}
+          >
+            ⇄
+          </button>
+          <label>
+            <small>To</small>
+            <select
+              value={pathTo}
+              onChange={(e) => setPathTo(e.target.value)}
+            >
+              <option value="">Click a node or choose…</option>
+              {model.groups.map((grp) => (
+                <optgroup key={grp.id} label={grp.name}>
+                  {grp.concepts.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            className="mapBtn linkSwitch pathDir"
+            role="switch"
+            aria-checked={pathDirectedOnly}
+            title="Only follow arrows in their forward direction"
+            onClick={() => setPathDirectedOnly((d) => !d)}
+          >
+            <i aria-hidden="true" />
+            Follow arrows only
+          </button>
+          <button
+            type="button"
+            className="mapBtn"
+            onClick={() => setPathMode(false)}
+          >
+            Done
+          </button>
+        </div>
+      )}
+      <Split guide={journey.on || pathMode}>
         <div
           ref={bindSurface}
           className="space"
@@ -822,16 +983,24 @@ export default function Graph({
                   </g>
                 ))}
               {[...visible]
-                .sort(
-                  (a, b) =>
-                    Number(a.from === active || a.to === active) -
-                    Number(b.from === active || b.to === active),
-                )
-                .map(({ from, to, label: verb, direction }, i) => {
+                .sort((a, b) => {
+                  const aLit = pathMode
+                    ? pathEdgeIndex.has(a)
+                    : a.from === active || a.to === active;
+                  const bLit = pathMode
+                    ? pathEdgeIndex.has(b)
+                    : b.from === active || b.to === active;
+                  return Number(aLit) - Number(bLit);
+                })
+                .map((edge, i) => {
+                  const { from, to, label: verb, direction } = edge;
                   const a = coords.get(from);
                   const b = coords.get(to);
                   if (!a || !b) return null;
-                  const lit = from === active || to === active;
+                  const stepNum = pathEdgeIndex.get(edge);
+                  const lit = pathMode
+                    ? stepNum !== undefined
+                    : from === active || to === active;
                   const marker = lit ? "url(#lit)" : "url(#dim)";
                   const caption = verb + " " + symbols[direction];
                   const dx = b.x - a.x;
@@ -862,23 +1031,48 @@ export default function Graph({
                         }
                         fill="none"
                         stroke={lit ? accent : "var(--muted)"}
-                        strokeWidth={lit ? 1.45 : 0.8}
+                        strokeWidth={
+                          stepNum !== undefined ? 2.4 : lit ? 1.45 : 0.8
+                        }
                         vectorEffect="non-scaling-stroke"
                         strokeDasharray={
                           direction === "none" ? "6 5" : undefined
                         }
                         opacity={
-                          tag
-                            ? 0.07
-                            : lit
-                              ? 0.88
-                              : fromConcept?.groupId === toConcept?.groupId
-                                ? 0.29
-                                : 0.13
+                          pathMode
+                            ? lit
+                              ? 0.96
+                              : 0.06
+                            : tag
+                              ? 0.07
+                              : lit
+                                ? 0.88
+                                : fromConcept?.groupId === toConcept?.groupId
+                                  ? 0.29
+                                  : 0.13
                         }
                         markerStart={direction === "both" ? marker : undefined}
                         markerEnd={direction === "none" ? undefined : marker}
                       />
+                      {stepNum !== undefined && !focus && (
+                        <g transform={`translate(${mx} ${my})`}>
+                          <circle
+                            r={Math.min(28, Math.max(14, 12 / cam.k))}
+                            fill="var(--plane)"
+                            stroke="var(--mint)"
+                            strokeWidth={Math.min(4, Math.max(2, 2 / cam.k))}
+                          />
+                          <text
+                            textAnchor="middle"
+                            dominantBaseline="central"
+                            fontSize={Math.min(26, Math.max(13, 12 / cam.k))}
+                            fontWeight="700"
+                            fill="var(--mint)"
+                          >
+                            {stepNum}
+                          </text>
+                        </g>
+                      )}
                       {focus && (
                         <g
                           transform={`translate(${mx} ${my})`}
@@ -938,9 +1132,14 @@ export default function Graph({
                 ) {
                   return null;
                 }
-                const current = tag
-                  ? model.matchesTag(tree, c.id, tag)
-                  : c.id === active;
+                const isPathEndpoint =
+                  pathMode && (c.id === pathFrom || c.id === pathTo);
+                const isOnPath = pathMode && pathNodeSet.has(c.id);
+                const current = pathMode
+                  ? isPathEndpoint
+                  : tag
+                    ? model.matchesTag(tree, c.id, tag)
+                    : c.id === active;
                 const words = lines(c.name);
                 return (
                   <g
@@ -952,13 +1151,17 @@ export default function Graph({
                     tabIndex={0}
                     aria-label={c.name}
                     opacity={
-                      tag
-                        ? current
+                      pathMode
+                        ? isOnPath
                           ? 1
-                          : 0.2
-                        : !active || current || neighbors.has(c.id)
-                          ? 1
-                          : 0.31
+                          : 0.18
+                        : tag
+                          ? current
+                            ? 1
+                            : 0.2
+                          : !active || current || neighbors.has(c.id)
+                            ? 1
+                            : 0.31
                     }
                     data-concept={c.id}
                     onKeyDown={(e) => {
@@ -993,7 +1196,11 @@ export default function Graph({
                       fillOpacity={current ? 0.95 : 0.13}
                       stroke={c.color}
                       strokeWidth={
-                        current ? 5 : neighbors.has(c.id) ? 3 : 1.6
+                        current
+                          ? 5
+                          : isOnPath || neighbors.has(c.id)
+                            ? 3.5
+                            : 1.6
                       }
                     />
                     {words.map((w, j) => (
@@ -1037,11 +1244,16 @@ export default function Graph({
             </button>
           </div>
           <div className="hint">
-            {hover
-              ? (model.conceptById.get(hover)?.name ?? hover) +
-                " · " +
-                (model.conceptById.get(hover)?.groupName ?? "")
-              : "Click to select · Click again to focus · Scroll to zoom"}
+            {pathMode
+              ? hover
+                ? (model.conceptById.get(hover)?.name ?? hover) +
+                  " · Click to set as destination"
+                : "Click any concept on the map to trace a path to it"
+              : hover
+                ? (model.conceptById.get(hover)?.name ?? hover) +
+                  " · " +
+                  (model.conceptById.get(hover)?.groupName ?? "")
+                : "Click to select · Click again to focus · Scroll to zoom"}
           </div>
         </div>
         <div
@@ -1054,9 +1266,126 @@ export default function Graph({
               restoreScroll.current = null;
             }
           }}
-          key={tag || chosen}
+          key={pathMode ? `path:${pathFrom}:${pathTo}` : tag || chosen}
         >
-          {!chosen && !tag ? (
+          {pathMode ? (
+            <div className="pathPanel">
+              <div className="row termGroup">
+                <small>
+                  Path explorer
+                  {pathResult.kind === "found" &&
+                    ` · ${pathResult.steps.length} ${pathResult.steps.length === 1 ? "step" : "steps"}`}
+                </small>
+              </div>
+              {pathResult.kind === "idle" ? (
+                <>
+                  <h2>Trace a connection</h2>
+                  <p className="termDefinition">
+                    Choose a starting and ending concept above, or click any
+                    concept on the map to see how two ideas connect across the
+                    graph.
+                  </p>
+                </>
+              ) : pathResult.kind === "same" ? (
+                <>
+                  <h2>
+                    {model.conceptById.get(pathResult.nodeId)?.name ??
+                      pathResult.nodeId}
+                  </h2>
+                  <p className="termDefinition">
+                    Start and destination are the same concept. Pick a different
+                    destination to trace a multi-step connection.
+                  </p>
+                </>
+              ) : pathResult.kind === "disconnected" ? (
+                <>
+                  <h2 className="branchName">No connecting path</h2>
+                  <p className="termDefinition">
+                    There is currently no{" "}
+                    {pathDirectedOnly ? "forward-only " : ""}chain of
+                    relationships linking{" "}
+                    <b>{model.conceptById.get(pathResult.fromId)?.name}</b> and{" "}
+                    <b>{model.conceptById.get(pathResult.toId)?.name}</b>.
+                    {pathDirectedOnly
+                      ? " Try turning off “Follow arrows only” to check for shared-concept bridges."
+                      : " As this graph expands with new relationships, paths bridging these regions will appear here."}
+                  </p>
+                  <div className="byTag">
+                    <button
+                      className="tagItem"
+                      onClick={() => {
+                        setPathMode(false);
+                        open(pathResult.fromId, false);
+                      }}
+                    >
+                      Inspect {model.conceptById.get(pathResult.fromId)?.name} →
+                    </button>
+                    <button
+                      className="tagItem"
+                      onClick={() => {
+                        setPathMode(false);
+                        open(pathResult.toId, false);
+                      }}
+                    >
+                      Inspect {model.conceptById.get(pathResult.toId)?.name} →
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <h2 className="branchName">
+                    {model.conceptById.get(pathFrom)?.name} →{" "}
+                    {model.conceptById.get(pathTo)?.name}
+                  </h2>
+                  {!pathResult.directed && (
+                    <p className="pathNoteInline">
+                      Connected through shared concepts — some arrows point
+                      opposite to the reading order.
+                    </p>
+                  )}
+                  <ol className="pathSteps">
+                    {pathResult.steps.map((step, idx) => {
+                      const edgeFromName =
+                        model.conceptById.get(step.edge.from)?.name ??
+                        step.edge.from;
+                      const edgeToName =
+                        model.conceptById.get(step.edge.to)?.name ??
+                        step.edge.to;
+                      const destName =
+                        model.conceptById.get(step.toId)?.name ?? step.toId;
+                      return (
+                        <li key={idx} className="pathStep">
+                          <div className="pathStepHead">
+                            <span className="pathStepNum">
+                              {String(idx + 1).padStart(2, "0")}
+                            </span>
+                            <div className="pathStepRel">
+                              <b>{edgeFromName}</b>{" "}
+                              <span>
+                                {symbols[step.edge.direction]} {step.edge.label}{" "}
+                                {symbols[step.edge.direction]}
+                              </span>{" "}
+                              <b>{edgeToName}</b>
+                            </div>
+                          </div>
+                          <p>{step.edge.explanation}</p>
+                          <button
+                            className="jump"
+                            onClick={() => {
+                              setPathMode(false);
+                              open(step.toId, false);
+                            }}
+                          >
+                            Open {destName} →
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </>
+              )}
+            </div>
+          ) : !chosen && !tag ? (
             <>
               <small>Map overview</small>
               <h2>Explore a term</h2>
