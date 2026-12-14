@@ -66,7 +66,7 @@ Store user-created datasets and learner state locally outside the git repository
 
 ### D09 · Select first, focus second (23, 25, 49, 51)
 
-On the full map, the first click on a term moves selection to it and updates the side panel in place. Preserve zoom, pan and surrounding concepts. A second click on the same term opens its immediate connections. Selecting another term starts the sequence again. Hovering is a preview and does not count as the first click. Clicking blank space, including the background of a group, clears the selection and restores normal node visibility. Panning never deselects. Group titles remain interactive.
+On the full map, the first click on a term moves selection to it and updates the side panel in place. Preserve zoom, pan and surrounding concepts. A second click on the same term opens its immediate connections. Selecting another term starts the sequence again. Hovering is a preview and does not count as the first click. Clicking blank canvas space outside groups clears the selection and restores normal node visibility; clicking inside a group or nested subgroup opens the deepest group layer under the cursor. Panning never deselects. Group titles remain interactive.
 
 Keep the selection and its direct neighbors at full contrast. Dim other nodes without moving them or preventing selection. A hovered or keyboard-focused term remains readable. Category views use their own matching set.
 

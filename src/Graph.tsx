@@ -1020,6 +1020,7 @@ export default function Graph({
                       transform={`translate(${box.center.x} ${box.center.y})`}
                     >
                       <rect
+                        data-cluster={box.id}
                         x={-box.width / 2}
                         y={-box.height / 2}
                         width={box.width}
