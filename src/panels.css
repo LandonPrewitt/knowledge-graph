@@ -138,7 +138,7 @@
   font: 12px Consolas;
   color: var(--mint);
 }
-.inspector .fold > summary small {
+.inspector.variant1 .fold > summary small {
   margin: 0;
   color: var(--mint);
   font-size: 13px;
