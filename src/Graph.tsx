@@ -982,35 +982,60 @@ export default function Graph({
             </defs>
             <g transform={`translate(${cam.x} ${cam.y}) scale(${cam.k})`}>
               {!focus &&
-                model.groups.map((grp) => (
-                  <g
-                    key={grp.id}
-                    transform={`translate(${grp.center.x} ${grp.center.y})`}
-                  >
-                    <rect
-                      x={-grp.width / 2}
-                      y={-grp.height / 2 - 14}
-                      width={grp.width}
-                      height={grp.height}
-                      rx={Math.min(100, grp.height * 0.14)}
-                      fill={grp.color}
-                      fillOpacity=".04"
-                      stroke={grp.color}
-                      strokeOpacity=".24"
-                      strokeWidth="2"
-                    />
-                    <text
-                      textAnchor="middle"
-                      data-cluster={grp.id}
-                      y={-grp.height / 2 + 46}
-                      fill="var(--ink)"
-                      fontSize={Math.min(52, Math.max(31, 18 / cam.k))}
-                      fontWeight="600"
+                model.containers.map((box) => {
+                  const isTop = box.depth === 0;
+                  const isSub = box.depth === 1;
+                  const rx = isTop
+                    ? Math.min(64, box.height * 0.12)
+                    : isSub
+                      ? 22
+                      : 14;
+                  const labelSize = isTop
+                    ? Math.min(48, Math.max(26, 17 / cam.k))
+                    : isSub
+                      ? Math.min(30, Math.max(18, 12.5 / cam.k))
+                      : Math.min(22, Math.max(14, 10.5 / cam.k));
+                  const labelY = isTop
+                    ? -box.height / 2 + 44
+                    : isSub
+                      ? -box.height / 2 + 30
+                      : -box.height / 2 + 24;
+                  return (
+                    <g
+                      key={`${box.depth}:${box.id}`}
+                      transform={`translate(${box.center.x} ${box.center.y})`}
                     >
-                      {grp.name}
-                    </text>
-                  </g>
-                ))}
+                      <rect
+                        x={-box.width / 2}
+                        y={-box.height / 2}
+                        width={box.width}
+                        height={box.height}
+                        rx={rx}
+                        fill={box.color}
+                        fillOpacity={isTop ? 0.04 : isSub ? 0.055 : 0.075}
+                        stroke={box.color}
+                        strokeOpacity={isTop ? 0.28 : isSub ? 0.36 : 0.44}
+                        strokeWidth={isTop ? 2.2 : isSub ? 1.5 : 1.2}
+                        strokeDasharray={
+                          isTop ? undefined : isSub ? "10 6" : "4 4"
+                        }
+                      />
+                      <text
+                        textAnchor={isTop ? "middle" : "start"}
+                        x={isTop ? 0 : -box.width / 2 + 20}
+                        data-cluster={box.id}
+                        y={labelY}
+                        fill={isTop ? "var(--ink)" : box.color}
+                        fillOpacity={isTop ? 0.96 : 0.88}
+                        fontSize={labelSize}
+                        fontWeight={isTop ? 650 : 600}
+                        letterSpacing={isTop ? undefined : "0.04em"}
+                      >
+                        {box.name}
+                      </text>
+                    </g>
+                  );
+                })}
               {[...visible]
                 .sort((a, b) => {
                   const aLit = pathMode

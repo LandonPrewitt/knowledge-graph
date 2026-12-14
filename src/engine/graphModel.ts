@@ -71,10 +71,22 @@ export type LearningPathView = {
   steps: LearningStep[];
 };
 
+export type GroupContainer = {
+  id: string;
+  name: string;
+  depth: number;
+  color: string;
+  center: Point;
+  width: number;
+  height: number;
+};
+
 export type GraphModel = {
   subject: Subject;
   groups: GroupView[];
   groupById: Map<string, GroupView>;
+  /** All spatial containers (depth 0 groups + nested subgroups), sorted outer-to-inner */
+  containers: GroupContainer[];
   concepts: ConceptView[];
   conceptById: Map<string, ConceptView>;
   relationships: Relationship[];
@@ -320,10 +332,21 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
       ? subject.defaultConceptId
       : concepts[0]?.id) ?? "";
 
+  const containers: GroupContainer[] = groups.map((g) => ({
+    id: g.id,
+    name: g.name,
+    depth: 0,
+    color: g.color,
+    center: g.center,
+    width: g.width,
+    height: g.height,
+  }));
+
   return {
     subject,
     groups,
     groupById,
+    containers,
     concepts,
     conceptById,
     relationships: relFile.relationships,
@@ -349,23 +372,39 @@ export async function buildGraphModelWithLayout(
   const mode = bundle.layout?.mode ?? "auto";
   if (mode !== "auto") return base;
 
-  const { points, groupBoxes } = await computeAutoLayout(bundle);
+  const { points, containers: rawContainers } = await computeAutoLayout(bundle);
   const mergedPoints = new Map(base.points);
   for (const [id, pt] of points.entries()) {
     mergedPoints.set(id, pt);
   }
 
+  const topBoxByGroupId = new Map(
+    rawContainers.filter((c) => c.depth === 0).map((c) => [c.groupId, c]),
+  );
+
   const groups = base.groups.map((g) => {
-    const box = groupBoxes.get(g.id);
+    const box = topBoxByGroupId.get(g.id);
     return box
       ? { ...g, center: box.center, width: box.width, height: box.height }
       : g;
   });
 
+  const colorByGroupId = new Map(groups.map((g) => [g.id, g.color]));
+  const containers: GroupContainer[] = rawContainers.map((c) => ({
+    id: c.id,
+    name: c.name,
+    depth: c.depth,
+    color: colorByGroupId.get(c.groupId) ?? DEFAULT_PALETTE[0],
+    center: c.center,
+    width: c.width,
+    height: c.height,
+  }));
+
   return {
     ...base,
     groups,
     groupById: new Map(groups.map((g) => [g.id, g])),
+    containers,
     points: mergedPoints,
   };
 }
