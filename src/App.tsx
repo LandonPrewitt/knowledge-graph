@@ -168,61 +168,59 @@ export default function App() {
   };
 
   return (
-    <>
-      <button
-        type="button"
-        className="themeToggle"
-        onClick={toggleTheme}
-        aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-        title={isDark ? "Switch to light mode" : "Switch to dark mode"}
-      >
-        {isDark ? "☀ Light" : "☾ Dark"}
-      </button>
-
-      <main className={activeTab === "map" ? "lab mapping" : "lab"}>
-        <div className="wrap">
-          <header className="appHeader">
-            <div className="brand">
-              <span className="logo">◈</span> KNOWLEDGE GRAPH
-            </div>
-            <div className="graphSwitcher">
-              <label htmlFor="graph-select" className="srOnly">
-                Select knowledge graph
-              </label>
-              <select
-                id="graph-select"
-                value={activeSlug}
-                onChange={(e) => handleSelectGraph(e.target.value)}
-                disabled={graphs.length === 0}
-              >
-                {graphs.map((g) => (
-                  <option key={g.slug} value={g.slug}>
-                    {g.title}
-                    {g.source === "demo" ? " (Demo)" : ""}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className="refreshBtn"
-                title="Rescan local graphs"
-                aria-label="Rescan local graphs"
-                onClick={() => refreshLibrary(activeSlug)}
-              >
-                ↻
-              </button>
-              <span
-                className="storageBadge"
-                title={
-                  storageMode === "disk"
-                    ? "Reading local graphs & saving state to ~/.knowledge-graph/"
-                    : "Static mode — using bundled demo & browser storage"
-                }
-              >
-                {storageMode === "disk" ? "Local" : "Browser"}
-              </span>
-            </div>
-          </header>
+    <main className={activeTab === "map" ? "lab mapping" : "lab"}>
+      <div className="wrap">
+        <header className="appHeader">
+          <div className="brand">
+            <span className="logo">◈</span> KNOWLEDGE GRAPH
+          </div>
+          <div className="headerControls">
+            <label htmlFor="graph-select" className="srOnly">
+              Select knowledge graph
+            </label>
+            <select
+              id="graph-select"
+              value={activeSlug}
+              onChange={(e) => handleSelectGraph(e.target.value)}
+              disabled={graphs.length === 0}
+            >
+              {graphs.map((g) => (
+                <option key={g.slug} value={g.slug}>
+                  {g.title}
+                  {g.source === "demo" ? " (Demo)" : ""}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="iconBtn"
+              title="Rescan local graphs"
+              aria-label="Rescan local graphs"
+              onClick={() => refreshLibrary(activeSlug)}
+            >
+              ↻
+            </button>
+            <span
+              className="storageBadge"
+              title={
+                storageMode === "disk"
+                  ? "Reading local graphs & saving state to ~/.knowledge-graph/"
+                  : "Static mode — using bundled demo & browser storage"
+              }
+            >
+              {storageMode === "disk" ? "Local" : "Browser"}
+            </span>
+            <button
+              type="button"
+              className="themeBtn"
+              onClick={toggleTheme}
+              aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+              title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            >
+              {isDark ? "☀ Light" : "☾ Dark"}
+            </button>
+          </div>
+        </header>
 
           {extension && (
             <nav aria-label="Views">
@@ -274,6 +272,5 @@ export default function App() {
           ) : null}
         </div>
       </main>
-    </>
   );
 }
