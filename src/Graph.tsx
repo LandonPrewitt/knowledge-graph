@@ -1833,19 +1833,43 @@ export default function Graph({
                     )}
                   </>,
                 )}
-              {!tagged.length && <p>No terms currently carry this tag.</p>}
-              <div className="byTag">
-                {tagged.map((c) => (
-                  <button
-                    key={c.id}
-                    className="tagItem"
-                    onClick={() => pick(c.id)}
-                  >
-                    {c.name} →
-                    {!tag.startsWith("@") && <small>{c.groupName}</small>}
-                  </button>
-                ))}
-              </div>
+              {selectedGroup ? (
+                section(
+                  "concepts",
+                  "Concepts",
+                  !tagged.length ? (
+                    <p>No terms currently in this group.</p>
+                  ) : (
+                    <div className="byTag">
+                      {tagged.map((c) => (
+                        <button
+                          key={c.id}
+                          className="tagItem"
+                          onClick={() => pick(c.id)}
+                        >
+                          {c.name} →
+                        </button>
+                      ))}
+                    </div>
+                  ),
+                  tagged.length,
+                )
+              ) : (
+                <>
+                  {!tagged.length && <p>No terms currently carry this tag.</p>}
+                  <div className="byTag">
+                    {tagged.map((c) => (
+                      <button
+                        key={c.id}
+                        className="tagItem"
+                        onClick={() => pick(c.id)}
+                      >
+                        {c.name} →<small>{c.groupName}</small>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
             </>
           ) : (
             <>{termPanel()}</>

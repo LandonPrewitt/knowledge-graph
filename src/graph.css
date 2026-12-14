@@ -400,6 +400,12 @@
 .byTag {
   margin-top: 18px;
 }
+.fold .byTag {
+  margin-top: 0;
+}
+.fold .byTag .tagItem:first-child {
+  border-top: 0;
+}
 .byTag .tagItem small {
   display: block;
   margin-top: 3px;
