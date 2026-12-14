@@ -1,0 +1,532 @@
+{
+  "categories": [
+    {
+      "id": "activation-functions",
+      "parents": [
+        "mathematical-functions"
+      ]
+    },
+    {
+      "id": "adaptive-optimizers",
+      "parents": [
+        "first-order-optimizers"
+      ]
+    },
+    {
+      "id": "artificial-intelligence",
+      "parents": [
+        "computer-science"
+      ]
+    },
+    {
+      "id": "attention-algorithms",
+      "parents": [
+        "neural-network-algorithms"
+      ]
+    },
+    {
+      "id": "attention-caches",
+      "parents": [
+        "caches"
+      ]
+    },
+    {
+      "id": "attention-components",
+      "parents": [
+        "neural-network-components"
+      ]
+    },
+    {
+      "id": "attention-masks",
+      "parents": [
+        "attention-components"
+      ]
+    },
+    {
+      "id": "attention-vectors",
+      "parents": [
+        "attention-components"
+      ]
+    },
+    {
+      "id": "automatic-differentiation",
+      "parents": [
+        "differentiation"
+      ]
+    },
+    {
+      "id": "cache-compression",
+      "parents": [
+        "compression-methods",
+        "inference-optimization"
+      ]
+    },
+    {
+      "id": "caches",
+      "parents": [
+        "data-structures"
+      ]
+    },
+    {
+      "id": "calculus",
+      "parents": [
+        "mathematics"
+      ]
+    },
+    {
+      "id": "classification-metrics",
+      "parents": [
+        "evaluation-metrics"
+      ]
+    },
+    {
+      "id": "compression-methods",
+      "parents": []
+    },
+    {
+      "id": "computer-hardware",
+      "parents": []
+    },
+    {
+      "id": "computer-science",
+      "parents": []
+    },
+    {
+      "id": "data-collections",
+      "parents": []
+    },
+    {
+      "id": "data-preparation",
+      "parents": []
+    },
+    {
+      "id": "data-preprocessing",
+      "parents": [
+        "data-preparation"
+      ]
+    },
+    {
+      "id": "data-representation",
+      "parents": []
+    },
+    {
+      "id": "data-structures",
+      "parents": []
+    },
+    {
+      "id": "data-variables",
+      "parents": [
+        "data-representation"
+      ]
+    },
+    {
+      "id": "dataset-splits",
+      "parents": [
+        "data-collections"
+      ]
+    },
+    {
+      "id": "decoding-hyperparameters",
+      "parents": [
+        "hyperparameters"
+      ]
+    },
+    {
+      "id": "decoding-methods",
+      "parents": [
+        "text-generation"
+      ]
+    },
+    {
+      "id": "differential-calculus",
+      "parents": [
+        "calculus"
+      ]
+    },
+    {
+      "id": "differentiation",
+      "parents": [
+        "calculus"
+      ]
+    },
+    {
+      "id": "encoding-methods",
+      "parents": [
+        "data-representation"
+      ]
+    },
+    {
+      "id": "evaluation-metrics",
+      "parents": [
+        "metrics",
+        "model-assessment"
+      ]
+    },
+    {
+      "id": "evaluation-tools",
+      "parents": [
+        "model-assessment"
+      ]
+    },
+    {
+      "id": "execution-strategies",
+      "parents": [
+        "model-execution"
+      ]
+    },
+    {
+      "id": "first-order-optimizers",
+      "parents": [
+        "optimization-algorithms"
+      ]
+    },
+    {
+      "id": "generation-errors",
+      "parents": [
+        "model-errors"
+      ]
+    },
+    {
+      "id": "generative-models",
+      "parents": [
+        "machine-learning-models"
+      ]
+    },
+    {
+      "id": "hardware-memory",
+      "parents": [
+        "computer-hardware"
+      ]
+    },
+    {
+      "id": "hyperparameters",
+      "parents": []
+    },
+    {
+      "id": "inference-optimization",
+      "parents": []
+    },
+    {
+      "id": "information-retrieval",
+      "parents": []
+    },
+    {
+      "id": "information-theory",
+      "parents": []
+    },
+    {
+      "id": "knowledge-transfer",
+      "parents": [
+        "training-methods"
+      ]
+    },
+    {
+      "id": "language-model-metrics",
+      "parents": [
+        "evaluation-metrics"
+      ]
+    },
+    {
+      "id": "language-modeling-tasks",
+      "parents": [
+        "natural-language-processing",
+        "machine-learning-tasks"
+      ]
+    },
+    {
+      "id": "language-models",
+      "parents": [
+        "statistical-models",
+        "natural-language-processing"
+      ]
+    },
+    {
+      "id": "language-resources",
+      "parents": [
+        "natural-language-processing"
+      ]
+    },
+    {
+      "id": "learning-failures",
+      "parents": [
+        "model-errors"
+      ]
+    },
+    {
+      "id": "learning-paradigms",
+      "parents": [
+        "machine-learning"
+      ]
+    },
+    {
+      "id": "linear-algebra",
+      "parents": [
+        "mathematics"
+      ]
+    },
+    {
+      "id": "loss-functions",
+      "parents": [
+        "training-objectives"
+      ]
+    },
+    {
+      "id": "machine-learning-models",
+      "parents": [
+        "machine-learning"
+      ]
+    },
+    {
+      "id": "machine-learning-tasks",
+      "parents": []
+    },
+    {
+      "id": "mathematical-functions",
+      "parents": []
+    },
+    {
+      "id": "mathematics",
+      "parents": []
+    },
+    {
+      "id": "metrics",
+      "parents": []
+    },
+    {
+      "id": "model-adaptation",
+      "parents": [
+        "training-methods"
+      ]
+    },
+    {
+      "id": "model-architectures",
+      "parents": [
+        "machine-learning"
+      ]
+    },
+    {
+      "id": "model-assessment",
+      "parents": []
+    },
+    {
+      "id": "model-components",
+      "parents": []
+    },
+    {
+      "id": "model-compression",
+      "parents": [
+        "compression-methods"
+      ]
+    },
+    {
+      "id": "model-errors",
+      "parents": []
+    },
+    {
+      "id": "model-execution",
+      "parents": []
+    },
+    {
+      "id": "model-outputs",
+      "parents": []
+    },
+    {
+      "id": "model-parameters",
+      "parents": [
+        "model-components"
+      ]
+    },
+    {
+      "id": "model-properties",
+      "parents": []
+    },
+    {
+      "id": "model-training",
+      "parents": []
+    },
+    {
+      "id": "natural-language-processing",
+      "parents": []
+    },
+    {
+      "id": "network-connections",
+      "parents": [
+        "neural-network-components"
+      ]
+    },
+    {
+      "id": "neural-network-algorithms",
+      "parents": []
+    },
+    {
+      "id": "neural-network-components",
+      "parents": [
+        "model-components"
+      ]
+    },
+    {
+      "id": "neural-network-layers",
+      "parents": [
+        "neural-network-components"
+      ]
+    },
+    {
+      "id": "neural-network-mechanisms",
+      "parents": [
+        "neural-network-components"
+      ]
+    },
+    {
+      "id": "numerical-compression",
+      "parents": [
+        "compression-methods"
+      ]
+    },
+    {
+      "id": "optimization",
+      "parents": []
+    },
+    {
+      "id": "optimization-algorithms",
+      "parents": [
+        "optimization"
+      ]
+    },
+    {
+      "id": "optimizer-hyperparameters",
+      "parents": [
+        "training-hyperparameters"
+      ]
+    },
+    {
+      "id": "parameter-efficient-fine-tuning",
+      "parents": [
+        "fine-tuning"
+      ]
+    },
+    {
+      "id": "performance-metrics",
+      "parents": [
+        "metrics"
+      ]
+    },
+    {
+      "id": "policy-optimization",
+      "parents": [
+        "reinforcement-learning"
+      ]
+    },
+    {
+      "id": "prediction-tasks",
+      "parents": [
+        "machine-learning-tasks"
+      ]
+    },
+    {
+      "id": "preference-learning",
+      "parents": [
+        "training-methods"
+      ]
+    },
+    {
+      "id": "probability-transformations",
+      "parents": [
+        "mathematical-functions"
+      ]
+    },
+    {
+      "id": "scoring-models",
+      "parents": [
+        "machine-learning-models"
+      ]
+    },
+    {
+      "id": "similarity-measures",
+      "parents": [
+        "mathematics"
+      ]
+    },
+    {
+      "id": "statistical-models",
+      "parents": []
+    },
+    {
+      "id": "structural-compression",
+      "parents": [
+        "model-compression"
+      ]
+    },
+    {
+      "id": "supervised-fine-tuning",
+      "parents": [
+        "fine-tuning",
+        "supervised-learning"
+      ]
+    },
+    {
+      "id": "supervision-data",
+      "parents": [
+        "training-data"
+      ]
+    },
+    {
+      "id": "text-generation",
+      "parents": [
+        "natural-language-processing"
+      ]
+    },
+    {
+      "id": "text-preprocessing",
+      "parents": [
+        "data-preprocessing",
+        "natural-language-processing"
+      ]
+    },
+    {
+      "id": "text-units",
+      "parents": [
+        "natural-language-processing"
+      ]
+    },
+    {
+      "id": "training-data",
+      "parents": []
+    },
+    {
+      "id": "training-hyperparameters",
+      "parents": [
+        "hyperparameters"
+      ]
+    },
+    {
+      "id": "training-methods",
+      "parents": [
+        "model-training"
+      ]
+    },
+    {
+      "id": "training-objectives",
+      "parents": [
+        "optimization"
+      ]
+    },
+    {
+      "id": "training-stages",
+      "parents": [
+        "model-training"
+      ]
+    },
+    {
+      "id": "training-units",
+      "parents": [
+        "model-training"
+      ]
+    },
+    {
+      "id": "vector-representations",
+      "parents": [
+        "data-representation"
+      ]
+    }
+  ]
+}

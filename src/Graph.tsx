@@ -1,99 +1,47 @@
-﻿import { Panels } from "./Panels";
-import Split from "./Split";
-import { hashtag } from "./tags";
+﻿import { Fragment, useEffect, useRef, useState } from "react";
+import { Branches, EditTags, useCategories } from "./Categories";
 import {
-  Branches,
-  EditTags,
-  useCategories,
-  matchesTag,
-  paths,
-} from "./Categories";
-import { explanations } from "./course";
+  formatTag,
+  type GraphModel,
+} from "./engine/graphModel";
 import { useJourney } from "./Journey";
-import { Fragment, useEffect, useRef, useState } from "react";
-import { catalog, nodes, index, edges } from "./concepts";
+import { Panels } from "./Panels";
+import type { Point, SubjectUserState } from "./schema";
+import Split from "./Split";
+import type { StorageMode } from "./storage/api";
 import "./graph.css";
-type Point = { x: number; y: number };
-const palette = [
-  "#54c8ed",
-  "#de9cff",
-  "#ffc26d",
-  "#91a6ff",
-  "#65eac1",
-  "#fc91a5",
-  "#b2dc77",
-  "#f59e77",
-];
-const symbols = { one: "→", both: "↔", none: "—" };
-const layout = [
-  [0, 0],
-  [1, 0],
-  [0, 1],
-  [2, 1],
-  [1, 1],
-  [0.43, 2],
-  [1.57, 2],
-  [2, 0],
-];
-const anchors = [
-  "Dataset",
-  "Machine learning",
-  "Tokens",
-  "Transformer",
-  "LLM",
-  "Fine-tuning",
-  "KV cache",
-  "Evaluation",
-];
-const lessons: Record<string, number> = {
-  "KV cache": 0,
-  Quantization: 1,
-  "Fine-tuning": 2,
-  Distillation: 3,
-  GRPO: 4,
-  "Mixture of experts": 5,
-  Pretraining: 6,
-  LLM: -1,
-};
-const centers = layout.map(([x, y]) => ({
-  x: (x - 1) * 1220,
-  y: (y - 1) * 820,
-}));
-const points = new Map<string, Point>();
-catalog.forEach(([, items], g) => {
-  const center = centers[g];
-  points.set(anchors[g], center);
-  const others = items.filter(([n]) => n !== anchors[g]);
-  others.forEach(([n], i) => {
-    const angle = (i / others.length) * Math.PI * 2 - Math.PI / 2;
-    points.set(n, {
-      x: center.x + 452 * Math.cos(angle),
-      y: center.y + 271 * Math.sin(angle),
-    });
-  });
-});
-const related = (name: string) =>
-  edges.filter((e) => e.from === name || e.to === name);
-function neighborhood(name: string) {
-  const coords = new Map([[name, { x: 0, y: 0 }]]);
-  for (const sign of [-1, 1]) {
-    const names = related(name)
-      .filter((e) => (sign === 1 ? e.from === name : e.to === name))
+
+const symbols = { one: "→", both: "↔", none: "—" } as const;
+
+function neighborhood(model: GraphModel, conceptId: string) {
+  const coords = new Map<string, Point>([[conceptId, { x: 0, y: 0 }]]);
+  for (const sign of [-1, 1] as const) {
+    const ids = model
+      .related(conceptId)
+      .filter((e) => (sign === 1 ? e.from === conceptId : e.to === conceptId))
       .map((e) => (sign === 1 ? e.to : e.from));
-    names.forEach((n, i) =>
-      coords.set(n, { x: sign * 580, y: (i - (names.length - 1) / 2) * 119 }),
+    ids.forEach((id, i) =>
+      coords.set(id, { x: sign * 580, y: (i - (ids.length - 1) / 2) * 119 }),
     );
   }
   return coords;
 }
-function fit(coords: Point[], w: number, h: number, extra = 0) {
-  if (!coords.length) coords = [...points.values()];
-  const xx = coords.map((p) => p.x),
-    yy = coords.map((p) => p.y);
-  const x1 = Math.min(...xx),
-    x2 = Math.max(...xx),
-    y1 = Math.min(...yy),
-    y2 = Math.max(...yy);
+
+function fit(
+  coords: Point[],
+  fallback: Point[],
+  w: number,
+  h: number,
+  extra = 0,
+) {
+  const pts = coords.length ? coords : fallback;
+  if (!pts.length) return { k: 1, x: w / 2, y: h / 2 };
+  const xx = pts.map((p) => p.x);
+  const yy = pts.map((p) => p.y);
+  const x1 = Math.min(...xx);
+  const x2 = Math.max(...xx);
+  const y1 = Math.min(...yy);
+  const y2 = Math.max(...yy);
   const k = Math.min(
     1.6,
     (w - 32) / (x2 - x1 + 324 + extra),
@@ -101,29 +49,78 @@ function fit(coords: Point[], w: number, h: number, extra = 0) {
   );
   return { k, x: (w - k * (x1 + x2)) / 2, y: (h - k * (y1 + y2 - 40)) / 2 };
 }
+
 function lines(name: string) {
   if (name.length <= 20) return [name];
   const at = name.lastIndexOf(" ", 18);
   return at < 0 ? [name] : [name.slice(0, at), name.slice(at + 1)];
 }
-export default function Graph({ go }: { go: (n: number) => void }) {
+
+export type GraphProps = {
+  model: GraphModel;
+  userState: SubjectUserState;
+  onUpdateUserState: (
+    updater: (prev: SubjectUserState) => SubjectUserState,
+  ) => void;
+  saved: boolean;
+  storageMode: StorageMode;
+  expanded: Record<string, boolean>;
+  onChangeExpanded: (
+    updater: (prev: Record<string, boolean>) => Record<string, boolean>,
+  ) => void;
+  extensionLessonFor?: (
+    conceptId: string,
+  ) => { label: string; open: () => void } | undefined;
+};
+
+export default function Graph({
+  model,
+  userState,
+  onUpdateUserState,
+  saved,
+  storageMode,
+  expanded,
+  onChangeExpanded,
+  extensionLessonFor,
+}: GraphProps) {
+  const allPoints = [...model.points.values()];
   const [surface, bindSurface] = useState<HTMLDivElement | null>(null);
   const [size, resize] = useState({ w: 1200, h: 830 });
   const [cam, move] = useState({ x: 0, y: 0, k: 1 });
-  const [chosen, choose] = useState("LLM"),
-    [focus, isolate] = useState(false),
-    [group, setGroup] = useState(-1),
-    [query, search] = useState("");
+  const [chosen, choose] = useState(model.defaultConceptId);
+  const [focus, isolate] = useState(false);
+  const [group, setGroup] = useState(-1);
+  const [query, search] = useState("");
   const [tag, setTag] = useState("");
-  const library = useCategories();
-  const { tree } = library,
-    { tags } = tree;
-  const tagged = nodes.filter((n) => matchesTag(tree, n.name, tag));
   const [armed, arm] = useState("");
-  const previousView = useRef<{ cam: typeof cam; name: string } | null>(null);
   const [hover, peek] = useState("");
+  const [comparing, setComparing] = useState(false);
+  const [variant, setVariant] = useState(1);
+  const [demoSections, setDemoSections] = useState<Record<string, boolean>>({});
+
+  const previousView = useRef<{ cam: typeof cam; id: string } | null>(null);
   const history = useRef<ReturnType<typeof snapshot>[]>([]);
   const restoreScroll = useRef<number | null>(null);
+  const inspector = useRef<HTMLDivElement>(null);
+  const drag = useRef<{
+    x: number;
+    y: number;
+    offset: Point;
+    moved: boolean;
+  } | null>(null);
+
+  const library = useCategories(
+    model,
+    userState.tagEdits,
+    (nextTagEdits) =>
+      onUpdateUserState((prev) => ({ ...prev, tagEdits: nextTagEdits })),
+    saved,
+    storageMode,
+  );
+  const { tree } = library;
+  const { tags } = tree;
+  const tagged = model.concepts.filter((c) => model.matchesTag(tree, c.id, tag));
+
   function snapshot() {
     return {
       chosen,
@@ -136,10 +133,13 @@ export default function Graph({ go }: { go: (n: number) => void }) {
       scroll: inspector.current?.scrollTop ?? 0,
     };
   }
+
   function remember() {
     if (chosen || tag) history.current.push(snapshot());
   }
+
   const last = history.current.at(-1);
+
   function back() {
     const prior = history.current.pop();
     if (!prior) return;
@@ -154,40 +154,15 @@ export default function Graph({ go }: { go: (n: number) => void }) {
     search("");
     previousView.current = prior.previous;
   }
-  const drag = useRef<{
-    x: number;
-    y: number;
-    offset: Point;
-    moved: boolean;
-  } | null>(null);
-  const inspector = useRef<HTMLDivElement>(null);
-  const sectionKey = "kg:ml-llm:sections";
-  const [expanded, setExpanded] = useState<Record<string, boolean>>(() => {
-    try {
-      const { tags, definition, ...preferences } = JSON.parse(
-        localStorage.getItem(sectionKey) || "{}",
-      );
-      return preferences;
-    } catch {
-      return {};
-    }
-  });
-  useEffect(() => {
-    try {
-      localStorage.setItem(sectionKey, JSON.stringify(expanded));
-    } catch {}
-  }, [expanded]);
-  const [comparing, setComparing] = useState(false);
-  const [variant, setVariant] = useState(1);
-  const [demoSections, setDemoSections] = useState<Record<string, boolean>>({});
+
   function section(
     id: string,
     title: string,
     content: React.ReactNode,
     count?: number,
   ) {
-    const states = comparing ? demoSections : expanded,
-      update = comparing ? setDemoSections : setExpanded;
+    const states = comparing ? demoSections : expanded;
+    const update = comparing ? setDemoSections : onChangeExpanded;
     return (
       <details
         data-kind={id}
@@ -209,6 +184,7 @@ export default function Graph({ go }: { go: (n: number) => void }) {
       </details>
     );
   }
+
   function explain(key: string) {
     const panel = inspector.current;
     const row = document.getElementById(key) as HTMLDetailsElement | null;
@@ -219,11 +195,12 @@ export default function Graph({ go }: { go: (n: number) => void }) {
     panel.scrollTop +=
       row.getBoundingClientRect().top - panel.getBoundingClientRect().top - 14;
   }
-  const concept = explanations.get(chosen)!;
-  const selected = index.get(chosen)!,
-    links = related(chosen),
-    coords = focus ? neighborhood(chosen) : points;
-  const filterKey = "kg:ml-llm:selected-links";
+
+  const selected = model.conceptById.get(chosen);
+  const links = chosen ? model.related(chosen) : [];
+  const coords = focus && chosen ? neighborhood(model, chosen) : model.points;
+
+  const filterKey = `kg:${model.subject.slug}:selected-links`;
   const [onlySelected, restrict] = useState(() => {
     try {
       return localStorage.getItem(filterKey) === "true";
@@ -231,26 +208,46 @@ export default function Graph({ go }: { go: (n: number) => void }) {
       return false;
     }
   });
-  const visible = focus ? links : onlySelected ? (tag ? [] : links) : edges;
+
+  const visible = focus
+    ? links
+    : onlySelected
+      ? tag
+        ? []
+        : links
+      : model.relationships;
   const active = tag
     ? ""
     : (!armed && !focus && !onlySelected && hover) || chosen;
-  const accent = palette[index.get(active || chosen)?.g ?? 4];
-  const neighbors = new Set(related(active).flatMap((e) => [e.from, e.to]));
+  const activeConcept = model.conceptById.get(active || chosen);
+  const accent = activeConcept?.color ?? model.groups[0]?.color ?? "#65eac1";
+  const neighbors = new Set(
+    (active ? model.related(active) : []).flatMap((e) => [e.from, e.to]),
+  );
+
   const subset = (g: number) =>
-    nodes.filter((n) => g < 0 || n.g === g).map((n) => points.get(n.name)!);
-  const frame = (ps: Point[], pad = 0) => move(fit(ps, size.w, size.h, pad));
+    model.concepts
+      .filter((c) => g < 0 || c.groupIndex === g)
+      .map((c) => model.points.get(c.id)!);
+
+  const frame = (ps: Point[], pad = 0) =>
+    move(fit(ps, allPoints, size.w, size.h, pad));
+
   function overview(g = -1) {
     arm("");
     previousView.current = null;
     setTag("");
     peek("");
-    if (g >= 0) choose(anchors[g]);
+    if (g >= 0) {
+      const anchor = model.groups[g]?.anchorConceptId;
+      if (anchor) choose(anchor);
+    }
     isolate(false);
     setGroup(g);
     search("");
     frame(subset(g), g < 0 ? 110 : 48);
   }
+
   function deselect() {
     if (focus) {
       if (previousView.current) move(previousView.current.cam);
@@ -265,44 +262,52 @@ export default function Graph({ go }: { go: (n: number) => void }) {
     setGroup(-1);
     search("");
   }
-  function pick(n: string) {
-    if (focus || armed === n) {
-      open(n);
+
+  function pick(id: string) {
+    if (focus || armed === id) {
+      open(id);
       return;
     }
-    if (tag || n !== chosen) remember();
+    if (tag || id !== chosen) remember();
     setTag("");
     search("");
     peek("");
-    choose(n);
-    arm(n);
+    choose(id);
+    arm(id);
   }
+
   function leaveFocus() {
     const view = previousView.current;
-    if (view?.name === chosen) {
+    if (view?.id === chosen) {
       isolate(false);
       move(view.cam);
       arm(chosen);
       peek("");
       previousView.current = null;
-    } else open(chosen, false);
+    } else if (chosen) {
+      open(chosen, false);
+    }
   }
-  function open(n: string, local = true, record = true) {
-    if (local && !focus) previousView.current = { cam, name: chosen };
-    arm(local ? "" : n);
+
+  function open(id: string, local = true, record = true) {
+    if (local && !focus) previousView.current = { cam, id: chosen };
+    arm(local ? "" : id);
     setTag("");
-    if (record && (tag || chosen !== n)) remember();
+    if (record && (tag || chosen !== id)) remember();
     peek("");
-    choose(n);
+    choose(id);
     isolate(local);
     setGroup(-1);
     search("");
-    if (local) frame([...neighborhood(n).values()]);
+    if (local) frame([...neighborhood(model, id).values()]);
     else {
-      const p = points.get(n)!;
-      move({ x: size.w / 2 - p.x * 1.1, y: size.h / 2 - p.y * 1.1, k: 1.1 });
+      const p = model.points.get(id);
+      if (p) {
+        move({ x: size.w / 2 - p.x * 1.1, y: size.h / 2 - p.y * 1.1, k: 1.1 });
+      }
     }
   }
+
   function zoom(f: number, px = size.w / 2, py = size.h / 2) {
     move((c) => {
       const k = Math.max(0.075, Math.min(3.5, c.k * f));
@@ -313,31 +318,34 @@ export default function Graph({ go }: { go: (n: number) => void }) {
       };
     });
   }
+
   const view = useRef({ focus, chosen, group, tag, tree });
   view.current = { focus, chosen, group, tag, tree };
+
   useEffect(() => {
     const el = surface;
     if (!el) return;
     let prior: { w: number; h: number } | undefined;
     const observer = new ResizeObserver(() => {
-      const w = el.clientWidth,
-        h = el.clientHeight;
+      const w = el.clientWidth;
+      const h = el.clientHeight;
       if (w < 80 || h < 80) return;
       resize({ w, h });
       const { focus, chosen, group, tag, tree } = view.current;
-      const ps = focus
-        ? [...neighborhood(chosen).values()]
-        : tag
-          ? nodes
-              .filter((n) => matchesTag(tree, n.name, tag))
-              .map((n) => points.get(n.name)!)
-          : subset(group);
+      const ps =
+        focus && chosen
+          ? [...neighborhood(model, chosen).values()]
+          : tag
+            ? model.concepts
+                .filter((c) => model.matchesTag(tree, c.id, tag))
+                .map((c) => model.points.get(c.id)!)
+            : subset(group);
       const pad = focus ? 0 : tag ? 120 : group < 0 ? 110 : 48;
-      const next = fit(ps, w, h, pad),
-        old = prior;
+      const next = fit(ps, allPoints, w, h, pad);
+      const old = prior;
       if (!old) move(next);
       else {
-        const before = fit(ps, old.w, old.h, pad);
+        const before = fit(ps, allPoints, old.w, old.h, pad);
         const factor = next.k / before.k;
         const adjust = (c: typeof cam) => ({
           x: w / 2 + (c.x - old.w / 2) * factor,
@@ -347,13 +355,14 @@ export default function Graph({ go }: { go: (n: number) => void }) {
         move(adjust);
         if (previousView.current)
           previousView.current.cam = adjust(previousView.current.cam);
-        for (const prior of history.current) {
-          prior.cam = adjust(prior.cam);
-          if (prior.previous)
-            prior.previous = {
-              ...prior.previous,
-              cam: adjust(prior.previous.cam),
+        for (const entry of history.current) {
+          entry.cam = adjust(entry.cam);
+          if (entry.previous) {
+            entry.previous = {
+              ...entry.previous,
+              cam: adjust(entry.previous.cam),
             };
+          }
         }
       }
       prior = { w, h };
@@ -373,43 +382,65 @@ export default function Graph({ go }: { go: (n: number) => void }) {
       observer.disconnect();
       el.removeEventListener("wheel", wheel);
     };
-  }, [surface]);
-  const matches = nodes
-    .filter((n) =>
+  }, [surface, model]);
+
+  const lowerQuery = query.toLowerCase();
+  const matches = model.concepts
+    .filter((c) =>
       (
-        n.name +
+        c.name +
         " " +
-        n.group +
+        c.aliases.join(" ") +
         " " +
-        n.definition +
+        c.groupName +
         " " +
-        tags[n.name].map(hashtag).join(" ")
+        c.definition +
+        " " +
+        (tags[c.id] ?? []).map((t) => formatTag(t, model)).join(" ")
       )
         .toLowerCase()
-        .includes(query.toLowerCase()),
+        .includes(lowerQuery),
     )
     .sort(
       (a, b) =>
-        +b.name.toLowerCase().includes(query.toLowerCase()) -
-        +a.name.toLowerCase().includes(query.toLowerCase()),
+        +b.name.toLowerCase().includes(lowerQuery) -
+        +a.name.toLowerCase().includes(lowerQuery),
     );
-  const journey = useJourney(tag ? "" : chosen, (n) => {
-    open(n, true, false);
-    if (inspector.current) inspector.current.scrollTop = 0;
-  });
+
+  const journey = useJourney(
+    model,
+    tag ? "" : chosen,
+    (id) => {
+      open(id, true, false);
+      if (inspector.current) inspector.current.scrollTop = 0;
+    },
+    userState.journey,
+    (patch) =>
+      onUpdateUserState((prev) => ({
+        ...prev,
+        journey: { ...prev.journey, ...patch },
+      })),
+    saved,
+  );
+
   function filterBy(t: string) {
     remember();
     overview();
     setTag(t);
     frame(
-      nodes
-        .filter((n) => matchesTag(tree, n.name, t))
-        .map((n) => points.get(n.name)!),
+      model.concepts
+        .filter((c) => model.matchesTag(tree, c.id, t))
+        .map((c) => model.points.get(c.id)!),
       120,
     );
   }
-  function panelTop(label: string) {
-    const destination = last && (last.tag ? hashtag(last.tag) : last.chosen);
+
+  function panelTop(label: string, groupId?: string) {
+    const destination =
+      last &&
+      (last.tag
+        ? formatTag(last.tag, model)
+        : model.conceptById.get(last.chosen)?.name ?? last.chosen);
     return (
       <div className="row termGroup">
         {destination && (
@@ -427,15 +458,15 @@ export default function Graph({ go }: { go: (n: number) => void }) {
           </button>
         )}
         <small>
-          {tag ? (
+          {tag || !groupId ? (
             label
           ) : (
             <button
               className="groupBrowse"
-              title={"Browse " + paths.get(chosen)?.join(" → ")}
+              title={"Browse " + selected?.groupPathNames.join(" → ")}
               onClick={() => {
                 setComparing(false);
-                filterBy("@" + label);
+                filterBy("@" + groupId);
               }}
             >
               {label} ▾
@@ -445,18 +476,22 @@ export default function Graph({ go }: { go: (n: number) => void }) {
       </div>
     );
   }
-  function changeSample(n: string) {
-    if (chosen !== n) {
+
+  function changeSample(id: string) {
+    if (chosen !== id) {
       remember();
-      choose(n);
+      choose(id);
     }
   }
+
   function termPanel(style: number) {
+    if (!selected) return null;
+    const lesson = extensionLessonFor?.(selected.id);
     const pieces = [
-      panelTop(selected.group),
-      <h2>{chosen}</h2>,
+      panelTop(selected.groupName, selected.groupId),
+      <h2>{selected.name}</h2>,
       <div className="tagGrid" role="group" aria-label="Tags">
-        {tags[chosen].map((t) => (
+        {(tags[selected.id] ?? []).map((t) => (
           <button
             key={t}
             aria-pressed={tag === t}
@@ -465,35 +500,58 @@ export default function Graph({ go }: { go: (n: number) => void }) {
               filterBy(t);
             }}
           >
-            {hashtag(t)}
+            {formatTag(t, model)}
           </button>
         ))}
-        <EditTags key={chosen} name={chosen} library={library} />
+        <EditTags
+          key={selected.id}
+          conceptId={selected.id}
+          model={model}
+          library={library}
+        />
       </div>,
       <p className="termDefinition">{selected.definition}</p>,
-      section("question", concept.question, <p>{concept.answer}</p>),
+      selected.studyQuestion &&
+        section(
+          "question",
+          selected.studyQuestion.prompt,
+          <p>{selected.studyQuestion.answer}</p>,
+        ),
       section(
         "source",
-        "Official resource",
-        <a
-          className="resource"
-          rel="noopener noreferrer"
-          target="_blank"
-          href={selected.url}
-        >
-          Explore {chosen} ↗<small>{selected.source}</small>
-        </a>,
+        selected.sources.length > 1 ? "Official resources" : "Official resource",
+        <>
+          {selected.sources.map((src, idx) =>
+            src.status === "verified" ? (
+              <a
+                key={idx}
+                className="resource"
+                rel="noopener noreferrer"
+                target="_blank"
+                href={src.url}
+              >
+                Explore {selected.name} ↗
+                <small>
+                  {src.publisher} · {src.kind}
+                </small>
+              </a>
+            ) : (
+              <p key={idx}>
+                <small>Unresolved source: {src.note}</small>
+              </p>
+            ),
+          )}
+        </>,
       ),
-      chosen in lessons &&
+      lesson &&
         section(
           "lesson",
           "Interactive lesson",
-          <button className="jump" onClick={() => go(lessons[chosen])}>
-            Try the interactive lesson →
+          <button className="jump" onClick={lesson.open}>
+            {lesson.label} →
           </button>,
         ),
       journey.aside && section("check", "Chapter check", journey.aside),
-
       section(
         "connections",
         "Connections",
@@ -501,30 +559,32 @@ export default function Graph({ go }: { go: (n: number) => void }) {
           <div className="directions">
             → One way　 ↔ Two ways　 — Association
           </div>
-          {links.map(({ from, verb, to, detail, direction = "one" }, i) => {
-            const other = from === chosen ? to : from;
+          {links.map(({ from, label, to, explanation, direction }, i) => {
+            const otherId = from === selected.id ? to : from;
+            const fromName = model.conceptById.get(from)?.name ?? from;
+            const toName = model.conceptById.get(to)?.name ?? to;
+            const otherName = model.conceptById.get(otherId)?.name ?? otherId;
             return (
               <details
-                key={from + to}
+                key={from + ":" + to + ":" + i}
                 id={comparing ? undefined : "edge-" + i}
                 className="relation"
               >
                 <summary>
-                  <b>{from}</b>{" "}
+                  <b>{fromName}</b>{" "}
                   <span>
-                    {symbols[direction]} {verb} {symbols[direction]}
+                    {symbols[direction]} {label} {symbols[direction]}
                   </span>{" "}
-                  <b>{to}</b>
+                  <b>{toName}</b>
                 </summary>
-                <p>{detail}</p>
-
+                <p>{explanation}</p>
                 <button
                   className="jump"
                   onClick={() =>
-                    comparing ? changeSample(other) : open(other)
+                    comparing ? changeSample(otherId) : open(otherId)
                   }
                 >
-                  Explore {other} →
+                  Explore {otherName} →
                 </button>
               </details>
             );
@@ -533,6 +593,7 @@ export default function Graph({ go }: { go: (n: number) => void }) {
         links.length,
       ),
     ];
+
     const order = [
       [0, 1, 3, 2, 4, 8, 5, 6, 7],
       [0, 1, 3, 2, 8, 4, 5, 6, 7],
@@ -541,19 +602,21 @@ export default function Graph({ go }: { go: (n: number) => void }) {
     ][style];
     return order.map((i) => <Fragment key={i}>{pieces[i]}</Fragment>);
   }
+
   const accentStyle = {
     "--group-color":
-      palette[
-        tag.startsWith("@") && tagged.length ? tagged[0].g : (selected?.g ?? 4)
-      ],
+      tag.startsWith("@") && tagged.length
+        ? tagged[0].color
+        : (selected?.color ?? model.groups[0]?.color ?? "#65eac1"),
   } as React.CSSProperties;
-  if (comparing)
+
+  if (comparing) {
     return (
       <Panels
+        model={model}
         accentStyle={accentStyle}
-        chosen={chosen}
+        chosenId={chosen || model.defaultConceptId}
         select={changeSample}
-
         render={termPanel}
         close={() => setComparing(false)}
         preview={(i) => {
@@ -562,21 +625,25 @@ export default function Graph({ go }: { go: (n: number) => void }) {
         }}
       />
     );
+  }
+
   const dot = cam.k * 42;
+
   return (
     <div className="atlas">
       <div className="atlasHead">
         <div>
-          <h1>Machine learning map</h1>
+          <h1>{model.subject.title}</h1>
           <span>
-            {nodes.length} concepts · {edges.length} relationships
+            {model.concepts.length} concepts · {model.relationships.length}{" "}
+            relationships
           </span>
         </div>
         <button
           className="mapBtn"
           onClick={() => {
             setTag("");
-            if (!chosen) choose("LLM");
+            if (!chosen) choose(model.defaultConceptId);
             setComparing(true);
           }}
         >
@@ -590,27 +657,27 @@ export default function Graph({ go }: { go: (n: number) => void }) {
             value={query}
             onChange={(e) => search(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && matches[0]) open(matches[0].name);
+              if (e.key === "Enter" && matches[0]) open(matches[0].id);
               if (e.key === "Escape") search("");
             }}
           />
           {query && (
             <div className="results">
               {matches.length
-                ? matches.map((n) => (
-                    <button key={n.name} onClick={() => open(n.name)}>
-                      {n.name}
+                ? matches.map((c) => (
+                    <button key={c.id} onClick={() => open(c.id)}>
+                      {c.name}
                       <small>
                         {query.startsWith("#")
-                          ? tags[n.name]
-                              .map(hashtag)
-                              .filter((t) => t.startsWith(query.toLowerCase()))
+                          ? (tags[c.id] ?? [])
+                              .map((t) => formatTag(t, model))
+                              .filter((t) => t.startsWith(lowerQuery))
                               .join(" ")
-                          : n.group}
+                          : c.groupName}
                       </small>
                     </button>
                   ))
-                : "No match. Try “weights” or “text”."}
+                : "No match found."}
             </div>
           )}
         </div>
@@ -624,7 +691,9 @@ export default function Graph({ go }: { go: (n: number) => void }) {
             peek("");
             try {
               localStorage.setItem(filterKey, String(!onlySelected));
-            } catch {}
+            } catch {
+              // ignore
+            }
           }}
         >
           <i aria-hidden="true" />
@@ -678,8 +747,8 @@ export default function Graph({ go }: { go: (n: number) => void }) {
             onPointerMove={(e) => {
               const d = drag.current;
               if (!d) return;
-              const x = e.clientX - d.x,
-                y = e.clientY - d.y;
+              const x = e.clientX - d.x;
+              const y = e.clientY - d.y;
               if (Math.hypot(x, y) > 4) d.moved = true;
               if (d.moved)
                 move((c) => ({ ...c, x: d.offset.x + x, y: d.offset.y + y }));
@@ -695,9 +764,7 @@ export default function Graph({ go }: { go: (n: number) => void }) {
                 else if (node?.hasAttribute("data-concept"))
                   pick(node.getAttribute("data-concept")!);
                 else if (node)
-                  filterBy(
-                    "@" + catalog[Number(node.getAttribute("data-cluster"))][0],
-                  );
+                  filterBy("@" + node.getAttribute("data-cluster")!);
                 else deselect();
               }
               drag.current = null;
@@ -725,29 +792,32 @@ export default function Graph({ go }: { go: (n: number) => void }) {
             </defs>
             <g transform={`translate(${cam.x} ${cam.y}) scale(${cam.k})`}>
               {!focus &&
-                centers.map(({ x, y }, g) => (
-                  <g key={g} transform={`translate(${x} ${y})`}>
+                model.groups.map((grp) => (
+                  <g
+                    key={grp.id}
+                    transform={`translate(${grp.center.x} ${grp.center.y})`}
+                  >
                     <rect
-                      x="-587"
-                      y="-390"
-                      width="1174"
-                      height="752"
-                      rx="100"
-                      fill={palette[g]}
+                      x={-grp.width / 2}
+                      y={-grp.height / 2 - 14}
+                      width={grp.width}
+                      height={grp.height}
+                      rx={Math.min(100, grp.height * 0.14)}
+                      fill={grp.color}
                       fillOpacity=".04"
-                      stroke={palette[g]}
+                      stroke={grp.color}
                       strokeOpacity=".24"
                       strokeWidth="2"
                     />
                     <text
                       textAnchor="middle"
-                      data-cluster={g}
-                      y="-330"
+                      data-cluster={grp.id}
+                      y={-grp.height / 2 + 46}
                       fill="var(--ink)"
                       fontSize={Math.min(52, Math.max(31, 18 / cam.k))}
                       fontWeight="600"
                     >
-                      {catalog[g][0]}
+                      {grp.name}
                     </text>
                   </g>
                 ))}
@@ -757,25 +827,31 @@ export default function Graph({ go }: { go: (n: number) => void }) {
                     Number(a.from === active || a.to === active) -
                     Number(b.from === active || b.to === active),
                 )
-                .map(({ from, to, verb, direction = "one" }, i) => {
+                .map(({ from, to, label: verb, direction }, i) => {
+                  const a = coords.get(from);
+                  const b = coords.get(to);
+                  if (!a || !b) return null;
                   const lit = from === active || to === active;
                   const marker = lit ? "url(#lit)" : "url(#dim)";
                   const caption = verb + " " + symbols[direction];
-                  const a = coords.get(from)!,
-                    b = coords.get(to)!,
-                    dx = b.x - a.x,
-                    dy = b.y - a.y;
-                  const t = 1 / Math.max(Math.abs(dx) / 111, Math.abs(dy) / 34);
-                  const x = focus ? a.x + 111 : a.x + dx * t,
-                    y = focus ? a.y : a.y + dy * t,
-                    u = focus ? b.x - 111 : b.x - dx * t,
-                    v = focus ? b.y : b.y - dy * t;
-                  const mx = (x + u) / 2,
-                    my = (y + v) / 2;
-                  const label = focus;
+                  const dx = b.x - a.x;
+                  const dy = b.y - a.y;
+                  const t =
+                    1 / Math.max(Math.abs(dx) / 111, Math.abs(dy) / 34, 0.001);
+                  const x = focus ? a.x + 111 : a.x + dx * t;
+                  const y = focus ? a.y : a.y + dy * t;
+                  const u = focus ? b.x - 111 : b.x - dx * t;
+                  const v = focus ? b.y : b.y - dy * t;
+                  const mx = (x + u) / 2;
+                  const my = (y + v) / 2;
                   const linkId =
                     "edge-" +
-                    links.findIndex((e) => e.from === from && e.to === to);
+                    links.findIndex(
+                      (e) =>
+                        e.from === from && e.to === to && e.label === verb,
+                    );
+                  const fromConcept = model.conceptById.get(from);
+                  const toConcept = model.conceptById.get(to);
                   return (
                     <g key={i} pointerEvents="none">
                       <path
@@ -796,14 +872,14 @@ export default function Graph({ go }: { go: (n: number) => void }) {
                             ? 0.07
                             : lit
                               ? 0.88
-                              : index.get(from)!.g === index.get(to)!.g
+                              : fromConcept?.groupId === toConcept?.groupId
                                 ? 0.29
                                 : 0.13
                         }
                         markerStart={direction === "both" ? marker : undefined}
                         markerEnd={direction === "none" ? undefined : marker}
                       />
-                      {label && (
+                      {focus && (
                         <g
                           transform={`translate(${mx} ${my})`}
                           data-link={linkId}
@@ -811,7 +887,14 @@ export default function Graph({ go }: { go: (n: number) => void }) {
                           pointerEvents="all"
                           role="button"
                           tabIndex={0}
-                          aria-label={"Explain " + from + " " + verb + " " + to}
+                          aria-label={
+                            "Explain " +
+                            (fromConcept?.name ?? from) +
+                            " " +
+                            verb +
+                            " " +
+                            (toConcept?.name ?? to)
+                          }
                           onKeyDown={(e) => {
                             if (e.key === "Enter" || e.key === " ") {
                               e.preventDefault();
@@ -843,42 +926,53 @@ export default function Graph({ go }: { go: (n: number) => void }) {
                     </g>
                   );
                 })}
-              {nodes.map(({ name, g, group: cat }) => {
-                const p = coords.get(name);
+              {model.concepts.map((c) => {
+                const p = coords.get(c.id);
                 if (!p) return null;
-                if(surface && (cam.x+(p.x+111)*cam.k<0||cam.x+(p.x-111)*cam.k>size.w||cam.y+(p.y+34)*cam.k<0||cam.y+(p.y-34)*cam.k>size.h))return null;
+                if (
+                  surface &&
+                  (cam.x + (p.x + 111) * cam.k < 0 ||
+                    cam.x + (p.x - 111) * cam.k > size.w ||
+                    cam.y + (p.y + 34) * cam.k < 0 ||
+                    cam.y + (p.y - 34) * cam.k > size.h)
+                ) {
+                  return null;
+                }
                 const current = tag
-                    ? matchesTag(tree, name, tag)
-                    : name === active,
-                  words = lines(name);
+                  ? model.matchesTag(tree, c.id, tag)
+                  : c.id === active;
+                const words = lines(c.name);
                 return (
                   <g
-                    key={name}
+                    key={c.id}
                     transform={`translate(${p.x} ${p.y})`}
-                    onPointerEnter={() => peek(name)}
+                    onPointerEnter={() => peek(c.id)}
                     onPointerLeave={() => peek("")}
                     role="button"
                     tabIndex={0}
-                    aria-label={name}
+                    aria-label={c.name}
                     opacity={
                       tag
                         ? current
                           ? 1
                           : 0.2
-                        : !active || current || neighbors.has(name)
+                        : !active || current || neighbors.has(c.id)
                           ? 1
                           : 0.31
                     }
-                    data-concept={name}
+                    data-concept={c.id}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
-                        pick(name);
+                        pick(c.id);
                       }
                     }}
                   >
                     <title>
-                      {name} · {cat} · {tags[name].map(hashtag).join(" ")}
+                      {c.name} · {c.groupName} ·{" "}
+                      {(tags[c.id] ?? [])
+                        .map((t) => formatTag(t, model))
+                        .join(" ")}
                     </title>
                     <rect
                       x="-109"
@@ -890,16 +984,17 @@ export default function Graph({ go }: { go: (n: number) => void }) {
                     />
                     <rect
                       className="chip"
-
                       x="-109"
                       y="-32"
                       width="218"
                       height="64"
                       rx="15"
-                      fill={palette[g]}
+                      fill={c.color}
                       fillOpacity={current ? 0.95 : 0.13}
-                      stroke={palette[g]}
-                      strokeWidth={current ? 5 : neighbors.has(name) ? 3 : 1.6}
+                      stroke={c.color}
+                      strokeWidth={
+                        current ? 5 : neighbors.has(c.id) ? 3 : 1.6
+                      }
                     />
                     {words.map((w, j) => (
                       <text
@@ -926,10 +1021,10 @@ export default function Graph({ go }: { go: (n: number) => void }) {
               onClick={() =>
                 tag
                   ? frame(
-                      tagged.map((n) => points.get(n.name)!),
+                      tagged.map((c) => model.points.get(c.id)!),
                       120,
                     )
-                  : focus
+                  : focus && chosen
                     ? open(chosen)
                     : overview(group)
               }
@@ -943,7 +1038,9 @@ export default function Graph({ go }: { go: (n: number) => void }) {
           </div>
           <div className="hint">
             {hover
-              ? hover + " · " + index.get(hover)?.group
+              ? (model.conceptById.get(hover)?.name ?? hover) +
+                " · " +
+                (model.conceptById.get(hover)?.groupName ?? "")
               : "Click to select · Click again to focus · Scroll to zoom"}
           </div>
         </div>
@@ -968,13 +1065,13 @@ export default function Graph({ go }: { go: (n: number) => void }) {
                 to focus on its neighbors.
               </p>
               <div className="byTag">
-                {catalog.map(([label]) => (
+                {model.groups.map((grp) => (
                   <button
                     className="tagItem"
-                    key={label}
-                    onClick={() => filterBy("@" + label)}
+                    key={grp.id}
+                    onClick={() => filterBy("@" + grp.id)}
                   >
-                    {label} →
+                    {grp.name} →
                   </button>
                 ))}
               </div>
@@ -982,17 +1079,23 @@ export default function Graph({ go }: { go: (n: number) => void }) {
           ) : tag ? (
             <>
               {panelTop("Matching concepts · " + tagged.length)}
-              <h2 className="branchName">{hashtag(tag)}</h2>
-              <Branches tag={tag} tree={tree} visit={filterBy} pick={pick} />
+              <h2 className="branchName">{formatTag(tag, model)}</h2>
+              <Branches
+                tag={tag}
+                model={model}
+                tree={tree}
+                visit={filterBy}
+                pick={pick}
+              />
               {!tagged.length && <p>No terms currently carry this tag.</p>}
               <div className="byTag">
-                {tagged.map((n) => (
+                {tagged.map((c) => (
                   <button
-                    key={n.name}
+                    key={c.id}
                     className="tagItem"
-                    onClick={() => pick(n.name)}
+                    onClick={() => pick(c.id)}
                   >
-                    {n.name} →<small>{n.group}</small>
+                    {c.name} →<small>{c.groupName}</small>
                   </button>
                 ))}
               </div>
@@ -1003,18 +1106,17 @@ export default function Graph({ go }: { go: (n: number) => void }) {
         </div>
       </Split>
       <div className="legend">
-        {catalog.map(([name, items], i) => (
+        {model.groups.map((grp, i) => (
           <button
-            key={name}
-            aria-pressed={group === i || tag === "@" + name}
-            onClick={() => filterBy("@" + name)}
+            key={grp.id}
+            aria-pressed={group === i || tag === "@" + grp.id}
+            onClick={() => filterBy("@" + grp.id)}
           >
-            <i style={{ background: palette[i] }} />
-            {name} <small>{items.length}</small>
+            <i style={{ background: grp.color }} />
+            {grp.name} <small>{grp.concepts.length}</small>
           </button>
         ))}
       </div>
     </div>
   );
 }
-

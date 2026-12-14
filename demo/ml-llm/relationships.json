@@ -1,0 +1,844 @@
+{
+  "relationships": [
+    {
+      "from": "key",
+      "to": "value",
+      "direction": "none",
+      "label": "paired per position",
+      "explanation": "Each source position contributes a matching key and a content vector. They are stored together because attention needs both. Neither vector produces the other."
+    },
+    {
+      "from": "validation-set",
+      "to": "test-set",
+      "direction": "none",
+      "label": "distinct held-out splits",
+      "explanation": "Both contain examples withheld from training. The validation split guides development choices, while a separate test split measures the final result. Neither split is derived from the other."
+    },
+    {
+      "from": "throughput",
+      "to": "latency",
+      "direction": "none",
+      "label": "service trade-off",
+      "explanation": "These measurements describe different aspects of the same service. Larger batches can raise overall output while making an individual wait longer. The two metrics do not determine each other."
+    },
+    {
+      "from": "data-cleaning",
+      "to": "dataset",
+      "direction": "one",
+      "label": "can improve",
+      "explanation": "Removing accidental duplicates keeps one example from counting many times. Checking suspect labels can also prevent the model from learning incorrect associations."
+    },
+    {
+      "from": "dataset",
+      "to": "features",
+      "direction": "one",
+      "label": "contains",
+      "explanation": "A row describing a sale might include area, age and sale price. If the goal is to predict price, area and age become input features."
+    },
+    {
+      "from": "dataset",
+      "to": "labels",
+      "direction": "one",
+      "label": "can include",
+      "explanation": "When past outcomes are known, they can be stored beside the inputs. In a collection of medical images, a reviewed finding could serve as the label."
+    },
+    {
+      "from": "labels",
+      "to": "supervised-learning",
+      "direction": "one",
+      "label": "guide",
+      "explanation": "Each training prediction is compared with its paired target. The mismatch gives the learning algorithm a signal about which adjustments would improve future predictions."
+    },
+    {
+      "from": "features",
+      "to": "classification",
+      "direction": "one",
+      "label": "feed",
+      "explanation": "A spam filter might use the sender’s domain and the frequency of certain words. It combines those clues to estimate which category fits."
+    },
+    {
+      "from": "features",
+      "to": "regression",
+      "direction": "one",
+      "label": "feed",
+      "explanation": "An estimate of a home’s value can depend on area and location. Changes in those inputs can shift the predicted price by a numerical amount."
+    },
+    {
+      "from": "supervised-learning",
+      "to": "classification",
+      "direction": "one",
+      "label": "can solve",
+      "explanation": "When targets are categories, training examples show which inputs belong to each class. The learned decision rule can assign a class to a new example."
+    },
+    {
+      "from": "supervised-learning",
+      "to": "regression",
+      "direction": "one",
+      "label": "can solve",
+      "explanation": "When the targets are quantities, a training penalty can grow with the size of the numerical miss. This lets the learner distinguish a small error from a large one."
+    },
+    {
+      "from": "unsupervised-learning",
+      "to": "clustering",
+      "direction": "one",
+      "label": "includes",
+      "explanation": "Clustering uses similarities among the inputs themselves. For example, it can group articles by topic without being given topic names in advance."
+    },
+    {
+      "from": "clustering",
+      "to": "embeddings",
+      "direction": "one",
+      "label": "can use",
+      "explanation": "An embedding can turn each document into a point. A clustering algorithm can then group nearby points to reveal recurring themes."
+    },
+    {
+      "from": "dataset",
+      "to": "self-supervision",
+      "direction": "one",
+      "label": "supplies examples for",
+      "explanation": "Raw text provides both sides of a learning example. From “a cat sleeps,” the system can construct “a cat” as the prompt and “sleeps” as its target."
+    },
+    {
+      "from": "machine-learning",
+      "to": "supervised-learning",
+      "direction": "one",
+      "label": "includes",
+      "explanation": "The experience here consists of examples paired with answers. Comparing predictions with those answers lets the system improve without a programmer writing each decision rule."
+    },
+    {
+      "from": "machine-learning",
+      "to": "unsupervised-learning",
+      "direction": "one",
+      "label": "includes",
+      "explanation": "Here the experience is a set of inputs without supplied target answers. Structure in those examples can reveal groups or useful lower-dimensional representations."
+    },
+    {
+      "from": "machine-learning",
+      "to": "reinforcement-learning",
+      "direction": "one",
+      "label": "includes",
+      "explanation": "In this setting, experience consists of actions and their consequences. A delayed reward can teach a system which earlier choices helped reach a goal."
+    },
+    {
+      "from": "machine-learning",
+      "to": "neural-network",
+      "direction": "one",
+      "label": "can use a",
+      "explanation": "A network supplies an adjustable function. A training algorithm uses examples to find settings that make the function useful for a particular task."
+    },
+    {
+      "from": "neural-network",
+      "to": "weights",
+      "direction": "one",
+      "label": "contains",
+      "explanation": "A neuron combines incoming numbers by multiplying them by learned coefficients and adding the results. In a layer, those coefficients are often stored in a matrix."
+    },
+    {
+      "from": "cross-entropy",
+      "to": "loss",
+      "direction": "one",
+      "label": "is a type of",
+      "explanation": "If the correct token gets probability 0.9, its penalty is about 0.11. At probability 0.1 the penalty is about 2.30. Confident mistakes therefore cost much more."
+    },
+    {
+      "from": "loss",
+      "to": "backpropagation",
+      "direction": "one",
+      "label": "is differentiated by",
+      "explanation": "The final penalty is the starting point for a backward calculation. Following the operations that produced it reveals which earlier quantities influenced the error."
+    },
+    {
+      "from": "backpropagation",
+      "to": "gradient",
+      "direction": "one",
+      "label": "computes a",
+      "explanation": "The chain rule combines local derivatives along paths through the network. The result tells the optimizer how sensitive the loss is to each weight."
+    },
+    {
+      "from": "gradient",
+      "to": "gradient-descent",
+      "direction": "one",
+      "label": "guides",
+      "explanation": "A gradient points toward the steepest local increase in loss. Reversing that direction gives a way downhill for a sufficiently small step."
+    },
+    {
+      "from": "gradient-descent",
+      "to": "weights",
+      "direction": "one",
+      "label": "updates",
+      "explanation": "If a weight is 2, its gradient is 3 and the learning rate is 0.1, a basic update subtracts 0.3 and leaves the weight at 1.7."
+    },
+    {
+      "from": "learning-rate",
+      "to": "gradient-descent",
+      "direction": "one",
+      "label": "scales steps in",
+      "explanation": "Holding the gradient fixed, doubling the learning rate doubles a plain descent step. Larger steps can cover ground faster but may jump over a minimum."
+    },
+    {
+      "from": "adamw",
+      "to": "gradient-descent",
+      "direction": "one",
+      "label": "adapts steps in",
+      "explanation": "Rather than using only the current derivative, AdamW tracks recent gradients and their squared sizes. This lets coordinates with different histories receive differently scaled steps."
+    },
+    {
+      "from": "adamw",
+      "to": "regularization",
+      "direction": "one",
+      "label": "applies",
+      "explanation": "The weight-decay part shrinks selected weights a little at each update. This pressure against large coefficients can help the model generalize."
+    },
+    {
+      "from": "batch",
+      "to": "gradient",
+      "direction": "one",
+      "label": "helps estimate a",
+      "explanation": "Computing a derivative over every training example at each step is expensive. Averaging over a random subset gives a cheaper, noisier estimate."
+    },
+    {
+      "from": "dataset",
+      "to": "batch",
+      "direction": "one",
+      "label": "can be split into a",
+      "explanation": "A data loader can shuffle the collection and deliver 32 examples at a time. Each group can be processed together instead of loading the whole collection onto the device."
+    },
+    {
+      "from": "epoch",
+      "to": "dataset",
+      "direction": "one",
+      "label": "covers one pass over a",
+      "explanation": "One epoch accounts for one full pass. Training a model for three epochs on 1,000 examples exposes it to 3,000 example presentations under simple full passes."
+    },
+    {
+      "from": "weights",
+      "to": "loss",
+      "direction": "both",
+      "label": "training feedback",
+      "explanation": "A weight changes the signal sent to later layers. That can change the final probabilities, which changes how strongly the correct answer is penalized. In the other direction, the gradient of that loss guides the next change to the weights through the optimizer."
+    },
+    {
+      "from": "tokenization",
+      "to": "tokens",
+      "direction": "one",
+      "label": "produces",
+      "explanation": "A tokenizer applies its learned or fixed splitting rules to text. “Playing” could be one piece or split into “play” and “ing,” depending on the tokenizer."
+    },
+    {
+      "from": "vocabulary",
+      "to": "tokens",
+      "direction": "one",
+      "label": "defines available",
+      "explanation": "The tokenizer looks up each piece in its inventory to obtain a numerical ID. A word outside the inventory may require several smaller pieces."
+    },
+    {
+      "from": "tokens",
+      "to": "embeddings",
+      "direction": "one",
+      "label": "are mapped to",
+      "explanation": "A token ID acts like a row number in a learned table. Retrieving that row gives the model a numerical representation it can transform."
+    },
+    {
+      "from": "embeddings",
+      "to": "vector",
+      "direction": "one",
+      "label": "encode each item as a",
+      "explanation": "A single embedding can have hundreds or thousands of coordinates. Together those numbers locate an item in a space where distances or directions can be useful."
+    },
+    {
+      "from": "vector",
+      "to": "cosine-similarity",
+      "direction": "one",
+      "label": "can be compared using",
+      "explanation": "Divide the dot product by the lengths of both vectors. This removes the effect of overall magnitude, so [1, 2] and [2, 4] receive similarity 1."
+    },
+    {
+      "from": "cosine-similarity",
+      "to": "semantic-search",
+      "direction": "one",
+      "label": "can rank results in",
+      "explanation": "Encode the question and each candidate passage in the same space, then sort by alignment. A higher cosine score suggests a closer match for suitably trained embeddings."
+    },
+    {
+      "from": "embeddings",
+      "to": "semantic-search",
+      "direction": "one",
+      "label": "support",
+      "explanation": "Training on related texts can bring paraphrases close together. A search for “repair a bike” can then retrieve a passage that says “fix a bicycle.”"
+    },
+    {
+      "from": "position-encoding",
+      "to": "transformer",
+      "direction": "one",
+      "label": "adds order information to",
+      "explanation": "The same words in a different order can reverse a meaning. Position signals help a transformer distinguish “cats chase dogs” from “dogs chase cats.”"
+    },
+    {
+      "from": "context-window",
+      "to": "tokens",
+      "direction": "one",
+      "label": "limits the number of",
+      "explanation": "A total budget of 8,192 tokens with 6,000 already used leaves at most 2,192 additional positions, assuming no other overhead or sliding window."
+    },
+    {
+      "from": "embeddings",
+      "to": "transformer",
+      "direction": "one",
+      "label": "feed a",
+      "explanation": "The first block expects vectors at each position. Looking up a vector for every token creates the sequence it can process."
+    },
+    {
+      "from": "transformer",
+      "to": "neural-network",
+      "direction": "one",
+      "label": "is a kind of",
+      "explanation": "Its blocks contain layers with learned parameters and nonlinear operations. Those parameters can be trained by backpropagation just like other neural networks."
+    },
+    {
+      "from": "transformer",
+      "to": "attention",
+      "direction": "one",
+      "label": "uses",
+      "explanation": "Attention lets information move between positions. While processing “it” in a sentence, a head may draw information from a noun mentioned earlier."
+    },
+    {
+      "from": "query",
+      "to": "key",
+      "direction": "one",
+      "label": "is compared with a",
+      "explanation": "A dot product measures how well the current request aligns with a stored key. A larger score generally leads to more weight after scaling and normalization."
+    },
+    {
+      "from": "attention",
+      "to": "value",
+      "direction": "one",
+      "label": "combines each",
+      "explanation": "If two positions receive weights 0.8 and 0.2, the result contains 0.8 times the first value plus 0.2 times the second. The values carry the content being combined."
+    },
+    {
+      "from": "query",
+      "to": "attention",
+      "direction": "one",
+      "label": "helps compute",
+      "explanation": "Each receiving position produces its own query. Two positions looking at the same stored text can therefore put emphasis on different words."
+    },
+    {
+      "from": "key",
+      "to": "attention",
+      "direction": "one",
+      "label": "helps compute",
+      "explanation": "A key is the part of a source representation used for matching. Different keys can give the same query different scores even before the value vectors are read."
+    },
+    {
+      "from": "causal-mask",
+      "to": "attention",
+      "direction": "one",
+      "label": "restricts",
+      "explanation": "During training, the entire text can be present at once. Blocking scores for future positions stops the model from reading the answer it must predict."
+    },
+    {
+      "from": "transformer",
+      "to": "feed-forward-layer",
+      "direction": "one",
+      "label": "typically includes a",
+      "explanation": "After information moves between tokens, a separate network can transform the combined features within each token. Its parameters are shared across positions."
+    },
+    {
+      "from": "residual-connection",
+      "to": "transformer",
+      "direction": "one",
+      "label": "carries signals across a",
+      "explanation": "Adding the input back after a block lets earlier information pass through directly. This also gives gradients a shorter route through a deep stack."
+    },
+    {
+      "from": "mixture-of-experts",
+      "to": "feed-forward-layer",
+      "direction": "one",
+      "label": "can replace a dense",
+      "explanation": "Instead of applying one shared transformation to every position, a sparse layer routes each token to a few alternative networks and combines their outputs."
+    },
+    {
+      "from": "router",
+      "to": "mixture-of-experts",
+      "direction": "one",
+      "label": "selects blocks in",
+      "explanation": "For each token the router scores the available experts, keeps the highest-ranked ones and usually weights their contributions. Different tokens can activate different subsets."
+    },
+    {
+      "from": "grouped-query-attention",
+      "to": "attention",
+      "direction": "one",
+      "label": "is a form of",
+      "explanation": "Several query heads still compute their own attention scores, but they read matching information and content from a shared set of key and value heads."
+    },
+    {
+      "from": "grouped-query-attention",
+      "to": "kv-cache",
+      "direction": "one",
+      "label": "can shrink the",
+      "explanation": "With 32 query heads and 8 key–value heads, four queries share each stored pair. At fixed head width, layers and precision the raw cache is one quarter of a 32-pair design."
+    },
+    {
+      "from": "attention",
+      "to": "softmax",
+      "direction": "one",
+      "label": "often uses",
+      "explanation": "The scores for a query can be any real numbers. Softmax converts them into nonnegative weights that sum to one across the allowed source positions."
+    },
+    {
+      "from": "transformer",
+      "to": "llm",
+      "direction": "one",
+      "label": "commonly powers an",
+      "explanation": "Many generative language models stack transformer decoder blocks. The last block’s representation is converted into scores for the vocabulary."
+    },
+    {
+      "from": "pretraining",
+      "to": "llm",
+      "direction": "one",
+      "label": "builds a base",
+      "explanation": "Repeated prediction across varied text adjusts billions of parameters. The resulting checkpoint supplies broad language patterns before any instruction-specific training."
+    },
+    {
+      "from": "self-supervision",
+      "to": "pretraining",
+      "direction": "one",
+      "label": "often drives",
+      "explanation": "Instead of commissioning labels for every sentence, a training pipeline creates targets from the text. This allows very large collections to provide learning signals."
+    },
+    {
+      "from": "pretraining",
+      "to": "next-token-prediction",
+      "direction": "one",
+      "label": "often uses",
+      "explanation": "Shifting the target sequence forward one position gives a target for each eligible input position. One sentence can therefore supply many prediction exercises."
+    },
+    {
+      "from": "llm",
+      "to": "next-token-prediction",
+      "direction": "one",
+      "label": "can perform",
+      "explanation": "Given a prefix, a generative language model assigns chances to possible continuations. After a token is chosen, it becomes part of the prefix for the next prediction."
+    },
+    {
+      "from": "next-token-prediction",
+      "to": "cross-entropy",
+      "direction": "one",
+      "label": "is often trained with",
+      "explanation": "The actual next token is known in training text. Its negative log probability becomes the cost, encouraging the model to assign more mass to observed continuations."
+    },
+    {
+      "from": "next-token-prediction",
+      "to": "logits",
+      "direction": "one",
+      "label": "produces",
+      "explanation": "The output layer projects a hidden vector into one score for each vocabulary entry. These raw scores can be ranked or turned into probabilities."
+    },
+    {
+      "from": "logits",
+      "to": "softmax",
+      "direction": "one",
+      "label": "are converted by",
+      "explanation": "Adding the same constant to all scores leaves the probabilities unchanged. What matters is the difference between scores after the exponential transformation."
+    },
+    {
+      "from": "temperature",
+      "to": "logits",
+      "direction": "one",
+      "label": "rescales",
+      "explanation": "Dividing scores by 0.5 doubles the gaps between them. Softmax then concentrates more probability on the highest scores, making random outputs less varied."
+    },
+    {
+      "from": "softmax",
+      "to": "sampling",
+      "direction": "one",
+      "label": "provides probabilities for",
+      "explanation": "A random draw needs a valid probability distribution. Softmax creates one from arbitrary scores so a token with twice the probability is twice as likely to be drawn."
+    },
+    {
+      "from": "sampling",
+      "to": "top-p-sampling",
+      "direction": "one",
+      "label": "can use",
+      "explanation": "Suppose tokens have probabilities 0.6, 0.3 and 0.1. With p set to 0.85, the first two cross the threshold. The final draw uses only those two choices."
+    },
+    {
+      "from": "greedy-decoding",
+      "to": "logits",
+      "direction": "one",
+      "label": "takes the maximum of",
+      "explanation": "The largest logit also has the highest softmax probability. A greedy decoder can therefore choose its index directly without drawing a random number."
+    },
+    {
+      "from": "sampling",
+      "to": "tokens",
+      "direction": "both",
+      "label": "generation loop",
+      "explanation": "Each draw returns a vocabulary ID. Appending that ID changes the context, so the next draw usually comes from a different distribution."
+    },
+    {
+      "from": "llm",
+      "to": "inference",
+      "direction": "one",
+      "label": "is used during",
+      "explanation": "The saved parameters are used to process a prompt and calculate predictions. Generating an ordinary answer requires no optimizer step."
+    },
+    {
+      "from": "inference",
+      "to": "greedy-decoding",
+      "direction": "one",
+      "label": "can use",
+      "explanation": "When a repeatable local choice is preferred, the decoder can take the highest-scoring option at every step. Ties and implementation details can still matter."
+    },
+    {
+      "from": "inference",
+      "to": "sampling",
+      "direction": "one",
+      "label": "can use",
+      "explanation": "A server can draw a continuation instead of always taking the maximum. This lets the same prompt produce different plausible responses without changing the network."
+    },
+    {
+      "from": "llm",
+      "to": "fine-tuning",
+      "direction": "one",
+      "label": "can be adapted by",
+      "explanation": "A general model can practice on examples from a narrower domain. A support team might use resolved tickets to teach a particular format for replies."
+    },
+    {
+      "from": "fine-tuning",
+      "to": "pretraining",
+      "direction": "one",
+      "label": "can follow",
+      "explanation": "Starting with an existing checkpoint preserves much of the broad language knowledge already learned. The next training phase can spend its examples on a specific task."
+    },
+    {
+      "from": "instruction-tuning",
+      "to": "fine-tuning",
+      "direction": "one",
+      "label": "is a form of",
+      "explanation": "The training pairs show both a request and a desirable response. Learning to predict the response teaches how to follow a request instead of merely continuing its wording."
+    },
+    {
+      "from": "lora",
+      "to": "fine-tuning",
+      "direction": "one",
+      "label": "reduces trainable parameters in",
+      "explanation": "A 4,096 by 4,096 matrix contains over 16 million numbers. A rank-8 correction uses two thin matrices with only 65,536 trainable numbers for that layer."
+    },
+    {
+      "from": "qlora",
+      "to": "lora",
+      "direction": "one",
+      "label": "uses",
+      "explanation": "The new behavior lives in low-rank matrices. Gradients pass through the computation involving the frozen base so the adapter can learn without changing the original weights."
+    },
+    {
+      "from": "qlora",
+      "to": "quantization",
+      "direction": "one",
+      "label": "uses",
+      "explanation": "Storing the frozen model in four-bit form reduces memory pressure. The adapter still uses higher precision so the training updates can be represented more accurately."
+    },
+    {
+      "from": "llm",
+      "to": "distillation",
+      "direction": "one",
+      "label": "can teach via",
+      "explanation": "A strong model can generate demonstrations for many prompts. The student then learns to reproduce the examples, including response structure and reasoning patterns."
+    },
+    {
+      "from": "distillation",
+      "to": "logits",
+      "direction": "one",
+      "label": "can use teacher",
+      "explanation": "A teacher’s scores can be softened into probabilities. Matching this distribution communicates which alternatives were plausible, even when the winning answer was obvious."
+    },
+    {
+      "from": "distillation",
+      "to": "model-size",
+      "direction": "one",
+      "label": "can reduce",
+      "explanation": "A smaller student can approximate some functions of a larger teacher. Deployment only needs the student when the teacher is used exclusively for training."
+    },
+    {
+      "from": "preference-data",
+      "to": "reward-model",
+      "direction": "one",
+      "label": "can train a",
+      "explanation": "For the same prompt, compare a preferred reply with a rejected one. Adjust the scoring function until it tends to give the preferred reply the higher score."
+    },
+    {
+      "from": "preference-data",
+      "to": "dpo",
+      "direction": "one",
+      "label": "feeds",
+      "explanation": "Each comparison specifies which reply to favor. DPO increases the chosen reply’s relative likelihood against the rejected reply, accounting for the reference model’s original preferences."
+    },
+    {
+      "from": "reward-model",
+      "to": "rlhf",
+      "direction": "one",
+      "label": "can score replies in",
+      "explanation": "Human review of every generated reply is costly. A learned judge can approximate those preferences repeatedly during training, though an imperfect judge can be exploited."
+    },
+    {
+      "from": "rlhf",
+      "to": "reinforcement-learning",
+      "direction": "one",
+      "label": "is a form of",
+      "explanation": "Generating a response is treated as a sequence of actions. Feedback derived from people provides a reward that guides which behaviors become more likely."
+    },
+    {
+      "from": "grpo",
+      "to": "reinforcement-learning",
+      "direction": "one",
+      "label": "is a method for",
+      "explanation": "Several candidate answers compete within a group. Responses above the group baseline receive a positive advantage, while weaker ones can be discouraged."
+    },
+    {
+      "from": "verifier",
+      "to": "grpo",
+      "direction": "one",
+      "label": "can supply rewards for",
+      "explanation": "A checker can score six answers to the same arithmetic problem. If two pass, their rewards stand above the group average and give a relative training signal."
+    },
+    {
+      "from": "reinforcement-learning",
+      "to": "llm",
+      "direction": "one",
+      "label": "can refine an",
+      "explanation": "A model can generate possible solutions, receive scores and update the probabilities of its actions. This is useful when checking a final result is easier than writing a complete demonstration."
+    },
+    {
+      "from": "dpo",
+      "to": "fine-tuning",
+      "direction": "one",
+      "label": "is a form of",
+      "explanation": "Training begins with an existing policy and changes its parameters using pairs of preferred and rejected answers. The preference objective replaces ordinary imitation of a single answer."
+    },
+    {
+      "from": "quantization",
+      "to": "weights",
+      "direction": "one",
+      "label": "can compress",
+      "explanation": "A block of floating-point coefficients can be represented by small integer codes plus a shared scale. Multiplying by that scale reconstructs approximate values when needed."
+    },
+    {
+      "from": "quantization",
+      "to": "model-size",
+      "direction": "one",
+      "label": "can reduce",
+      "explanation": "For 8 billion weights, going from 16 bits to 4 reduces raw storage from 16 GB to 4 GB. Scales, metadata and uncompressed layers add overhead."
+    },
+    {
+      "from": "pruning",
+      "to": "weights",
+      "direction": "one",
+      "label": "can remove",
+      "explanation": "An algorithm might mask coefficients near zero or remove entire channels. Masking alone leaves the original dense storage intact unless the system exploits the sparsity."
+    },
+    {
+      "from": "model-size",
+      "to": "gpu-memory",
+      "direction": "one",
+      "label": "affects required",
+      "explanation": "If a model occupies 16 GB and stays entirely on one GPU, the device must fit those weights plus working memory. Splitting layers across devices changes the per-device requirement."
+    },
+    {
+      "from": "kv-cache",
+      "to": "key",
+      "direction": "one",
+      "label": "can retain a",
+      "explanation": "A previously computed key remains available for comparison with each new query. For causal attention, appending a later token leaves earlier positions’ representations unchanged."
+    },
+    {
+      "from": "kv-cache",
+      "to": "value",
+      "direction": "one",
+      "label": "can retain a",
+      "explanation": "Once a query has scored earlier keys, the attention calculation needs their paired values. Caching those vectors saves the work of producing them again."
+    },
+    {
+      "from": "kv-cache",
+      "to": "inference",
+      "direction": "one",
+      "label": "can speed up",
+      "explanation": "Only the new token needs new key and value projections at each step. A long history still takes time to read, so caching does not make generation constant-cost."
+    },
+    {
+      "from": "kv-cache",
+      "to": "gpu-memory",
+      "direction": "one",
+      "label": "often occupies",
+      "explanation": "Keeping past vectors beside the computation avoids transferring them on every step. Longer conversations and more simultaneous users grow that memory requirement."
+    },
+    {
+      "from": "cache-quantization",
+      "to": "kv-cache",
+      "direction": "one",
+      "label": "compresses the",
+      "explanation": "At fixed shape, reducing each stored number from 16 to 8 bits roughly halves the raw payload. Scale factors and any recent high-precision region reduce the actual savings."
+    },
+    {
+      "from": "cache-quantization",
+      "to": "quantization",
+      "direction": "one",
+      "label": "is a form of",
+      "explanation": "The same idea of encoding many possible values with fewer levels is applied to temporary attention state. The original model weights can stay unchanged."
+    },
+    {
+      "from": "flashattention",
+      "to": "attention",
+      "direction": "one",
+      "label": "computes",
+      "explanation": "It processes blocks of queries, keys and values and updates a running normalization. This computes the attention result without writing the full matrix to external memory."
+    },
+    {
+      "from": "flashattention",
+      "to": "throughput",
+      "direction": "one",
+      "label": "can increase",
+      "explanation": "Moving fewer large intermediate arrays can leave the processor less time waiting for memory. Gains depend on sequence length, hardware and the rest of the workload."
+    },
+    {
+      "from": "speculative-decoding",
+      "to": "latency",
+      "direction": "one",
+      "label": "can reduce",
+      "explanation": "A draft model can propose several tokens while the target checks them in a single parallel pass. Savings depend on how many proposals are accepted and the cost of drafting."
+    },
+    {
+      "from": "batching",
+      "to": "throughput",
+      "direction": "one",
+      "label": "can improve",
+      "explanation": "Several users’ tokens can share one read of a large weight matrix. Better use of parallel hardware can raise total tokens produced per second."
+    },
+    {
+      "from": "batching",
+      "to": "latency",
+      "direction": "one",
+      "label": "can increase",
+      "explanation": "Waiting to fill a batch can delay the first reply. Large batches can also make each generation step slower even when the server completes more total work."
+    },
+    {
+      "from": "inference",
+      "to": "batching",
+      "direction": "one",
+      "label": "can use",
+      "explanation": "The server groups requests into a shared computation, keeping their inputs and any cached history separate. It can return each output to the correct user."
+    },
+    {
+      "from": "inference",
+      "to": "speculative-decoding",
+      "direction": "one",
+      "label": "can use",
+      "explanation": "The decoding loop changes at serving time. A proposal mechanism and a verification pass can accelerate generation without updating the target model’s weights."
+    },
+    {
+      "from": "validation-set",
+      "to": "evaluation",
+      "direction": "one",
+      "label": "supports",
+      "explanation": "During development, compare candidate models on examples they did not train on. These scores help choose a checkpoint before the final test."
+    },
+    {
+      "from": "test-set",
+      "to": "generalization",
+      "direction": "one",
+      "label": "helps estimate",
+      "explanation": "If examples were held back from both training and model selection, success on them provides evidence about performance on similar new data."
+    },
+    {
+      "from": "evaluation",
+      "to": "test-set",
+      "direction": "one",
+      "label": "can use a",
+      "explanation": "Freeze development decisions first, then run the final scoring procedure. Repeatedly changing settings after seeing test results would weaken the independence of that test."
+    },
+    {
+      "from": "evaluation",
+      "to": "hallucination",
+      "direction": "one",
+      "label": "can detect",
+      "explanation": "An evaluator can break a response into factual claims and compare each with trusted evidence. A correct writing style alone cannot establish factual support."
+    },
+    {
+      "from": "evaluation",
+      "to": "benchmark",
+      "direction": "one",
+      "label": "can use a",
+      "explanation": "A standardized task fixes examples and scoring rules so differences between models are easier to interpret. Check whether the task resembles the intended use."
+    },
+    {
+      "from": "evaluation",
+      "to": "accuracy",
+      "direction": "one",
+      "label": "can measure",
+      "explanation": "When each example has a known correct answer, counting correct outputs gives a simple score. For imbalanced data, also examine performance by category."
+    },
+    {
+      "from": "classification",
+      "to": "accuracy",
+      "direction": "one",
+      "label": "can be scored by",
+      "explanation": "Compare each predicted category with its reference label. A classifier with 92 matches out of 100 has 92% accuracy, even if the eight misses are concentrated in one class."
+    },
+    {
+      "from": "cross-entropy",
+      "to": "perplexity",
+      "direction": "one",
+      "label": "can yield",
+      "explanation": "For mean cross-entropy measured in natural log units, take e to that power. A mean loss of about 0.693 corresponds to perplexity 2."
+    },
+    {
+      "from": "perplexity",
+      "to": "next-token-prediction",
+      "direction": "one",
+      "label": "can assess",
+      "explanation": "A model that consistently gives higher probability to the observed continuation gets lower perplexity. This measures predictive fit rather than factual reliability."
+    },
+    {
+      "from": "overfitting",
+      "to": "generalization",
+      "direction": "one",
+      "label": "can hurt",
+      "explanation": "A model might memorize an accidental link between a photo background and a label. When the background changes, that shortcut stops working."
+    },
+    {
+      "from": "regularization",
+      "to": "overfitting",
+      "direction": "one",
+      "label": "can limit",
+      "explanation": "Penalizing overly large coefficients or injecting training noise can discourage reliance on accidental details. Too much constraint can also prevent useful learning."
+    },
+    {
+      "from": "dropout",
+      "to": "regularization",
+      "direction": "one",
+      "label": "is a form of",
+      "explanation": "Randomly hiding some intermediate signals makes it harder for a prediction to depend on any one of them. This can encourage useful information to spread across multiple units."
+    },
+    {
+      "from": "validation-set",
+      "to": "overfitting",
+      "direction": "one",
+      "label": "can reveal",
+      "explanation": "If training error keeps falling while error on held-out examples rises, the model may be fitting peculiarities of the training data. An earlier checkpoint may perform better."
+    },
+    {
+      "from": "llm",
+      "to": "hallucination",
+      "direction": "one",
+      "label": "can produce a",
+      "explanation": "A likely continuation can include an invented citation because the prediction objective rewards plausible text. Checking the citation against a real source tests a different property."
+    },
+    {
+      "from": "benchmark",
+      "to": "llm",
+      "direction": "one",
+      "label": "can test an",
+      "explanation": "A fixed collection of prompts can probe capabilities such as coding or reading comprehension. Scores depend on prompting, scoring rules and whether the model has seen the examples before."
+    }
+  ]
+}

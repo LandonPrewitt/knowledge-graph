@@ -1,0 +1,39 @@
+import { z } from "zod";
+import { HexColorSchema, SlugSchema } from "./primitives";
+
+export type Subgroup = {
+  id: string;
+  name: string;
+  subgroups?: Subgroup[];
+};
+
+export const SubgroupSchema: z.ZodType<Subgroup> = z.lazy(() =>
+  z.object({
+    id: SlugSchema,
+    name: z.string().min(1),
+    subgroups: z.array(SubgroupSchema).optional(),
+  }),
+);
+
+export const GroupSchema = z.object({
+  id: SlugSchema,
+  name: z.string().min(1),
+  color: HexColorSchema.optional(),
+  subgroups: z.array(SubgroupSchema).optional(),
+});
+
+export const SubjectSchema = z.object({
+  schemaVersion: z.literal(1),
+  slug: SlugSchema,
+  title: z.string().min(1),
+  subtitle: z.string().min(1).optional(),
+  scope: z.string().min(1),
+  omissions: z.array(z.string().min(1)).default([]),
+  learningGoals: z.array(z.string().min(1)).min(1),
+  defaultConceptId: SlugSchema.optional(),
+  extensionId: SlugSchema.optional(),
+  groups: z.array(GroupSchema).min(1),
+});
+
+export type Group = z.infer<typeof GroupSchema>;
+export type Subject = z.infer<typeof SubjectSchema>;

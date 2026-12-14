@@ -1,6 +1,6 @@
 ﻿# Knowledge graphs for learning
 
-Living design document · Version 0.16 · 13 December 2026 · Design phase
+Living design document · Version 0.17 · 13 December 2026 · Architecture phase
 
 A learner should be able to name a subject and get an interactive map they can explore from first principles. The long-term goal is mastery. A useful test is whether the learner can explain a concept independently, place it in a broader category, describe how it connects to another concept and apply it to an unfamiliar example.
 
@@ -58,9 +58,11 @@ Offer an optional path through the entire graph for a complete beginner. Order c
 
 Each step teaches the selected concept independently. The path provides sequencing, while the concept supplies the explanation. Reuse the same definition in guided and free exploration. Distinguish visiting every step from demonstrating mastery. The best order for a particular learner remains an empirical question.
 
-### D08 · Build toward a reusable skill (20, 21)
+### D08 · Application-first tool with a companion dataset-init skill (20, 21)
 
-A future skill should accept a subject or topic and produce a usable graph with minimal setup. Keep the subject’s content separate from the reusable interface and learning design. Maintain this document in the project folder, outside the learner-facing canvas. The current deliverable is this design record. Skill packaging comes later.
+Build a standalone, local-first multi-subject application rather than a skill that generates one-off apps. Keep the subject’s content separate from the reusable interface and learning design so any valid dataset can be opened in the same workspace. A companion skill exists specifically to help an AI agent research a topic and initialize a new dataset in the user’s local library (`~/.knowledge-graph/graphs/<slug>/`, overridable via `KG_DATA_DIR`).
+
+Store user-created datasets and learner state locally outside the git repository. The repository persists only a single built-in demo dataset (`demo/ml-llm/`). (Refines the earlier direction that treated the skill itself as the primary product; the reusable interface and learning rules now live in the app while the skill focuses on dataset scaffolding and validation.)
 
 ### D09 · Select first, focus second (23, 25, 49, 51)
 
@@ -106,9 +108,9 @@ The tag implementation stores direct parents and derives their ancestors. Person
 
 The comparison tool retains the other layouts for experimentation. Folio is the default.
 
-## 3. Proposed structure for the future skill
+## 3. Dataset schema and companion initialization skill
 
-This section is a working proposal. It gives us something concrete to test before committing to a skill interface.
+This section defines the canonical dataset model shared by the application, the structural validator CLI and the companion dataset-initialization skill.
 
 ### Inputs and scope
 

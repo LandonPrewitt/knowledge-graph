@@ -1,5 +1,5 @@
 ﻿import { useState, type ReactNode } from "react";
-import { catalog } from "./concepts";
+import type { GraphModel } from "./engine/graphModel";
 import "./panels.css";
 
 export const designs = [
@@ -8,17 +8,20 @@ export const designs = [
   ["Herbarium", "Centered layout", "Georgia · 15px · Open spacing"],
   ["Study cards", "Grouped actions", "Georgia · 15px · Two-column tools"],
 ];
+
 export function Panels({
+  model,
   accentStyle,
-  chosen,
+  chosenId,
   select,
   render,
   preview,
   close,
 }: {
+  model: GraphModel;
   accentStyle: React.CSSProperties;
-  chosen: string;
-  select: (name: string) => void;
+  chosenId: string;
+  select: (conceptId: string) => void;
   render: (variant: number) => ReactNode;
   preview: (i: number) => void;
   close: () => void;
@@ -36,11 +39,13 @@ export function Panels({
         </div>
         <label>
           Concept
-          <select value={chosen} onChange={(e) => select(e.target.value)}>
-            {catalog.map(([group, items]) => (
-              <optgroup key={group} label={group}>
-                {items.map((item) => (
-                  <option key={item[0]}>{item[0]}</option>
+          <select value={chosenId} onChange={(e) => select(e.target.value)}>
+            {model.groups.map((group) => (
+              <optgroup key={group.id} label={group.name}>
+                {group.concepts.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
                 ))}
               </optgroup>
             ))}
@@ -77,7 +82,7 @@ export function Panels({
                 Try on map ↗
               </button>
             </div>
-            <div className={"inspector variant" + i} key={chosen}>
+            <div className={"inspector variant" + i} key={chosenId}>
               {render(i)}
             </div>
             <div className="spec">{type}</div>

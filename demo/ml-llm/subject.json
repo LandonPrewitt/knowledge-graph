@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 1,
+  "slug": "ml-llm",
+  "title": "Machine Learning & Large Language Models",
+  "subtitle": "Interactive field guide from data and loss functions to attention, alignment, and inference serving",
+  "scope": "Core concepts of machine learning and modern decoder-only large language models, from datasets and optimization through Transformer architecture, post-training alignment, compression, and serving.",
+  "omissions": [
+    "Computer vision architectures (CNNs, diffusion models)",
+    "Classical probabilistic graphical models and tree-based ensembles",
+    "Hardware kernel engineering and distributed training topologies"
+  ],
+  "learningGoals": [
+    "Explain each concept independently from first principles without jargon",
+    "Place concepts into broader categories and trace how they connect",
+    "Follow a complete learning path from raw data and loss functions to LLM training, alignment, and serving"
+  ],
+  "defaultConceptId": "llm",
+  "extensionId": "ml-llm",
+  "groups": [
+    {
+      "id": "data-tasks",
+      "name": "Data & tasks",
+      "color": "#54c8ed",
+      "subgroups": [
+        {
+          "id": "data-essentials",
+          "name": "Data essentials"
+        },
+        {
+          "id": "prediction-tasks",
+          "name": "Prediction tasks"
+        },
+        {
+          "id": "learning-from-structure",
+          "name": "Learning from structure"
+        }
+      ]
+    },
+    {
+      "id": "learning-math",
+      "name": "Learning & math",
+      "color": "#de9cff",
+      "subgroups": [
+        {
+          "id": "foundations",
+          "name": "Foundations"
+        },
+        {
+          "id": "training",
+          "name": "Training",
+          "subgroups": [
+            {
+              "id": "error-signals",
+              "name": "Error signals"
+            },
+            {
+              "id": "updates",
+              "name": "Updates"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "text-meaning",
+      "name": "Text & meaning",
+      "color": "#ffc26d",
+      "subgroups": [
+        {
+          "id": "text-units",
+          "name": "Text units"
+        },
+        {
+          "id": "meaning-retrieval",
+          "name": "Meaning & retrieval"
+        },
+        {
+          "id": "sequence-structure",
+          "name": "Sequence structure"
+        }
+      ]
+    },
+    {
+      "id": "model-architecture",
+      "name": "Model architecture",
+      "color": "#91a6ff",
+      "subgroups": [
+        {
+          "id": "transformer-blocks",
+          "name": "Transformer blocks"
+        },
+        {
+          "id": "attention-mechanics",
+          "name": "Attention mechanics",
+          "subgroups": [
+            {
+              "id": "matching-content",
+              "name": "Matching & content"
+            },
+            {
+              "id": "rules-variants",
+              "name": "Rules & variants"
+            }
+          ]
+        },
+        {
+          "id": "expert-routing",
+          "name": "Expert routing"
+        }
+      ]
+    },
+    {
+      "id": "language-generation",
+      "name": "Language generation",
+      "color": "#65eac1",
+      "subgroups": [
+        {
+          "id": "language-modeling",
+          "name": "Language modeling"
+        },
+        {
+          "id": "token-scores",
+          "name": "Token scores"
+        },
+        {
+          "id": "decoding",
+          "name": "Decoding"
+        }
+      ]
+    },
+    {
+      "id": "model-refinement",
+      "name": "Model refinement",
+      "color": "#fc91a5",
+      "subgroups": [
+        {
+          "id": "adaptation",
+          "name": "Adaptation"
+        },
+        {
+          "id": "feedback",
+          "name": "Feedback",
+          "subgroups": [
+            {
+              "id": "learning-preferences",
+              "name": "Learning preferences"
+            },
+            {
+              "id": "reward-optimization",
+              "name": "Reward optimization"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "efficiency-memory",
+      "name": "Efficiency & memory",
+      "color": "#b2dc77",
+      "subgroups": [
+        {
+          "id": "compression",
+          "name": "Compression"
+        },
+        {
+          "id": "attention-efficiency",
+          "name": "Attention efficiency"
+        },
+        {
+          "id": "serving",
+          "name": "Serving"
+        }
+      ]
+    },
+    {
+      "id": "evaluation",
+      "name": "Evaluation",
+      "color": "#f59e77",
+      "subgroups": [
+        {
+          "id": "testing",
+          "name": "Testing"
+        },
+        {
+          "id": "model-behavior",
+          "name": "Model behavior"
+        },
+        {
+          "id": "quality-metrics",
+          "name": "Quality metrics"
+        }
+      ]
+    }
+  ]
+}

@@ -1,77 +1,74 @@
 ﻿import { useState } from "react";
-import { steps, stages } from "./course";
-const storageKey = "kg:ml-llm:beginner-path-v1";
-type Status = {
-  position: number;
-  done: string[];
-  answers: Record<number, number>;
-};
-function read(): Status {
-  try {
-    const x = JSON.parse(localStorage.getItem(storageKey) || "null");
-    if (
-      x &&
-      Number.isInteger(x.position) &&
-      steps[x.position] &&
-      Array.isArray(x.done) &&
-      x.answers
-    )
-      return x;
-  } catch {}
-  return { position: 0, done: [], answers: {} };
-}
-export function useJourney(chosen: string, open: (s: string) => void) {
-  const [status, change] = useState(read),
-    [on, toggle] = useState(false),
-    [saved, save] = useState(true);
-  const { position, done, answers } = status;
-  const step = steps[position],
-    stage = stages[step.c],
-    next = steps[position + 1],
-    last = next?.c !== step.c;
-  const answer = answers[step.c],
-    current = on && chosen === step.name;
-  const complete = done.length === steps.length,
-    missing = steps.findIndex((s) => !done.includes(s.name));
-  function write(patch: Partial<Status>) {
-    const x = { ...status, ...patch };
-    change(x);
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(x));
-      save(true);
-    } catch {
-      save(false);
-    }
+import type { SubjectUserState } from "./schema";
+import type { GraphModel } from "./engine/graphModel";
+
+export function useJourney(
+  model: GraphModel,
+  chosenId: string,
+  open: (conceptId: string) => void,
+  status: SubjectUserState["journey"],
+  write: (patch: Partial<SubjectUserState["journey"]>) => void,
+  saved: boolean,
+) {
+  const [on, toggle] = useState(false);
+  const path = model.learningPath;
+
+  if (!path || path.steps.length === 0) {
+    return { start: null, nav: null, aside: null, on: false, current: false };
   }
+
+  const { chapters, steps } = path;
+  const safePosition =
+    status.position >= 0 && status.position < steps.length ? status.position : 0;
+  const done = status.completedConceptIds;
+  const answers = status.chapterAnswers;
+
+  const step = steps[safePosition];
+  const stage = chapters[step.chapterIndex];
+  const next = steps[safePosition + 1];
+  const last = next?.chapterIndex !== step.chapterIndex;
+  const answer = answers[stage.id];
+  const current = on && chosenId === step.conceptId;
+  const complete = done.length >= steps.length;
+  const missing = steps.findIndex((s) => !done.includes(s.conceptId));
+
+  const stepName = (conceptId: string) =>
+    model.conceptById.get(conceptId)?.name ?? conceptId;
+
   function visit(i: number) {
     if (!steps[i]) return;
     toggle(true);
     write({ position: i });
-    open(steps[i].name);
+    open(steps[i].conceptId);
   }
+
   function advance() {
-    const updated = done.includes(step.name) ? done : [...done, step.name];
+    const updated = done.includes(step.conceptId)
+      ? done
+      : [...done, step.conceptId];
     const destination = next
-      ? position + 1
-      : steps.findIndex((s) => !updated.includes(s.name));
-    const i = destination < 0 ? position : destination;
-    write({ position: i, done: updated });
-    if (destination >= 0) open(steps[i].name);
+      ? safePosition + 1
+      : steps.findIndex((s) => !updated.includes(s.conceptId));
+    const i = destination < 0 ? safePosition : destination;
+    write({ position: i, completedConceptIds: updated });
+    if (destination >= 0) open(steps[i].conceptId);
   }
+
   const start = (
     <button
       className="begin"
-      onClick={() => (on ? toggle(false) : visit(position))}
+      onClick={() => (on ? toggle(false) : visit(safePosition))}
     >
       {on
         ? "Exit path"
         : complete
           ? "Review path"
-          : position || done.length
-            ? "Resume beginner path →"
-            : "Start beginner path →"}
+          : safePosition || done.length
+            ? `Resume ${path.title.toLowerCase()} →`
+            : `Start ${path.title.toLowerCase()} →`}
     </button>
   );
+
   const nav = on && (
     <div className="journey">
       <div className="trip">
@@ -79,7 +76,7 @@ export function useJourney(chosen: string, open: (s: string) => void) {
           <b>
             {complete
               ? "Path complete"
-              : "Chapter " + (step.c + 1) + " of " + stages.length}
+              : "Chapter " + (step.chapterIndex + 1) + " of " + chapters.length}
           </b>{" "}
           · {done.length}/{steps.length} completed
         </div>
@@ -87,17 +84,18 @@ export function useJourney(chosen: string, open: (s: string) => void) {
       </div>
       <label>
         <small>
-          Step {position + 1} of {steps.length} · Jump to
+          Step {safePosition + 1} of {steps.length} · Jump to
         </small>
-        <select value={position} onChange={(e) => visit(+e.target.value)}>
-          {stages.map((s, i) => (
-            <optgroup key={s.title} label={i + 1 + " · " + s.title}>
-              {s.steps.map((t) => {
+        <select value={safePosition} onChange={(e) => visit(+e.target.value)}>
+          {chapters.map((ch, i) => (
+            <optgroup key={ch.id} label={i + 1 + " · " + ch.title}>
+              {ch.steps.map((t) => {
                 const j = steps.indexOf(t);
+                const label = stepName(t.conceptId);
                 return (
-                  <option key={t.name} value={j}>
-                    {done.includes(t.name) ? "✓ " : ""}
-                    {j + 1}. {t.name}
+                  <option key={t.conceptId} value={j}>
+                    {done.includes(t.conceptId) ? "✓ " : ""}
+                    {j + 1}. {label}
                   </option>
                 );
               })}
@@ -113,12 +111,12 @@ export function useJourney(chosen: string, open: (s: string) => void) {
         )}
       </div>
       <div className="tripBtns">
-        <button disabled={!position} onClick={() => visit(position - 1)}>
+        <button disabled={!safePosition} onClick={() => visit(safePosition - 1)}>
           ← Previous
         </button>
         {!current ? (
-          <button className="begin" onClick={() => visit(position)}>
-            Return to {step.name}
+          <button className="begin" onClick={() => visit(safePosition)}>
+            Return to {stepName(step.conceptId)}
           </button>
         ) : complete && !next ? (
           <button className="begin" onClick={() => visit(0)}>
@@ -127,8 +125,8 @@ export function useJourney(chosen: string, open: (s: string) => void) {
         ) : (
           <button className="begin" onClick={advance}>
             {next
-              ? "Next · " + next.name + " →"
-              : missing >= 0 && missing !== position
+              ? "Next · " + stepName(next.conceptId) + " →"
+              : missing >= 0 && missing !== safePosition
                 ? "Continue unfinished steps →"
                 : "Finish path ✓"}
           </button>
@@ -136,36 +134,40 @@ export function useJourney(chosen: string, open: (s: string) => void) {
       </div>
     </div>
   );
-  const aside = current && last && (
+
+  const aside = current && last && (stage.check || (complete && !next)) && (
     <div className="pathNote">
-      {last && (
+      {stage.check && (
         <div className="recall">
-          <p>{stage.question}</p>
-          {stage.answers.map((a, i) => (
+          <p>{stage.check.question}</p>
+          {stage.check.answers.map((a, i) => (
             <button
               key={i}
               aria-pressed={answer === i}
-              onClick={() => write({ answers: { ...answers, [step.c]: i } })}
+              onClick={() =>
+                write({ chapterAnswers: { ...answers, [stage.id]: i } })
+              }
             >
               {a}
             </button>
           ))}
           {answer !== undefined && (
             <p aria-live="polite">
-              <b>{answer === stage.correct ? "Correct. " : "Try again. "}</b>
-              {stage.reason}
+              <b>
+                {answer === stage.check.correctIndex
+                  ? "Correct. "
+                  : "Try again. "}
+              </b>
+              {stage.check.reason}
             </p>
           )}
         </div>
       )}
-      {complete && !next && (
-        <p>
-          You’ve visited all {steps.length} concepts. Try explaining how an
-          email classifier and a language model both learn from predictions,
-          then use the map to check your explanation.
-        </p>
+      {complete && !next && path.completionPrompt && (
+        <p>{path.completionPrompt}</p>
       )}
     </div>
   );
+
   return { start, nav, aside, on, current };
 }

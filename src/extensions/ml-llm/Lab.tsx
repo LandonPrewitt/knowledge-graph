@@ -1,7 +1,6 @@
-﻿import Graph from "./Graph";
-import { Intro, Check, path, lessons } from "./Guide";
+﻿import { Intro, Check, path, lessons } from "./Guide";
 import { useState } from "react";
-import "./lab.css";
+import "../../lab.css";
 
 const topics = [
   [
@@ -493,129 +492,132 @@ function experiment(
   };
 }
 
-export default function Lab() {
-  const [id, select] = useState(-2),
-    [state, update] = useState(defaults);
+export const mlLlmTabs = [
+  { id: "intro", label: "Start here" },
+  ...path.map((topicIdx, orderIdx) => ({
+    id: String(topicIdx),
+    prefix: `0${orderIdx + 1}`,
+    label: topics[topicIdx][0],
+  })),
+];
+
+export const mlLlmConceptLessons: Record<string, string> = {
+  "kv-cache": "0",
+  quantization: "1",
+  "fine-tuning": "2",
+  distillation: "3",
+  grpo: "4",
+  "mixture-of-experts": "5",
+  pretraining: "6",
+  llm: "intro",
+};
+
+export function MlLlmLabView({
+  tabId,
+  onSelectTab,
+}: {
+  tabId: string;
+  onSelectTab: (tabId: string) => void;
+}) {
+  const [state, update] = useState(defaults);
+  const id = tabId === "intro" ? -1 : Number(tabId);
   const set = (i: number, n: number) =>
     update((old) =>
       old.map((row, k) =>
         k === id ? row.map((x, j) => (j === i ? n : x)) : row,
       ),
     );
-  const idx = path.indexOf(id),
-    next = path[idx + 1],
-    lesson = lessons[id];
+  const idx = path.indexOf(id);
+  const next = path[idx + 1];
+  const lesson = lessons[id];
   const go = (n: number) => {
-    select(n);
+    onSelectTab(n < 0 ? "intro" : String(n));
     window.scrollTo(0, 0);
   };
   const e = id < 0 ? null : experiment(id, state[id], set);
   const [name, desc, paper, url] = topics[id] ?? [];
+
+  if (!e || !lesson) {
+    return <Intro start={() => go(path[0])} />;
+  }
+
   return (
-    <main className={id === -2 ? "lab mapping" : "lab"}>
-      <div className="wrap">
-        <header>
-          <span className="logo">◈</span> MODEL ENGINEERING <span>/</span>{" "}
-          INTERACTIVE FIELD GUIDE
-        </header>
-        <nav aria-label="Experiments">
-          <button aria-pressed={id === -2} onClick={() => go(-2)}>
-            Knowledge map
-          </button>
-          <button aria-pressed={id === -1} onClick={() => go(-1)}>
-            Start here
-          </button>
-          {path.map((i, j) => (
-            <button key={i} aria-pressed={i === id} onClick={() => select(i)}>
-              <small>0{j + 1}</small>
-              {topics[i][0]}
-            </button>
-          ))}
-        </nav>
-        {id === -2 ? (
-          <Graph go={go} />
-        ) : !e ? (
-          <Intro start={() => go(path[0])} />
-        ) : (
-          <section key={id}>
-            <div className="heading">
-              Lesson {idx + 1} of {path.length} · {name}
-            </div>
-            <h1>{lesson.goal}</h1>
-            <p>{lesson.why}</p>
-            <div className="notes explain">
-              <div>
-                <h3>How it works</h3>
-                <p>{lesson.how}</p>
-              </div>
-              <div>
-                <h3>What to look for</h3>
-                <p>{lesson.guide}</p>
-              </div>
-            </div>
-            <article>
-              <div className="plot">
-                <div className="heading">{e.title}</div>
-                <h2 aria-live="polite">{e.metric}</h2>
-                <div className="figure">{e.fig}</div>
-                <footer>{e.caption}</footer>
-              </div>
-              <aside>
-                <div className="row">
-                  <div className="heading">Experiment</div>
-                  <button
-                    onClick={() =>
-                      update(state.map((x, i) => (i === id ? defaults[i] : x)))
-                    }
-                  >
-                    ↺ Reset
-                  </button>
-                </div>
-                {e.controls}
-                <div className={"challenge " + (e.success ? "done" : "")}>
-                  <strong>{e.success ? "✓ Solved" : "Try it"}</strong>
-                  {e.tryIt}
-                </div>
-              </aside>
-            </article>
-            <Check id={id} />
-            <details>
-              <summary>Go deeper · Technical terms and calculations</summary>
-              <p>{desc}</p>
-              <div className="notes explain">
-                <div>
-                  <h3>What changes</h3>
-                  <p>{e.note}</p>
-                </div>
-                <div>
-                  <h3>Behind the numbers</h3>
-                  <p>{e.math}</p>
-                </div>
-              </div>
-            </details>
-            <div className="links">
-              <a
-                href={"https://arxiv.org/abs/" + url}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {paper} ↗
-              </a>
-              {e.extra && (
-                <a href={e.extra[1]} target="_blank" rel="noreferrer">
-                  {e.extra[0]} ↗
-                </a>
-              )}
-              <button onClick={() => go(next ?? -1)}>
-                {next === undefined
-                  ? "Back to the first exercise"
-                  : "Next · " + topics[next][0]}{" "}
-                →
-              </button>
-            </div>
-          </section>
-        )}
+    <section key={id}>
+      <div className="heading">
+        Lesson {idx + 1} of {path.length} · {name}
       </div>
-    </main>
+      <h1>{lesson.goal}</h1>
+      <p>{lesson.why}</p>
+      <div className="notes explain">
+        <div>
+          <h3>How it works</h3>
+          <p>{lesson.how}</p>
+        </div>
+        <div>
+          <h3>What to look for</h3>
+          <p>{lesson.guide}</p>
+        </div>
+      </div>
+      <article>
+        <div className="plot">
+          <div className="heading">{e.title}</div>
+          <h2 aria-live="polite">{e.metric}</h2>
+          <div className="figure">{e.fig}</div>
+          <footer>{e.caption}</footer>
+        </div>
+        <aside>
+          <div className="row">
+            <div className="heading">Experiment</div>
+            <button
+              onClick={() =>
+                update(state.map((x, i) => (i === id ? defaults[i] : x)))
+              }
+            >
+              ↺ Reset
+            </button>
+          </div>
+          {e.controls}
+          <div className={"challenge " + (e.success ? "done" : "")}>
+            <strong>{e.success ? "✓ Solved" : "Try it"}</strong>
+            {e.tryIt}
+          </div>
+        </aside>
+      </article>
+      <Check id={id} />
+      <details>
+        <summary>Go deeper · Technical terms and calculations</summary>
+        <p>{desc}</p>
+        <div className="notes explain">
+          <div>
+            <h3>What changes</h3>
+            <p>{e.note}</p>
+          </div>
+          <div>
+            <h3>Behind the numbers</h3>
+            <p>{e.math}</p>
+          </div>
+        </div>
+      </details>
+      <div className="links">
+        <a
+          href={"https://arxiv.org/abs/" + url}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {paper} ↗
+        </a>
+        {e.extra && (
+          <a href={e.extra[1]} target="_blank" rel="noreferrer">
+            {e.extra[0]} ↗
+          </a>
+        )}
+        <button onClick={() => go(next ?? -1)}>
+          {next === undefined
+            ? "Back to the first exercise"
+            : "Next · " + topics[next][0]}{" "}
+          →
+        </button>
+      </div>
+    </section>
   );
 }

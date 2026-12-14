@@ -1,0 +1,61 @@
+{
+  "mode": "radial-groups",
+  "groups": {
+    "data-tasks": {
+      "grid": [
+        0,
+        0
+      ],
+      "anchorConceptId": "dataset"
+    },
+    "learning-math": {
+      "grid": [
+        1,
+        0
+      ],
+      "anchorConceptId": "machine-learning"
+    },
+    "text-meaning": {
+      "grid": [
+        0,
+        1
+      ],
+      "anchorConceptId": "tokens"
+    },
+    "model-architecture": {
+      "grid": [
+        2,
+        1
+      ],
+      "anchorConceptId": "transformer"
+    },
+    "language-generation": {
+      "grid": [
+        1,
+        1
+      ],
+      "anchorConceptId": "llm"
+    },
+    "model-refinement": {
+      "grid": [
+        0.43,
+        2
+      ],
+      "anchorConceptId": "fine-tuning"
+    },
+    "efficiency-memory": {
+      "grid": [
+        1.57,
+        2
+      ],
+      "anchorConceptId": "kv-cache"
+    },
+    "evaluation": {
+      "grid": [
+        2,
+        0
+      ],
+      "anchorConceptId": "evaluation"
+    }
+  }
+}

@@ -1,0 +1,244 @@
+import {
+  ConceptsFileSchema,
+  LayoutFileSchema,
+  LearningPathFileSchema,
+  PreferencesSchema,
+  RelationshipsFileSchema,
+  SubjectSchema,
+  SubjectUserStateSchema,
+  TaxonomyFileSchema,
+  type DatasetBundle,
+  type Preferences,
+  type SubjectUserState,
+} from "../schema";
+
+export type GraphSummary = {
+  slug: string;
+  title: string;
+  subtitle?: string;
+  source: "demo" | "local";
+  groupCount: number;
+  conceptCount?: number;
+};
+
+export type StorageMode = "disk" | "browser";
+
+// Bundled fallback for static production builds (demo datasets only)
+const bundledDemoFiles = import.meta.glob("/demo/*/*.json", {
+  eager: true,
+  import: "default",
+}) as Record<string, unknown>;
+
+function getBundledDemos(): Map<string, DatasetBundle> {
+  const bySlug = new Map<string, Record<string, unknown>>();
+  for (const [filePath, data] of Object.entries(bundledDemoFiles)) {
+    const match = filePath.match(/\/demo\/([^/]+)\/([^/]+)\.json$/);
+    if (!match) continue;
+    const [, slug, file] = match;
+    const bucket = bySlug.get(slug) ?? {};
+    bucket[file] = data;
+    bySlug.set(slug, bucket);
+  }
+
+  const bundles = new Map<string, DatasetBundle>();
+  for (const [slug, files] of bySlug.entries()) {
+    if (!files.subject || !files.concepts || !files.relationships || !files.taxonomy) continue;
+    bundles.set(slug, {
+      subject: SubjectSchema.parse(files.subject),
+      concepts: ConceptsFileSchema.parse(files.concepts),
+      relationships: RelationshipsFileSchema.parse(files.relationships),
+      taxonomy: TaxonomyFileSchema.parse(files.taxonomy),
+      learningPath: files["learning-path"]
+        ? LearningPathFileSchema.parse(files["learning-path"])
+        : undefined,
+      layout: files.layout ? LayoutFileSchema.parse(files.layout) : undefined,
+    });
+  }
+  return bundles;
+}
+
+let cachedMode: StorageMode | null = null;
+
+export async function listGraphs(): Promise<{
+  graphs: GraphSummary[];
+  storageMode: StorageMode;
+  dataDir?: string;
+}> {
+  try {
+    const res = await fetch("/api/graphs", { cache: "no-store" });
+    if (res.ok && res.headers.get("content-type")?.includes("application/json")) {
+      const payload = (await res.json()) as {
+        storageMode: StorageMode;
+        dataDir?: string;
+        graphs: GraphSummary[];
+      };
+      cachedMode = "disk";
+      return payload;
+    }
+  } catch {
+    // Fall back to bundled demos in static builds
+  }
+
+  cachedMode = "browser";
+  const bundles = getBundledDemos();
+  const graphs: GraphSummary[] = [...bundles.values()]
+    .map((b) => ({
+      slug: b.subject.slug,
+      title: b.subject.title,
+      subtitle: b.subject.subtitle,
+      source: "demo" as const,
+      groupCount: b.subject.groups.length,
+      conceptCount: b.concepts.concepts.length,
+    }))
+    .sort((a, b) => a.title.localeCompare(b.title));
+
+  return { graphs, storageMode: "browser" };
+}
+
+export async function loadGraphBundle(slug: string): Promise<{
+  source: "demo" | "local";
+  bundle: DatasetBundle;
+}> {
+  if (cachedMode !== "browser") {
+    try {
+      const res = await fetch(`/api/graphs/${encodeURIComponent(slug)}`, {
+        cache: "no-store",
+      });
+      if (res.ok && res.headers.get("content-type")?.includes("application/json")) {
+        const data = (await res.json()) as {
+          source: "demo" | "local";
+          bundle: DatasetBundle;
+        };
+        cachedMode = "disk";
+        return data;
+      }
+    } catch {
+      // Fall back to bundled demo
+    }
+  }
+
+  const bundles = getBundledDemos();
+  const bundle = bundles.get(slug);
+  if (!bundle) {
+    throw new Error(`Knowledge graph "${slug}" not found.`);
+  }
+  return { source: "demo", bundle };
+}
+
+const PREFS_LOCAL_KEY = "kg:preferences:v1";
+const subjectLocalKey = (slug: string) => `kg:state:${slug}:v1`;
+
+export function defaultPreferences(): Preferences {
+  return PreferencesSchema.parse({});
+}
+
+export function defaultSubjectState(): SubjectUserState {
+  return SubjectUserStateSchema.parse({});
+}
+
+export async function loadPreferences(): Promise<Preferences> {
+  if (cachedMode !== "browser") {
+    try {
+      const res = await fetch("/api/state/preferences", { cache: "no-store" });
+      if (res.ok && res.headers.get("content-type")?.includes("application/json")) {
+        const { exists, data } = (await res.json()) as { exists: boolean; data: unknown };
+        if (exists && data) {
+          const parsed = PreferencesSchema.safeParse(data);
+          if (parsed.success) return parsed.data;
+        }
+      }
+    } catch {
+      // Fall back to localStorage
+    }
+  }
+
+  try {
+    const raw = localStorage.getItem(PREFS_LOCAL_KEY);
+    if (raw) {
+      const parsed = PreferencesSchema.safeParse(JSON.parse(raw));
+      if (parsed.success) return parsed.data;
+    }
+  } catch {
+    // ignore
+  }
+  return defaultPreferences();
+}
+
+export async function savePreferences(prefs: Preferences): Promise<boolean> {
+  const valid = PreferencesSchema.parse(prefs);
+  try {
+    localStorage.setItem(PREFS_LOCAL_KEY, JSON.stringify(valid));
+  } catch {
+    // ignore
+  }
+
+  if (cachedMode === "disk") {
+    try {
+      const res = await fetch("/api/state/preferences", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(valid),
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+export async function loadSubjectState(slug: string): Promise<SubjectUserState> {
+  if (cachedMode !== "browser") {
+    try {
+      const res = await fetch(`/api/state/${encodeURIComponent(slug)}`, {
+        cache: "no-store",
+      });
+      if (res.ok && res.headers.get("content-type")?.includes("application/json")) {
+        const { exists, data } = (await res.json()) as { exists: boolean; data: unknown };
+        if (exists && data) {
+          const parsed = SubjectUserStateSchema.safeParse(data);
+          if (parsed.success) return parsed.data;
+        }
+      }
+    } catch {
+      // Fall back to localStorage
+    }
+  }
+
+  try {
+    const raw = localStorage.getItem(subjectLocalKey(slug));
+    if (raw) {
+      const parsed = SubjectUserStateSchema.safeParse(JSON.parse(raw));
+      if (parsed.success) return parsed.data;
+    }
+  } catch {
+    // ignore
+  }
+  return defaultSubjectState();
+}
+
+export async function saveSubjectState(
+  slug: string,
+  state: SubjectUserState,
+): Promise<boolean> {
+  const valid = SubjectUserStateSchema.parse(state);
+  try {
+    localStorage.setItem(subjectLocalKey(slug), JSON.stringify(valid));
+  } catch {
+    // ignore
+  }
+
+  if (cachedMode === "disk") {
+    try {
+      const res = await fetch(`/api/state/${encodeURIComponent(slug)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(valid),
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}

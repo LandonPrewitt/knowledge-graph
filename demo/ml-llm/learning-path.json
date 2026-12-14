@@ -1,0 +1,284 @@
+{
+  "title": "Beginner path",
+  "completionPrompt": "You've visited all concepts. Try explaining how an email classifier and a language model both learn from predictions, then use the map to check your explanation.",
+  "chapters": [
+    {
+      "id": "learn-from-examples",
+      "title": "Learn from examples",
+      "goal": "Distinguish the inputs, the target and the data used for learning.",
+      "conceptIds": [
+        "machine-learning",
+        "dataset",
+        "features",
+        "labels",
+        "data-cleaning"
+      ],
+      "check": {
+        "question": "What supplies the desired answer in a supervised training example?",
+        "answers": [
+          "An input feature",
+          "The target label"
+        ],
+        "correctIndex": 1,
+        "reason": "The label supplies the target. Features provide the information used to predict it."
+      }
+    },
+    {
+      "id": "choose-a-task",
+      "title": "Choose a task",
+      "goal": "Match the kind of answer you need to the kind of feedback you have.",
+      "conceptIds": [
+        "supervised-learning",
+        "classification",
+        "regression",
+        "unsupervised-learning",
+        "clustering",
+        "self-supervision"
+      ],
+      "check": {
+        "question": "Which method discovers groups in data without predefined categories?",
+        "answers": [
+          "Clustering",
+          "Regression"
+        ],
+        "correctIndex": 0,
+        "reason": "You want groups that emerge from examples. Regression would need a numerical quantity to predict."
+      }
+    },
+    {
+      "id": "test-what-transfers",
+      "title": "Test what transfers",
+      "goal": "Separate learning from testing before investing in a complicated model.",
+      "conceptIds": [
+        "generalization",
+        "evaluation",
+        "accuracy",
+        "validation-set",
+        "test-set",
+        "overfitting",
+        "benchmark"
+      ],
+      "check": {
+        "question": "Which examples should stay untouched while you choose settings?",
+        "answers": [
+          "Validation set",
+          "Test set"
+        ],
+        "correctIndex": 1,
+        "reason": "Use validation to make choices. Save the test data for an independent final estimate."
+      }
+    },
+    {
+      "id": "build-a-predictor",
+      "title": "Build a predictor",
+      "goal": "Follow the numbers from an input through a prediction to a single penalty.",
+      "conceptIds": [
+        "vector",
+        "weights",
+        "neural-network",
+        "logits",
+        "softmax",
+        "loss",
+        "cross-entropy"
+      ],
+      "check": {
+        "question": "A classifier gives the right label a tiny probability. What happens to cross-entropy?",
+        "answers": [
+          "It rises",
+          "It falls"
+        ],
+        "correctIndex": 0,
+        "reason": "The penalty is the negative logarithm of the correct answer’s probability. Confident mistakes cost more."
+      }
+    },
+    {
+      "id": "improve-the-predictor",
+      "title": "Improve the predictor",
+      "goal": "Trace one learning cycle from an error to the next set of weights.",
+      "conceptIds": [
+        "gradient",
+        "backpropagation",
+        "gradient-descent",
+        "learning-rate",
+        "batch",
+        "epoch",
+        "regularization",
+        "dropout",
+        "adamw"
+      ],
+      "check": {
+        "question": "What changes weights after backpropagation calculates derivatives?",
+        "answers": [
+          "An epoch",
+          "An optimizer step"
+        ],
+        "correctIndex": 1,
+        "reason": "An epoch counts passes through data. An optimizer uses derivatives to decide the update."
+      }
+    },
+    {
+      "id": "represent-language",
+      "title": "Represent language",
+      "goal": "Turn text into numbers, then use their geometry to find related meaning.",
+      "conceptIds": [
+        "tokens",
+        "vocabulary",
+        "tokenization",
+        "embeddings",
+        "cosine-similarity",
+        "semantic-search"
+      ],
+      "check": {
+        "question": "Two phrases use different words. Why might a search still match them?",
+        "answers": [
+          "Their learned vectors point in similar directions",
+          "Their token IDs must be consecutive"
+        ],
+        "correctIndex": 0,
+        "reason": "Token IDs are lookup addresses. Learned representations can carry meaning across different words."
+      }
+    },
+    {
+      "id": "connect-words-in-context",
+      "title": "Connect words in context",
+      "goal": "Follow how a word looks back at earlier words and gathers useful information.",
+      "conceptIds": [
+        "position-encoding",
+        "query",
+        "key",
+        "value",
+        "attention",
+        "causal-mask",
+        "feed-forward-layer",
+        "residual-connection",
+        "transformer"
+      ],
+      "check": {
+        "question": "What provides the content that an attention head actually combines?",
+        "answers": [
+          "Keys",
+          "Values"
+        ],
+        "correctIndex": 1,
+        "reason": "A query matches keys to assign weights. Those weights determine how much of each value reaches the output."
+      }
+    },
+    {
+      "id": "train-a-language-model",
+      "title": "Train a language model",
+      "goal": "Put the blocks together and see how ordinary text becomes a training exercise.",
+      "conceptIds": [
+        "next-token-prediction",
+        "pretraining",
+        "llm",
+        "context-window",
+        "mixture-of-experts",
+        "router"
+      ],
+      "check": {
+        "question": "Where does the target for predicting the next word come from?",
+        "answers": [
+          "The text itself",
+          "The router selects a correct word"
+        ],
+        "correctIndex": 0,
+        "reason": "A later token is hidden from earlier positions and serves as their answer. A router selects processing blocks."
+      }
+    },
+    {
+      "id": "generate-and-check-text",
+      "title": "Generate and check text",
+      "goal": "Follow a reply from scores to words, then ask what the scores can tell you.",
+      "conceptIds": [
+        "inference",
+        "greedy-decoding",
+        "sampling",
+        "temperature",
+        "top-p-sampling",
+        "perplexity",
+        "hallucination"
+      ],
+      "check": {
+        "question": "Does low perplexity guarantee a factual reply?",
+        "answers": [
+          "Yes, likely text is verified",
+          "No, plausible text can still be false"
+        ],
+        "correctIndex": 1,
+        "reason": "Perplexity measures predictive fit to text. Factual claims need evidence."
+      }
+    },
+    {
+      "id": "adapt-a-model",
+      "title": "Adapt a model",
+      "goal": "Pick a way to teach a model a skill or transfer that skill to a smaller model.",
+      "conceptIds": [
+        "fine-tuning",
+        "instruction-tuning",
+        "lora",
+        "model-size",
+        "quantization",
+        "qlora",
+        "pruning",
+        "distillation"
+      ],
+      "check": {
+        "question": "Which method teaches a smaller model to imitate a teacher?",
+        "answers": [
+          "Distillation",
+          "Pruning"
+        ],
+        "correctIndex": 0,
+        "reason": "Distillation provides teacher outputs as learning targets. Pruning removes parts of a model."
+      }
+    },
+    {
+      "id": "learn-from-feedback",
+      "title": "Learn from feedback",
+      "goal": "Compare learning from demonstrations, ranked replies and checkable outcomes.",
+      "conceptIds": [
+        "preference-data",
+        "reward-model",
+        "reinforcement-learning",
+        "rlhf",
+        "dpo",
+        "verifier",
+        "grpo"
+      ],
+      "check": {
+        "question": "Which method directly trains on a preferred and a rejected answer without first fitting a separate reward model?",
+        "answers": [
+          "RLHF with a learned judge",
+          "DPO"
+        ],
+        "correctIndex": 1,
+        "reason": "DPO uses the preference pair in its objective. A reward-model pipeline first learns a scoring function."
+      }
+    },
+    {
+      "id": "serve-more-users",
+      "title": "Serve more users",
+      "goal": "Reason about a running service with limited memory and many users.",
+      "conceptIds": [
+        "gpu-memory",
+        "kv-cache",
+        "grouped-query-attention",
+        "cache-quantization",
+        "flashattention",
+        "latency",
+        "throughput",
+        "batching",
+        "speculative-decoding"
+      ],
+      "check": {
+        "question": "A long chat fills memory even when weights stay fixed. Which change directly shrinks the stored history?",
+        "answers": [
+          "Cache quantization",
+          "Increasing the training batch"
+        ],
+        "correctIndex": 0,
+        "reason": "Keys and values accumulate as the conversation grows. Fewer bits per stored number reduce that cost."
+      }
+    }
+  ]
+}

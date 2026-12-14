@@ -1,0 +1,371 @@
+import { computeAutoLayout } from "./autoLayout";
+import type {
+  Chapter,
+  Concept,
+  DatasetBundle,
+  Group,
+  Point,
+  Relationship,
+  Subgroup,
+  Subject,
+  SubjectUserState,
+} from "../schema";
+
+export const DEFAULT_PALETTE = [
+  "#54c8ed",
+  "#de9cff",
+  "#ffc26d",
+  "#91a6ff",
+  "#65eac1",
+  "#fc91a5",
+  "#b2dc77",
+  "#f59e77",
+  "#7cd4fd",
+  "#f4a261",
+];
+
+export type ConceptView = Concept & {
+  groupIndex: number;
+  groupName: string;
+  color: string;
+  /** Full spatial path of IDs: [groupId, ...subgroupIds] */
+  groupPathIds: string[];
+  /** Full spatial path of display names: [groupName, ...subgroupNames] */
+  groupPathNames: string[];
+};
+
+export type GroupView = {
+  id: string;
+  name: string;
+  index: number;
+  color: string;
+  concepts: ConceptView[];
+  anchorConceptId?: string;
+  center: Point;
+  width: number;
+  height: number;
+};
+
+export type TaxonomyTree = {
+  /** conceptId -> resolved ancestor & custom tag IDs */
+  tags: Record<string, string[]>;
+  /** conceptId -> concept display name (for "Open X as a term") */
+  terms: Map<string, string>;
+  /** nodeId -> direct parent tag IDs */
+  graph: Map<string, string[]>;
+  /** All known category/concept tag IDs sorted */
+  options: string[];
+  ancestors: (root: string) => string[];
+};
+
+export type LearningStep = {
+  conceptId: string;
+  chapterIndex: number;
+  chapterId: string;
+};
+
+export type LearningPathView = {
+  title: string;
+  completionPrompt?: string;
+  chapters: (Chapter & { steps: LearningStep[] })[];
+  steps: LearningStep[];
+};
+
+export type GraphModel = {
+  subject: Subject;
+  groups: GroupView[];
+  groupById: Map<string, GroupView>;
+  concepts: ConceptView[];
+  conceptById: Map<string, ConceptView>;
+  relationships: Relationship[];
+  points: Map<string, Point>;
+  defaultConceptId: string;
+  learningPath: LearningPathView | null;
+  related: (conceptId: string) => Relationship[];
+  groupLabel: (id: string) => string;
+  matchesTag: (tree: TaxonomyTree, conceptId: string, tag: string) => boolean;
+  buildTaxonomy: (tagEdits: SubjectUserState["tagEdits"]) => TaxonomyTree;
+};
+
+export function formatTag(tag: string, model?: GraphModel): string {
+  if (tag.startsWith("@")) {
+    const id = tag.slice(1);
+    return model ? model.groupLabel(id) : id;
+  }
+  return "#" + tag;
+}
+
+function indexSubgroups(
+  subgroups: Subgroup[] | undefined,
+  parentIds: string[],
+  parentNames: string[],
+  pathMap: Map<string, { ids: string[]; names: string[] }>,
+  labelMap: Map<string, string>,
+) {
+  if (!subgroups) return;
+  for (const sg of subgroups) {
+    const ids = [...parentIds, sg.id];
+    const names = [...parentNames, sg.name];
+    pathMap.set(sg.id, { ids, names });
+    labelMap.set(sg.id, sg.name);
+    indexSubgroups(sg.subgroups, ids, names, pathMap, labelMap);
+  }
+}
+
+export function buildGraphModel(bundle: DatasetBundle): GraphModel {
+  const { subject, concepts: conceptsFile, relationships: relFile, taxonomy: taxFile, learningPath, layout } =
+    bundle;
+
+  const groupLabels = new Map<string, string>();
+  const subgroupPaths = new Map<string, Map<string, { ids: string[]; names: string[] }>>();
+  const groupIndexById = new Map<string, number>();
+  const groupColorById = new Map<string, string>();
+
+  subject.groups.forEach((g: Group, idx: number) => {
+    groupIndexById.set(g.id, idx);
+    groupColorById.set(g.id, g.color ?? DEFAULT_PALETTE[idx % DEFAULT_PALETTE.length]);
+    groupLabels.set(g.id, g.name);
+    const sgMap = new Map<string, { ids: string[]; names: string[] }>();
+    indexSubgroups(g.subgroups, [g.id], [g.name], sgMap, groupLabels);
+    subgroupPaths.set(g.id, sgMap);
+  });
+
+  const concepts: ConceptView[] = conceptsFile.concepts.map((c) => {
+    const groupIndex = groupIndexById.get(c.groupId) ?? 0;
+    const groupName = groupLabels.get(c.groupId) ?? c.groupId;
+    const color = groupColorById.get(c.groupId) ?? DEFAULT_PALETTE[0];
+    const sgInfo = c.subgroupId
+      ? subgroupPaths.get(c.groupId)?.get(c.subgroupId)
+      : undefined;
+
+    return {
+      ...c,
+      groupIndex,
+      groupName,
+      color,
+      groupPathIds: sgInfo ? sgInfo.ids : [c.groupId],
+      groupPathNames: sgInfo ? sgInfo.names : [groupName],
+    };
+  });
+
+  const conceptById = new Map(concepts.map((c) => [c.id, c]));
+
+  // Compute group centers & node coordinates
+  const points = new Map<string, Point>();
+  const cols = Math.max(1, Math.ceil(Math.sqrt(subject.groups.length)));
+  const rows = Math.max(1, Math.ceil(subject.groups.length / cols));
+
+  const groups: GroupView[] = subject.groups.map((g, idx) => {
+    const groupConcepts = concepts.filter((c) => c.groupId === g.id);
+    const hint = layout?.groups?.[g.id];
+    const grid = hint?.grid ?? [idx % cols, Math.floor(idx / cols)];
+    const cxOffset = (cols - 1) / 2;
+    const cyOffset = (rows - 1) / 2;
+    const center: Point = hint?.grid
+      ? { x: (grid[0] - 1) * 1220, y: (grid[1] - 1) * 820 }
+      : { x: (grid[0] - cxOffset) * 1240, y: (grid[1] - cyOffset) * 840 };
+
+    const anchorId =
+      hint?.anchorConceptId && conceptById.has(hint.anchorConceptId)
+        ? hint.anchorConceptId
+        : groupConcepts[0]?.id;
+
+    // Position nodes within the group
+    if (layout?.mode === "manual" && layout.positions) {
+      for (const c of groupConcepts) {
+        const pos = layout.positions[c.id];
+        if (pos) points.set(c.id, pos);
+      }
+    }
+
+    const unplaced = groupConcepts.filter((c) => !points.has(c.id));
+    if (unplaced.length > 0) {
+      const hasAnchor = anchorId && unplaced.some((c) => c.id === anchorId);
+      if (hasAnchor && anchorId) {
+        points.set(anchorId, center);
+      }
+      const ring = hasAnchor ? unplaced.filter((c) => c.id !== anchorId) : unplaced;
+      const radiusX = ring.length > 12 ? 500 : 452;
+      const radiusY = ring.length > 12 ? 310 : 271;
+      ring.forEach((c, i) => {
+        const angle = (i / Math.max(1, ring.length)) * Math.PI * 2 - Math.PI / 2;
+        points.set(c.id, {
+          x: center.x + radiusX * Math.cos(angle),
+          y: center.y + radiusY * Math.sin(angle),
+        });
+      });
+    }
+
+    return {
+      id: g.id,
+      name: g.name,
+      index: idx,
+      color: groupColorById.get(g.id) ?? DEFAULT_PALETTE[0],
+      concepts: groupConcepts,
+      anchorConceptId: anchorId,
+      center,
+      width: 1174,
+      height: 752,
+    };
+  });
+
+  const groupById = new Map(groups.map((g) => [g.id, g]));
+
+  // Pre-index relationships by conceptId
+  const relsByConcept = new Map<string, Relationship[]>();
+  for (const rel of relFile.relationships) {
+    const fromList = relsByConcept.get(rel.from) ?? [];
+    fromList.push(rel);
+    relsByConcept.set(rel.from, fromList);
+
+    const toList = relsByConcept.get(rel.to) ?? [];
+    toList.push(rel);
+    relsByConcept.set(rel.to, toList);
+  }
+
+  const related = (conceptId: string) => relsByConcept.get(conceptId) ?? [];
+
+  // Build taxonomy DAG
+  const baseCategories = new Map<string, string[]>();
+  for (const cat of taxFile.categories) {
+    baseCategories.set(cat.id, [...cat.parents]);
+  }
+
+  function buildTaxonomy(tagEdits: SubjectUserState["tagEdits"]): TaxonomyTree {
+    const graph = new Map<string, string[]>();
+    for (const [catId, parents] of baseCategories.entries()) {
+      graph.set(catId, [...parents]);
+    }
+    for (const [catId, parents] of Object.entries(tagEdits.extraCategories)) {
+      graph.set(catId, [...parents]);
+    }
+
+    const terms = new Map<string, string>();
+    for (const c of concepts) {
+      terms.set(c.id, c.name);
+      const existing = graph.get(c.id) ?? [];
+      graph.set(c.id, [...new Set([...existing, ...c.parentTags])]);
+    }
+
+    function ancestors(root: string): string[] {
+      const result = new Set<string>();
+      const pending = [root];
+      while (pending.length) {
+        const current = pending.shift()!;
+        for (const parent of graph.get(current) ?? []) {
+          if (parent === root) continue;
+          if (!result.has(parent)) {
+            result.add(parent);
+            pending.push(parent);
+          }
+        }
+      }
+      return [...result];
+    }
+
+    const tags: Record<string, string[]> = {};
+    for (const c of concepts) {
+      const override = tagEdits.terms[c.id];
+      const add = override?.add ?? [];
+      const remove = override?.remove ?? [];
+      const all = new Set([
+        ...ancestors(c.id),
+        ...add.flatMap((t) => [t, ...ancestors(t)]),
+      ]);
+      tags[c.id] = [...all].filter((t) => !remove.includes(t));
+    }
+
+    const options = [
+      ...new Set([
+        ...graph.keys(),
+        ...Array.from(graph.values()).flat(),
+        ...Object.values(tags).flat(),
+      ]),
+    ].sort();
+
+    return { tags, terms, graph, options, ancestors };
+  }
+
+  function matchesTag(tree: TaxonomyTree, conceptId: string, tag: string): boolean {
+    if (!tag) return false;
+    if (tag.startsWith("@")) {
+      const groupOrSubgroupId = tag.slice(1);
+      return conceptById.get(conceptId)?.groupPathIds.includes(groupOrSubgroupId) ?? false;
+    }
+    return tree.tags[conceptId]?.includes(tag) ?? false;
+  }
+
+  // Learning path view
+  const learningPathView: LearningPathView | null = learningPath
+    ? (() => {
+        const chapters = learningPath.chapters.map((ch, chapterIndex) => ({
+          ...ch,
+          steps: ch.conceptIds.map((conceptId) => ({
+            conceptId,
+            chapterIndex,
+            chapterId: ch.id,
+          })),
+        }));
+        return {
+          title: learningPath.title,
+          completionPrompt: learningPath.completionPrompt,
+          chapters,
+          steps: chapters.flatMap((ch) => ch.steps),
+        };
+      })()
+    : null;
+
+  const defaultConceptId =
+    (subject.defaultConceptId && conceptById.has(subject.defaultConceptId)
+      ? subject.defaultConceptId
+      : concepts[0]?.id) ?? "";
+
+  return {
+    subject,
+    groups,
+    groupById,
+    concepts,
+    conceptById,
+    relationships: relFile.relationships,
+    points,
+    defaultConceptId,
+    learningPath: learningPathView,
+    related,
+    groupLabel: (id: string) => groupLabels.get(id) ?? id,
+    matchesTag,
+    buildTaxonomy,
+  };
+}
+
+/**
+ * Applies ELK automatic compound layout when a dataset omits layout.json or
+ * sets layout.mode === "auto". Datasets with "radial-groups" or "manual"
+ * layouts keep their explicit spatial arrangement.
+ */
+export async function buildGraphModelWithLayout(
+  bundle: DatasetBundle,
+): Promise<GraphModel> {
+  const base = buildGraphModel(bundle);
+  const mode = bundle.layout?.mode ?? "auto";
+  if (mode !== "auto") return base;
+
+  const { points, groupBoxes } = await computeAutoLayout(bundle);
+  const mergedPoints = new Map(base.points);
+  for (const [id, pt] of points.entries()) {
+    mergedPoints.set(id, pt);
+  }
+
+  const groups = base.groups.map((g) => {
+    const box = groupBoxes.get(g.id);
+    return box
+      ? { ...g, center: box.center, width: box.width, height: box.height }
+      : g;
+  });
+
+  return {
+    ...base,
+    groups,
+    groupById: new Map(groups.map((g) => [g.id, g])),
+    points: mergedPoints,
+  };
+}
