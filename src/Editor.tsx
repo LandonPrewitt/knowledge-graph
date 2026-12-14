@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { ConceptView, GraphModel } from "./engine/graphModel";
-import type { ConceptDraft } from "./engine/mutations";
+import type { ConceptView, GraphEntity, GraphModel } from "./engine/graphModel";
+import type { ConceptDraft, GroupDraft } from "./engine/mutations";
 import { toSlug, type Direction, type Relationship, type Source } from "./schema";
 import type { CreateGraphInput } from "./storage/api";
 import "./editor.css";
@@ -415,6 +415,14 @@ export function RelationshipEditorForm({
       <label>
         <span>From</span>
         <select value={from} onChange={(e) => setFrom(e.target.value)}>
+          <optgroup label="Groups & subgroups">
+            {model.containers.map((box) => (
+              <option key={box.id} value={box.id}>
+                {"— ".repeat(box.depth)}
+                {box.name}
+              </option>
+            ))}
+          </optgroup>
           {model.groups.map((g) => (
             <optgroup key={g.id} label={g.name}>
               {g.concepts.map((c) => (
@@ -454,6 +462,14 @@ export function RelationshipEditorForm({
       <label>
         <span>To</span>
         <select value={to} onChange={(e) => setTo(e.target.value)}>
+          <optgroup label="Groups & subgroups">
+            {model.containers.map((box) => (
+              <option key={box.id} value={box.id}>
+                {"— ".repeat(box.depth)}
+                {box.name}
+              </option>
+            ))}
+          </optgroup>
           {model.groups.map((g) => (
             <optgroup key={g.id} label={g.name}>
               {g.concepts.map((c) => (
@@ -649,5 +665,254 @@ export function NewGraphModal({
         </form>
       </div>
     </div>
+  );
+}
+
+export function GroupEditorForm({
+  group,
+  onSave,
+  onCancel,
+}: {
+  group: GraphEntity;
+  onSave: (draft: GroupDraft) => Promise<{ ok: boolean; errors?: string[] }>;
+  onCancel: () => void;
+}) {
+  const firstSource = group.sources[0];
+  const [name, setName] = useState(group.name);
+  const [definition, setDefinition] = useState(group.definition ?? "");
+  const [parentTags, setParentTags] = useState(group.parentTags.join(", "));
+  const [aliases, setAliases] = useState(group.aliases.join(", "));
+  const [questionPrompt, setQuestionPrompt] = useState(
+    group.studyQuestion?.prompt ?? "",
+  );
+  const [questionAnswer, setQuestionAnswer] = useState(
+    group.studyQuestion?.answer ?? "",
+  );
+  const [hasSource, setHasSource] = useState(group.sources.length > 0);
+  const [sourceStatus, setSourceStatus] = useState<"verified" | "unresolved">(
+    firstSource?.status ?? "verified",
+  );
+  const [sourceUrl, setSourceUrl] = useState(
+    firstSource?.status === "verified" ? firstSource.url : "",
+  );
+  const [sourcePublisher, setSourcePublisher] = useState(
+    firstSource?.status === "verified" ? firstSource.publisher : "",
+  );
+  const [sourceKind, setSourceKind] = useState<(typeof SOURCE_KINDS)[number]>(
+    firstSource?.status === "verified" ? firstSource.kind : "documentation",
+  );
+  const [sourceNote, setSourceNote] = useState(
+    firstSource?.status === "unresolved"
+      ? firstSource.note
+      : "Authoritative source pending review.",
+  );
+
+  const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState<string[]>([]);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setErrors([]);
+    const sources: Source[] = hasSource
+      ? [
+          sourceStatus === "verified"
+            ? {
+                status: "verified",
+                title: `${name.trim() || group.name} — ${sourcePublisher.trim() || "Reference"}`,
+                publisher: sourcePublisher.trim(),
+                kind: sourceKind,
+                url: sourceUrl.trim(),
+              }
+            : {
+                status: "unresolved",
+                note: sourceNote.trim() || "Authoritative source pending review.",
+              },
+          ...group.sources.slice(1),
+        ]
+      : [];
+
+    setSaving(true);
+    const res = await onSave({
+      name,
+      aliases: aliases
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      definition: definition.trim() || undefined,
+      studyQuestion:
+        questionPrompt.trim() && questionAnswer.trim()
+          ? { prompt: questionPrompt, answer: questionAnswer }
+          : undefined,
+      sources,
+      parentTags: parentTags
+        .split(/[,\s]+/)
+        .map((s) => s.replace(/^#/, "").trim())
+        .filter(Boolean),
+    });
+    setSaving(false);
+    if (!res.ok) {
+      setErrors(res.errors ?? ["Could not save group."]);
+    }
+  }
+
+  return (
+    <form className="editorForm" onSubmit={handleSubmit}>
+      <div className="row termGroup">
+        <small>Edit group</small>
+        <button type="button" className="editorCancel" onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+
+      <label>
+        <span>Group name</span>
+        <input
+          required
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+      </label>
+
+      <label>
+        <span>Definition / description (min 20 chars if provided)</span>
+        <textarea
+          rows={4}
+          value={definition}
+          onChange={(e) => setDefinition(e.target.value)}
+          placeholder="Describe what this group represents and how its concepts fit together…"
+        />
+      </label>
+
+      <label>
+        <span>Direct parent tags (optional, comma or space separated)</span>
+        <input
+          value={parentTags}
+          onChange={(e) => setParentTags(e.target.value)}
+          placeholder="e.g. machine-learning"
+        />
+      </label>
+
+      <label>
+        <span>Aliases (optional, comma separated)</span>
+        <input value={aliases} onChange={(e) => setAliases(e.target.value)} />
+      </label>
+
+      <fieldset className="editorGroup">
+        <legend>Authoritative source (optional)</legend>
+        <div className="editorRadioRow">
+          <button
+            type="button"
+            aria-pressed={!hasSource}
+            onClick={() => setHasSource(false)}
+          >
+            None
+          </button>
+          <button
+            type="button"
+            aria-pressed={hasSource && sourceStatus === "verified"}
+            onClick={() => {
+              setHasSource(true);
+              setSourceStatus("verified");
+            }}
+          >
+            Verified URL
+          </button>
+          <button
+            type="button"
+            aria-pressed={hasSource && sourceStatus === "unresolved"}
+            onClick={() => {
+              setHasSource(true);
+              setSourceStatus("unresolved");
+            }}
+          >
+            Unresolved
+          </button>
+        </div>
+        {hasSource &&
+          (sourceStatus === "verified" ? (
+            <>
+              <label>
+                <span>URL</span>
+                <input
+                  type="url"
+                  required
+                  value={sourceUrl}
+                  onChange={(e) => setSourceUrl(e.target.value)}
+                  placeholder="https://…"
+                />
+              </label>
+              <div className="editorTwoCol">
+                <label>
+                  <span>Publisher</span>
+                  <input
+                    required
+                    value={sourcePublisher}
+                    onChange={(e) => setSourcePublisher(e.target.value)}
+                  />
+                </label>
+                <label>
+                  <span>Kind</span>
+                  <select
+                    value={sourceKind}
+                    onChange={(e) =>
+                      setSourceKind(
+                        e.target.value as (typeof SOURCE_KINDS)[number],
+                      )
+                    }
+                  >
+                    {SOURCE_KINDS.map((k) => (
+                      <option key={k} value={k}>
+                        {k}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </>
+          ) : (
+            <label>
+              <span>Note</span>
+              <input
+                required
+                value={sourceNote}
+                onChange={(e) => setSourceNote(e.target.value)}
+              />
+            </label>
+          ))}
+      </fieldset>
+
+      <fieldset className="editorGroup">
+        <legend>Study question (optional)</legend>
+        <label>
+          <span>Question</span>
+          <input
+            value={questionPrompt}
+            onChange={(e) => setQuestionPrompt(e.target.value)}
+          />
+        </label>
+        <label>
+          <span>Answer</span>
+          <textarea
+            rows={2}
+            value={questionAnswer}
+            onChange={(e) => setQuestionAnswer(e.target.value)}
+          />
+        </label>
+      </fieldset>
+
+      {errors.length > 0 && (
+        <ul className="editorErrors" role="alert">
+          {errors.map((err, i) => (
+            <li key={i}>{err}</li>
+          ))}
+        </ul>
+      )}
+
+      <div className="editorActions">
+        <button type="submit" className="begin" disabled={saving}>
+          {saving ? "Saving…" : "Save group"}
+        </button>
+      </div>
+    </form>
   );
 }

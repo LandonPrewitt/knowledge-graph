@@ -1,9 +1,15 @@
 import { z } from "zod";
-import { HexColorSchema, SlugSchema } from "./primitives";
+import { HexColorSchema, SlugSchema, SourceSchema } from "./primitives";
+import { StudyQuestionSchema } from "./concepts";
 
 export type Subgroup = {
   id: string;
   name: string;
+  aliases?: string[];
+  definition?: string;
+  studyQuestion?: z.infer<typeof StudyQuestionSchema>;
+  sources?: z.infer<typeof SourceSchema>[];
+  parentTags?: string[];
   subgroups?: Subgroup[];
 };
 
@@ -11,6 +17,11 @@ export const SubgroupSchema: z.ZodType<Subgroup> = z.lazy(() =>
   z.object({
     id: SlugSchema,
     name: z.string().min(1),
+    aliases: z.array(z.string().min(1)).optional(),
+    definition: z.string().min(20).optional(),
+    studyQuestion: StudyQuestionSchema.optional(),
+    sources: z.array(SourceSchema).optional(),
+    parentTags: z.array(SlugSchema).optional(),
     subgroups: z.array(SubgroupSchema).optional(),
   }),
 );
@@ -19,6 +30,11 @@ export const GroupSchema = z.object({
   id: SlugSchema,
   name: z.string().min(1),
   color: HexColorSchema.optional(),
+  aliases: z.array(z.string().min(1)).optional(),
+  definition: z.string().min(20).optional(),
+  studyQuestion: StudyQuestionSchema.optional(),
+  sources: z.array(SourceSchema).optional(),
+  parentTags: z.array(SlugSchema).optional(),
   subgroups: z.array(SubgroupSchema).optional(),
 });
 

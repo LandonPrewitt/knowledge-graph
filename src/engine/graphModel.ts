@@ -6,6 +6,8 @@ import type {
   Group,
   Point,
   Relationship,
+  Source,
+  StudyQuestion,
   Subgroup,
   Subject,
   SubjectUserState,
@@ -81,6 +83,27 @@ export type GroupContainer = {
   height: number;
 };
 
+export type NodeBounds = {
+  center: Point;
+  halfW: number;
+  halfH: number;
+};
+
+export type GraphEntity = {
+  id: string;
+  name: string;
+  kind: "concept" | "group";
+  color: string;
+  groupId: string;
+  groupName: string;
+  depth?: number;
+  aliases: string[];
+  definition?: string;
+  studyQuestion?: StudyQuestion;
+  sources: Source[];
+  parentTags: string[];
+};
+
 export type GraphModel = {
   subject: Subject;
   groups: GroupView[];
@@ -89,11 +112,15 @@ export type GraphModel = {
   containers: GroupContainer[];
   concepts: ConceptView[];
   conceptById: Map<string, ConceptView>;
+  /** Unified lookup for both concepts and group/subgroup nodes */
+  entityById: Map<string, GraphEntity>;
+  /** Geometric bounds for clipping edges to either concept chips or group boxes */
+  boundsById: Map<string, NodeBounds>;
   relationships: Relationship[];
   points: Map<string, Point>;
   defaultConceptId: string;
   learningPath: LearningPathView | null;
-  related: (conceptId: string) => Relationship[];
+  related: (nodeId: string) => Relationship[];
   groupLabel: (id: string) => string;
   matchesTag: (tree: TaxonomyTree, conceptId: string, tag: string) => boolean;
   buildTaxonomy: (tagEdits: SubjectUserState["tagEdits"]) => TaxonomyTree;
@@ -111,8 +138,13 @@ function indexSubgroups(
   subgroups: Subgroup[] | undefined,
   parentIds: string[],
   parentNames: string[],
+  depth: number,
+  topGroupId: string,
+  topGroupName: string,
+  color: string,
   pathMap: Map<string, { ids: string[]; names: string[] }>,
   labelMap: Map<string, string>,
+  entityById: Map<string, GraphEntity>,
 ) {
   if (!subgroups) return;
   for (const sg of subgroups) {
@@ -120,7 +152,32 @@ function indexSubgroups(
     const names = [...parentNames, sg.name];
     pathMap.set(sg.id, { ids, names });
     labelMap.set(sg.id, sg.name);
-    indexSubgroups(sg.subgroups, ids, names, pathMap, labelMap);
+    entityById.set(sg.id, {
+      id: sg.id,
+      name: sg.name,
+      kind: "group",
+      color,
+      groupId: topGroupId,
+      groupName: topGroupName,
+      depth,
+      aliases: sg.aliases ?? [],
+      definition: sg.definition,
+      studyQuestion: sg.studyQuestion,
+      sources: sg.sources ?? [],
+      parentTags: sg.parentTags ?? [],
+    });
+    indexSubgroups(
+      sg.subgroups,
+      ids,
+      names,
+      depth + 1,
+      topGroupId,
+      topGroupName,
+      color,
+      pathMap,
+      labelMap,
+      entityById,
+    );
   }
 }
 
@@ -132,13 +189,40 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
   const subgroupPaths = new Map<string, Map<string, { ids: string[]; names: string[] }>>();
   const groupIndexById = new Map<string, number>();
   const groupColorById = new Map<string, string>();
+  const entityById = new Map<string, GraphEntity>();
 
   subject.groups.forEach((g: Group, idx: number) => {
+    const color = g.color ?? DEFAULT_PALETTE[idx % DEFAULT_PALETTE.length];
     groupIndexById.set(g.id, idx);
-    groupColorById.set(g.id, g.color ?? DEFAULT_PALETTE[idx % DEFAULT_PALETTE.length]);
+    groupColorById.set(g.id, color);
     groupLabels.set(g.id, g.name);
+    entityById.set(g.id, {
+      id: g.id,
+      name: g.name,
+      kind: "group",
+      color,
+      groupId: g.id,
+      groupName: g.name,
+      depth: 0,
+      aliases: g.aliases ?? [],
+      definition: g.definition,
+      studyQuestion: g.studyQuestion,
+      sources: g.sources ?? [],
+      parentTags: g.parentTags ?? [],
+    });
     const sgMap = new Map<string, { ids: string[]; names: string[] }>();
-    indexSubgroups(g.subgroups, [g.id], [g.name], sgMap, groupLabels);
+    indexSubgroups(
+      g.subgroups,
+      [g.id],
+      [g.name],
+      1,
+      g.id,
+      g.name,
+      color,
+      sgMap,
+      groupLabels,
+      entityById,
+    );
     subgroupPaths.set(g.id, sgMap);
   });
 
@@ -161,6 +245,21 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
   });
 
   const conceptById = new Map(concepts.map((c) => [c.id, c]));
+  for (const c of concepts) {
+    entityById.set(c.id, {
+      id: c.id,
+      name: c.name,
+      kind: "concept",
+      color: c.color,
+      groupId: c.groupId,
+      groupName: c.groupName,
+      aliases: c.aliases,
+      definition: c.definition,
+      studyQuestion: c.studyQuestion,
+      sources: c.sources,
+      parentTags: c.parentTags,
+    });
+  }
 
   // Compute group centers & node coordinates
   const points = new Map<string, Point>();
@@ -258,6 +357,11 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
       const existing = graph.get(c.id) ?? [];
       graph.set(c.id, [...new Set([...existing, ...c.parentTags])]);
     }
+    for (const entity of entityById.values()) {
+      if (entity.kind !== "group" || entity.parentTags.length === 0) continue;
+      const existing = graph.get(entity.id) ?? [];
+      graph.set(entity.id, [...new Set([...existing, ...entity.parentTags])]);
+    }
 
     function ancestors(root: string): string[] {
       const result = new Set<string>();
@@ -276,15 +380,15 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
     }
 
     const tags: Record<string, string[]> = {};
-    for (const c of concepts) {
-      const override = tagEdits.terms[c.id];
+    for (const entity of entityById.values()) {
+      const override = tagEdits.terms[entity.id];
       const add = override?.add ?? [];
       const remove = override?.remove ?? [];
       const all = new Set([
-        ...ancestors(c.id),
+        ...ancestors(entity.id),
         ...add.flatMap((t) => [t, ...ancestors(t)]),
       ]);
-      tags[c.id] = [...all].filter((t) => !remove.includes(t));
+      tags[entity.id] = [...all].filter((t) => !remove.includes(t));
     }
 
     const options = [
@@ -342,6 +446,18 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
     height: g.height,
   }));
 
+  const boundsById = new Map<string, NodeBounds>();
+  for (const [id, pt] of points.entries()) {
+    boundsById.set(id, { center: pt, halfW: 111, halfH: 34 });
+  }
+  for (const box of containers) {
+    boundsById.set(box.id, {
+      center: box.center,
+      halfW: box.width / 2,
+      halfH: box.height / 2,
+    });
+  }
+
   return {
     subject,
     groups,
@@ -349,6 +465,8 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
     containers,
     concepts,
     conceptById,
+    entityById,
+    boundsById,
     relationships: relFile.relationships,
     points,
     defaultConceptId,
@@ -400,11 +518,24 @@ export async function buildGraphModelWithLayout(
     height: c.height,
   }));
 
+  const boundsById = new Map<string, NodeBounds>();
+  for (const [id, pt] of mergedPoints.entries()) {
+    boundsById.set(id, { center: pt, halfW: 111, halfH: 34 });
+  }
+  for (const box of containers) {
+    boundsById.set(box.id, {
+      center: box.center,
+      halfW: box.width / 2,
+      halfH: box.height / 2,
+    });
+  }
+
   return {
     ...base,
     groups,
     groupById: new Map(groups.map((g) => [g.id, g])),
     containers,
+    boundsById,
     points: mergedPoints,
   };
 }

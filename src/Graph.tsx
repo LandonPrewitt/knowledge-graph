@@ -1,6 +1,10 @@
 ﻿import { useEffect, useMemo, useRef, useState } from "react";
 import { Branches, EditTags, useCategories } from "./Categories";
-import { ConceptEditorForm, RelationshipEditorForm } from "./Editor";
+import {
+  ConceptEditorForm,
+  GroupEditorForm,
+  RelationshipEditorForm,
+} from "./Editor";
 import {
   formatTag,
   type GraphModel,
@@ -11,6 +15,7 @@ import {
   deleteConceptFromBundle,
   deleteRelationshipFromBundle,
   updateConceptInBundle,
+  updateGroupInBundle,
   updateRelationshipInBundle,
 } from "./engine/mutations";
 import { findShortestPath } from "./engine/pathfinder";
@@ -97,6 +102,7 @@ type EditorMode =
   | null
   | { kind: "add-concept" }
   | { kind: "edit-concept"; conceptId: string }
+  | { kind: "edit-group"; groupId: string }
   | { kind: "add-rel"; fromId?: string }
   | { kind: "edit-rel"; rel: Relationship };
 
@@ -254,8 +260,16 @@ export default function Graph({
       row.getBoundingClientRect().top - panel.getBoundingClientRect().top - 14;
   }
 
+  const selectedGroupId = tag.startsWith("@") ? tag.slice(1) : "";
+  const selectedGroup = selectedGroupId
+    ? model.entityById.get(selectedGroupId)
+    : undefined;
   const selected = model.conceptById.get(chosen);
-  const links = chosen ? model.related(chosen) : [];
+  const links = selectedGroupId
+    ? model.related(selectedGroupId)
+    : chosen
+      ? model.related(chosen)
+      : [];
   const coords = focus && chosen ? neighborhood(model, chosen) : model.points;
 
   const filterKey = `kg:${model.subject.slug}:selected-links`;
@@ -276,18 +290,21 @@ export default function Graph({
           : []
         : model.relationships
       : onlySelected
-        ? tag
+        ? tag && !selectedGroupId
           ? []
           : links
         : model.relationships;
-  const active =
-    tag || pathMode
-      ? ""
-      : (!armed && !focus && !onlySelected && hover) || chosen;
-  const activeConcept = model.conceptById.get(active || chosen);
+  const active = pathMode
+    ? ""
+    : selectedGroupId
+      ? selectedGroupId
+      : tag
+        ? ""
+        : (!armed && !focus && !onlySelected && hover) || chosen;
+  const activeEntity = model.entityById.get(active || selectedGroupId || chosen);
   const accent = pathMode
     ? "var(--mint)"
-    : (activeConcept?.color ?? model.groups[0]?.color ?? "#65eac1");
+    : (activeEntity?.color ?? model.groups[0]?.color ?? "#65eac1");
   const neighbors = new Set(
     (active ? model.related(active) : []).flatMap((e) => [e.from, e.to]),
   );
@@ -354,14 +371,24 @@ export default function Graph({
       setPathMode(false);
       return;
     }
+    const startId = selectedGroupId || chosen || model.defaultConceptId;
     isolate(false);
     setTag("");
     arm("");
     setGroup(-1);
     search("");
-    setPathFrom(chosen || model.defaultConceptId);
+    setPathFrom(startId);
     setPathTo("");
     setPathMode(true);
+  }
+
+  function exploreNode(nodeId: string, focusConcept = true) {
+    const entity = model.entityById.get(nodeId);
+    if (entity?.kind === "group") {
+      filterBy("@" + nodeId);
+    } else {
+      open(nodeId, focusConcept);
+    }
   }
 
   function leaveFocus() {
@@ -606,9 +633,9 @@ export default function Graph({
             </div>
             {links.map(({ from, label, to, explanation, direction }, i) => {
               const otherId = from === selected.id ? to : from;
-              const fromName = model.conceptById.get(from)?.name ?? from;
-              const toName = model.conceptById.get(to)?.name ?? to;
-              const otherName = model.conceptById.get(otherId)?.name ?? otherId;
+              const fromName = model.entityById.get(from)?.name ?? from;
+              const toName = model.entityById.get(to)?.name ?? to;
+              const otherName = model.entityById.get(otherId)?.name ?? otherId;
               return (
                 <details
                   key={from + ":" + to + ":" + i}
@@ -624,7 +651,10 @@ export default function Graph({
                   </summary>
                   <p>{explanation}</p>
                   <div className="relationActions">
-                    <button className="jump" onClick={() => open(otherId)}>
+                    <button
+                      className="jump"
+                      onClick={() => exploreNode(otherId)}
+                    >
                       Explore {otherName} →
                     </button>
                     {canEdit && (
@@ -757,7 +787,7 @@ export default function Graph({
                 setTag("");
                 setEditorMode({
                   kind: "add-rel",
-                  fromId: chosen || model.defaultConceptId,
+                  fromId: selectedGroupId || chosen || model.defaultConceptId,
                 });
               }}
             >
@@ -843,7 +873,15 @@ export default function Graph({
               value={pathFrom}
               onChange={(e) => setPathFrom(e.target.value)}
             >
-              <option value="">Choose starting concept…</option>
+              <option value="">Choose starting node…</option>
+              <optgroup label="Groups & subgroups">
+                {model.containers.map((box) => (
+                  <option key={box.id} value={box.id}>
+                    {"— ".repeat(box.depth)}
+                    {box.name}
+                  </option>
+                ))}
+              </optgroup>
               {model.groups.map((grp) => (
                 <optgroup key={grp.id} label={grp.name}>
                   {grp.concepts.map((c) => (
@@ -875,6 +913,14 @@ export default function Graph({
               onChange={(e) => setPathTo(e.target.value)}
             >
               <option value="">Click a node or choose…</option>
+              <optgroup label="Groups & subgroups">
+                {model.containers.map((box) => (
+                  <option key={box.id} value={box.id}>
+                    {"— ".repeat(box.depth)}
+                    {box.name}
+                  </option>
+                ))}
+              </optgroup>
               {model.groups.map((grp) => (
                 <optgroup key={grp.id} label={grp.name}>
                   {grp.concepts.map((c) => (
@@ -950,9 +996,11 @@ export default function Graph({
                   explain(node.getAttribute("data-link")!);
                 else if (node?.hasAttribute("data-concept"))
                   pick(node.getAttribute("data-concept")!);
-                else if (node)
-                  filterBy("@" + node.getAttribute("data-cluster")!);
-                else deselect();
+                else if (node) {
+                  const clusterId = node.getAttribute("data-cluster")!;
+                  if (pathMode) pick(clusterId);
+                  else filterBy("@" + clusterId);
+                } else deselect();
               }
               drag.current = null;
             }}
@@ -1011,6 +1059,10 @@ export default function Graph({
                     d === 0
                       ? undefined
                       : dashPatterns[1 + ((d - 1) % (dashPatterns.length - 1))];
+                  const isSelectedBox =
+                    selectedGroupId === box.id ||
+                    (pathMode && pathNodeSet.has(box.id));
+                  const isNeighborBox = neighbors.has(box.id);
                   return (
                     <g
                       key={`${d}:${box.id}`}
@@ -1024,10 +1076,26 @@ export default function Graph({
                         height={box.height}
                         rx={rx}
                         fill={box.color}
-                        fillOpacity={Math.min(0.13, 0.04 + d * 0.018)}
+                        fillOpacity={
+                          isSelectedBox
+                            ? Math.min(0.18, 0.09 + d * 0.02)
+                            : Math.min(0.13, 0.04 + d * 0.018)
+                        }
                         stroke={box.color}
-                        strokeOpacity={Math.min(0.6, 0.28 + d * 0.08)}
-                        strokeWidth={Math.max(0.9, 2.2 - d * 0.35)}
+                        strokeOpacity={
+                          isSelectedBox
+                            ? 0.9
+                            : isNeighborBox
+                              ? 0.72
+                              : Math.min(0.6, 0.28 + d * 0.08)
+                        }
+                        strokeWidth={
+                          isSelectedBox
+                            ? 3.2
+                            : isNeighborBox
+                              ? 2.4
+                              : Math.max(0.9, 2.2 - d * 0.35)
+                        }
                         strokeDasharray={dash}
                       />
                       <text
@@ -1058,9 +1126,19 @@ export default function Graph({
                 })
                 .map((edge, i) => {
                   const { from, to, label: verb, direction } = edge;
-                  const a = coords.get(from);
-                  const b = coords.get(to);
-                  if (!a || !b) return null;
+                  const aBounds = focus
+                    ? coords.get(from)
+                      ? { center: coords.get(from)!, halfW: 111, halfH: 34 }
+                      : undefined
+                    : model.boundsById.get(from);
+                  const bBounds = focus
+                    ? coords.get(to)
+                      ? { center: coords.get(to)!, halfW: 111, halfH: 34 }
+                      : undefined
+                    : model.boundsById.get(to);
+                  if (!aBounds || !bBounds) return null;
+                  const a = aBounds.center;
+                  const b = bBounds.center;
                   const stepNum = pathEdgeIndex.get(edge);
                   const lit = pathMode
                     ? stepNum !== undefined
@@ -1069,12 +1147,24 @@ export default function Graph({
                   const caption = verb + " " + symbols[direction];
                   const dx = b.x - a.x;
                   const dy = b.y - a.y;
-                  const t =
-                    1 / Math.max(Math.abs(dx) / 111, Math.abs(dy) / 34, 0.001);
-                  const x = focus ? a.x + 111 : a.x + dx * t;
-                  const y = focus ? a.y : a.y + dy * t;
-                  const u = focus ? b.x - 111 : b.x - dx * t;
-                  const v = focus ? b.y : b.y - dy * t;
+                  const tA =
+                    1 /
+                    Math.max(
+                      Math.abs(dx) / Math.max(aBounds.halfW, 1),
+                      Math.abs(dy) / Math.max(aBounds.halfH, 1),
+                      0.001,
+                    );
+                  const tB =
+                    1 /
+                    Math.max(
+                      Math.abs(dx) / Math.max(bBounds.halfW, 1),
+                      Math.abs(dy) / Math.max(bBounds.halfH, 1),
+                      0.001,
+                    );
+                  const x = focus ? a.x + 111 : a.x + dx * tA;
+                  const y = focus ? a.y : a.y + dy * tA;
+                  const u = focus ? b.x - 111 : b.x - dx * tB;
+                  const v = focus ? b.y : b.y - dy * tB;
                   const mx = (x + u) / 2;
                   const my = (y + v) / 2;
                   const linkId =
@@ -1083,8 +1173,8 @@ export default function Graph({
                       (e) =>
                         e.from === from && e.to === to && e.label === verb,
                     );
-                  const fromConcept = model.conceptById.get(from);
-                  const toConcept = model.conceptById.get(to);
+                  const fromEntity = model.entityById.get(from);
+                  const toEntity = model.entityById.get(to);
                   return (
                     <g key={i} pointerEvents="none">
                       <path
@@ -1107,11 +1197,11 @@ export default function Graph({
                             ? lit
                               ? 0.96
                               : 0.06
-                            : tag
+                            : tag && !selectedGroupId
                               ? 0.07
                               : lit
-                                ? 0.88
-                                : fromConcept?.groupId === toConcept?.groupId
+                                ? 0.9
+                                : fromEntity?.groupId === toEntity?.groupId
                                   ? 0.29
                                   : 0.13
                         }
@@ -1147,11 +1237,11 @@ export default function Graph({
                           tabIndex={0}
                           aria-label={
                             "Explain " +
-                            (fromConcept?.name ?? from) +
+                            (fromEntity?.name ?? from) +
                             " " +
                             verb +
                             " " +
-                            (toConcept?.name ?? to)
+                            (toEntity?.name ?? to)
                           }
                           onKeyDown={(e) => {
                             if (e.key === "Enter" || e.key === " ") {
@@ -1220,7 +1310,7 @@ export default function Graph({
                           ? 1
                           : 0.18
                         : tag
-                          ? current
+                          ? current || neighbors.has(c.id)
                             ? 1
                             : 0.2
                           : !active || current || neighbors.has(c.id)
@@ -1293,7 +1383,7 @@ export default function Graph({
                 pathMode && pathNodeSet.size > 0
                   ? frame(
                       [...pathNodeSet]
-                        .map((id) => model.points.get(id))
+                        .map((id) => model.boundsById.get(id)?.center)
                         .filter((p): p is Point => !!p),
                       140,
                     )
@@ -1339,13 +1429,29 @@ export default function Graph({
           }}
           key={
             editorMode
-              ? `edit:${editorMode.kind}:${"conceptId" in editorMode ? editorMode.conceptId : ""}`
+              ? `edit:${editorMode.kind}:${"conceptId" in editorMode ? editorMode.conceptId : "groupId" in editorMode ? editorMode.groupId : ""}`
               : pathMode
                 ? `path:${pathFrom}:${pathTo}`
                 : tag || chosen
           }
         >
-          {editorMode?.kind === "add-concept" ? (
+          {editorMode?.kind === "edit-group" &&
+          model.entityById.get(editorMode.groupId) ? (
+            <GroupEditorForm
+              group={model.entityById.get(editorMode.groupId)!}
+              onCancel={() => setEditorMode(null)}
+              onSave={async (draft) => {
+                const nextBundle = updateGroupInBundle(
+                  bundle,
+                  editorMode.groupId,
+                  draft,
+                );
+                const res = await onSaveBundle(nextBundle);
+                if (res.ok) setEditorMode(null);
+                return res;
+              }}
+            />
+          ) : editorMode?.kind === "add-concept" ? (
             <ConceptEditorForm
               model={model}
               onCancel={() => setEditorMode(null)}
@@ -1453,11 +1559,11 @@ export default function Graph({
               ) : pathResult.kind === "same" ? (
                 <>
                   <h2>
-                    {model.conceptById.get(pathResult.nodeId)?.name ??
+                    {model.entityById.get(pathResult.nodeId)?.name ??
                       pathResult.nodeId}
                   </h2>
                   <p className="termDefinition">
-                    Start and destination are the same concept. Pick a different
+                    Start and destination are the same node. Pick a different
                     destination to trace a multi-step connection.
                   </p>
                 </>
@@ -1468,8 +1574,8 @@ export default function Graph({
                     There is currently no{" "}
                     {pathDirectedOnly ? "forward-only " : ""}chain of
                     relationships linking{" "}
-                    <b>{model.conceptById.get(pathResult.fromId)?.name}</b> and{" "}
-                    <b>{model.conceptById.get(pathResult.toId)?.name}</b>.
+                    <b>{model.entityById.get(pathResult.fromId)?.name}</b> and{" "}
+                    <b>{model.entityById.get(pathResult.toId)?.name}</b>.
                     {pathDirectedOnly
                       ? " Try turning off “Follow arrows only” to check for shared-concept bridges."
                       : " As this graph expands with new relationships, paths bridging these regions will appear here."}
@@ -1479,27 +1585,27 @@ export default function Graph({
                       className="tagItem"
                       onClick={() => {
                         setPathMode(false);
-                        open(pathResult.fromId, false);
+                        exploreNode(pathResult.fromId, false);
                       }}
                     >
-                      Inspect {model.conceptById.get(pathResult.fromId)?.name} →
+                      Inspect {model.entityById.get(pathResult.fromId)?.name} →
                     </button>
                     <button
                       className="tagItem"
                       onClick={() => {
                         setPathMode(false);
-                        open(pathResult.toId, false);
+                        exploreNode(pathResult.toId, false);
                       }}
                     >
-                      Inspect {model.conceptById.get(pathResult.toId)?.name} →
+                      Inspect {model.entityById.get(pathResult.toId)?.name} →
                     </button>
                   </div>
                 </>
               ) : (
                 <>
                   <h2 className="branchName">
-                    {model.conceptById.get(pathFrom)?.name} →{" "}
-                    {model.conceptById.get(pathTo)?.name}
+                    {model.entityById.get(pathFrom)?.name} →{" "}
+                    {model.entityById.get(pathTo)?.name}
                   </h2>
                   {!pathResult.directed && (
                     <p className="pathNoteInline">
@@ -1510,13 +1616,13 @@ export default function Graph({
                   <ol className="pathSteps">
                     {pathResult.steps.map((step, idx) => {
                       const edgeFromName =
-                        model.conceptById.get(step.edge.from)?.name ??
+                        model.entityById.get(step.edge.from)?.name ??
                         step.edge.from;
                       const edgeToName =
-                        model.conceptById.get(step.edge.to)?.name ??
+                        model.entityById.get(step.edge.to)?.name ??
                         step.edge.to;
                       const destName =
-                        model.conceptById.get(step.toId)?.name ?? step.toId;
+                        model.entityById.get(step.toId)?.name ?? step.toId;
                       return (
                         <li key={idx} className="pathStep">
                           <div className="pathStepHead">
@@ -1537,7 +1643,7 @@ export default function Graph({
                             className="jump"
                             onClick={() => {
                               setPathMode(false);
-                              open(step.toId, false);
+                              exploreNode(step.toId, false);
                             }}
                           >
                             Open {destName} →
@@ -1571,8 +1677,45 @@ export default function Graph({
             </>
           ) : tag ? (
             <>
-              {panelTop("Matching concepts · " + tagged.length)}
-              <h2 className="branchName">{formatTag(tag, model)}</h2>
+              {panelTop(
+                (selectedGroup ? "Group" : "Matching concepts") +
+                  " · " +
+                  tagged.length,
+              )}
+              <div className="row">
+                <h2 className="branchName">{formatTag(tag, model)}</h2>
+                {canEdit && selectedGroup && (
+                  <button
+                    type="button"
+                    className="inlineEditBtn"
+                    onClick={() =>
+                      setEditorMode({
+                        kind: "edit-group",
+                        groupId: selectedGroup.id,
+                      })
+                    }
+                  >
+                    Edit
+                  </button>
+                )}
+              </div>
+              {selectedGroup?.definition && (
+                <p className="termDefinition">{selectedGroup.definition}</p>
+              )}
+              {selectedGroup &&
+                ((tags[selectedGroup.id] ?? []).length > 0 || canEdit) && (
+                  <div className="tagGrid" role="group" aria-label="Tags">
+                    {(tags[selectedGroup.id] ?? []).map((t) => (
+                      <button
+                        key={t}
+                        aria-pressed={tag === t}
+                        onClick={() => filterBy(t)}
+                      >
+                        {formatTag(t, model)}
+                      </button>
+                    ))}
+                  </div>
+                )}
               <Branches
                 tag={tag}
                 model={model}
@@ -1580,6 +1723,116 @@ export default function Graph({
                 visit={filterBy}
                 pick={pick}
               />
+              {selectedGroup && (links.length > 0 || canEdit) &&
+                section(
+                  "connections",
+                  "Connections",
+                  <>
+                    <div className="directions">
+                      → One way　 ↔ Two ways　 — Association
+                    </div>
+                    {links.map(
+                      ({ from, label, to, explanation, direction }, i) => {
+                        const otherId = from === selectedGroup.id ? to : from;
+                        const fromName =
+                          model.entityById.get(from)?.name ?? from;
+                        const toName = model.entityById.get(to)?.name ?? to;
+                        const otherName =
+                          model.entityById.get(otherId)?.name ?? otherId;
+                        return (
+                          <details
+                            key={from + ":" + to + ":" + i}
+                            id={"edge-" + i}
+                            className="relation"
+                          >
+                            <summary>
+                              <b>{fromName}</b>{" "}
+                              <span>
+                                {symbols[direction]} {label}{" "}
+                                {symbols[direction]}
+                              </span>{" "}
+                              <b>{toName}</b>
+                            </summary>
+                            <p>{explanation}</p>
+                            <div className="relationActions">
+                              <button
+                                className="jump"
+                                onClick={() => exploreNode(otherId)}
+                              >
+                                Explore {otherName} →
+                              </button>
+                              {canEdit && (
+                                <button
+                                  type="button"
+                                  className="inlineEditBtn"
+                                  onClick={() =>
+                                    setEditorMode({
+                                      kind: "edit-rel",
+                                      rel: links[i],
+                                    })
+                                  }
+                                >
+                                  Edit
+                                </button>
+                              )}
+                            </div>
+                          </details>
+                        );
+                      },
+                    )}
+                    {canEdit && (
+                      <button
+                        type="button"
+                        className="jump"
+                        onClick={() =>
+                          setEditorMode({
+                            kind: "add-rel",
+                            fromId: selectedGroup.id,
+                          })
+                        }
+                      >
+                        + Add connection
+                      </button>
+                    )}
+                  </>,
+                  links.length,
+                )}
+              {selectedGroup?.studyQuestion &&
+                section(
+                  "question",
+                  selectedGroup.studyQuestion.prompt,
+                  <p>{selectedGroup.studyQuestion.answer}</p>,
+                )}
+              {selectedGroup &&
+                selectedGroup.sources.length > 0 &&
+                section(
+                  "source",
+                  selectedGroup.sources.length > 1
+                    ? "Official resources"
+                    : "Official resource",
+                  <>
+                    {selectedGroup.sources.map((src, idx) =>
+                      src.status === "verified" ? (
+                        <a
+                          key={idx}
+                          className="resource"
+                          rel="noopener noreferrer"
+                          target="_blank"
+                          href={src.url}
+                        >
+                          Explore {selectedGroup.name} ↗
+                          <small>
+                            {src.publisher} · {src.kind}
+                          </small>
+                        </a>
+                      ) : (
+                        <p key={idx}>
+                          <small>Unresolved source: {src.note}</small>
+                        </p>
+                      ),
+                    )}
+                  </>,
+                )}
               {!tagged.length && <p>No terms currently carry this tag.</p>}
               <div className="byTag">
                 {tagged.map((c) => (

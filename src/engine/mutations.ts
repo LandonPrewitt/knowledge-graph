@@ -338,3 +338,73 @@ export function deleteRelationshipFromBundle(
     },
   };
 }
+
+export type GroupDraft = {
+  name: string;
+  aliases: string[];
+  definition?: string;
+  studyQuestion?: { prompt: string; answer: string };
+  sources: Source[];
+  parentTags: string[];
+};
+
+function mapSubgroupTree(
+  subgroups: DatasetBundle["subject"]["groups"][number]["subgroups"],
+  targetId: string,
+  updater: (sg: NonNullable<DatasetBundle["subject"]["groups"][number]["subgroups"]>[number]) => NonNullable<DatasetBundle["subject"]["groups"][number]["subgroups"]>[number],
+): DatasetBundle["subject"]["groups"][number]["subgroups"] {
+  if (!subgroups) return subgroups;
+  return subgroups.map((sg) => {
+    const next = sg.id === targetId ? updater(sg) : sg;
+    return next.subgroups
+      ? { ...next, subgroups: mapSubgroupTree(next.subgroups, targetId, updater) }
+      : next;
+  });
+}
+
+export function updateGroupInBundle(
+  bundle: DatasetBundle,
+  groupId: string,
+  draft: GroupDraft,
+): DatasetBundle {
+  const normalizedTags = [
+    ...new Set(draft.parentTags.map(toSlug).filter((t) => t && t !== groupId)),
+  ];
+  const patch = {
+    name: draft.name.trim(),
+    aliases: draft.aliases.map((a) => a.trim()).filter(Boolean),
+    definition: draft.definition?.trim() || undefined,
+    studyQuestion:
+      draft.studyQuestion?.prompt.trim() && draft.studyQuestion?.answer.trim()
+        ? {
+            prompt: draft.studyQuestion.prompt.trim(),
+            answer: draft.studyQuestion.answer.trim(),
+          }
+        : undefined,
+    sources: draft.sources.length ? draft.sources : undefined,
+    parentTags: normalizedTags.length ? normalizedTags : undefined,
+  };
+
+  const groups = bundle.subject.groups.map((g) => {
+    if (g.id === groupId) {
+      return { ...g, ...patch };
+    }
+    return g.subgroups
+      ? {
+          ...g,
+          subgroups: mapSubgroupTree(g.subgroups, groupId, (sg) => ({
+            ...sg,
+            ...patch,
+          })),
+        }
+      : g;
+  });
+
+  const taxonomy = ensureDeclaredTags(bundle, [groupId], normalizedTags);
+
+  return {
+    ...bundle,
+    subject: { ...bundle.subject, groups },
+    taxonomy,
+  };
+}

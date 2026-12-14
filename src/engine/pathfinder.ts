@@ -33,7 +33,7 @@ function bfs(
   toId: string,
   directedOnly: boolean,
 ): PathStep[] | null {
-  if (!model.conceptById.has(fromId) || !model.conceptById.has(toId)) {
+  if (!model.entityById.has(fromId) || !model.entityById.has(toId)) {
     return null;
   }
 

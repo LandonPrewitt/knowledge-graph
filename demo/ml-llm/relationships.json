@@ -839,6 +839,76 @@
       "direction": "one",
       "label": "can test an",
       "explanation": "A fixed collection of prompts can probe capabilities such as coding or reading comprehension. Scores depend on prompting, scoring rules and whether the model has seen the examples before."
+    },
+    {
+      "from": "data-tasks",
+      "to": "learning-math",
+      "direction": "one",
+      "label": "supplies inputs & targets for",
+      "explanation": "Prepared datasets, features, and task formulations define the training examples and objectives that neural networks optimize mathematically."
+    },
+    {
+      "from": "text-meaning",
+      "to": "model-architecture",
+      "direction": "one",
+      "label": "encodes inputs for",
+      "explanation": "Tokenization, embeddings, and position encodings convert raw text into numerical vector sequences that Transformer layers can process."
+    },
+    {
+      "from": "model-architecture",
+      "to": "language-generation",
+      "direction": "one",
+      "label": "powers",
+      "explanation": "Stacked Transformer blocks and attention layers compute the next-token logits that drive both pretraining and autoregressive text generation."
+    },
+    {
+      "from": "language-generation",
+      "to": "model-refinement",
+      "direction": "one",
+      "label": "is shaped by",
+      "explanation": "A base language model trained via next-token prediction undergoes fine-tuning, adaptation, and preference or reward optimization to follow instructions reliably."
+    },
+    {
+      "from": "efficiency-memory",
+      "to": "language-generation",
+      "direction": "one",
+      "label": "accelerates",
+      "explanation": "Compression, KV caching, FlashAttention, and serving schedulers reduce the memory and latency cost of running generative language models at scale."
+    },
+    {
+      "from": "evaluation",
+      "to": "language-generation",
+      "direction": "one",
+      "label": "assesses",
+      "explanation": "Held-out splits, benchmarks, and metrics test whether a generative model actually generalizes and stays factual beyond its training corpus."
+    },
+    {
+      "from": "error-signals",
+      "to": "updates",
+      "direction": "one",
+      "label": "drive",
+      "explanation": "Loss calculations and backpropagated gradients tell optimizers like AdamW which direction and magnitude to adjust model parameters."
+    },
+    {
+      "from": "matching-content",
+      "to": "rules-variants",
+      "direction": "one",
+      "label": "is governed by",
+      "explanation": "Queries, keys, and values operate under attention rules such as causal masking and grouped-query sharing to control which tokens interact and at what memory cost."
+    },
+    {
+      "from": "token-scores",
+      "to": "decoding",
+      "direction": "one",
+      "label": "feed",
+      "explanation": "Logits scaled by temperature and normalized by softmax produce the token probabilities that decoding strategies choose from at each generation step."
+    },
+    {
+      "from": "learning-preferences",
+      "to": "reward-optimization",
+      "direction": "none",
+      "label": "complementary alignment signals",
+      "explanation": "Preference learning captures subjective human judgments of helpfulness and style, while reward optimization with verifiers targets objectively checkable correctness."
     }
   ]
 }

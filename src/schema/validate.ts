@@ -40,6 +40,7 @@ export type ValidationResult = {
 function collectSubgroups(
   subgroups: Subgroup[] | undefined,
   seen: Set<string>,
+  allGroups: Map<string, { id: string; name: string; parentTags?: string[] }>,
   groupId: string,
   issues: ValidationIssue[],
 ) {
@@ -55,7 +56,8 @@ function collectSubgroups(
     } else {
       seen.add(sg.id);
     }
-    collectSubgroups(sg.subgroups, seen, groupId, issues);
+    allGroups.set(sg.id, sg);
+    collectSubgroups(sg.subgroups, seen, allGroups, groupId, issues);
   }
 }
 
@@ -86,6 +88,10 @@ export function validateDataset(
   // 1. Groups & subgroups
   const groupMap = new Map<string, Group>();
   const groupSubgroups = new Map<string, Set<string>>();
+  const allGroupEntities = new Map<
+    string,
+    { id: string; name: string; parentTags?: string[] }
+  >();
   for (const group of subject.groups) {
     if (groupMap.has(group.id)) {
       issues.push({
@@ -97,8 +103,9 @@ export function validateDataset(
       continue;
     }
     groupMap.set(group.id, group);
+    allGroupEntities.set(group.id, group);
     const sgSet = new Set<string>();
-    collectSubgroups(group.subgroups, sgSet, group.id, issues);
+    collectSubgroups(group.subgroups, sgSet, allGroupEntities, group.id, issues);
     groupSubgroups.set(group.id, sgSet);
   }
 
@@ -197,28 +204,28 @@ export function validateDataset(
     });
   }
 
-  // 3. Relationships
+  // 3. Relationships (endpoints may be concepts OR groups/subgroups)
   const edgeKeys = new Set<string>();
   const incidentCounts = new Map<string, number>();
 
   for (const rel of relFile.relationships) {
-    const fromConcept = conceptMap.get(rel.from);
-    const toConcept = conceptMap.get(rel.to);
+    const fromEntity = conceptMap.get(rel.from) ?? allGroupEntities.get(rel.from);
+    const toEntity = conceptMap.get(rel.to) ?? allGroupEntities.get(rel.to);
 
-    if (!fromConcept) {
+    if (!fromEntity) {
       issues.push({
         severity: "error",
         code: "UNKNOWN_EDGE_ENDPOINT",
         file: "relationships.json",
-        message: `Relationship "${rel.from} -> ${rel.to}" references unknown "from" concept "${rel.from}".`,
+        message: `Relationship "${rel.from} -> ${rel.to}" references unknown "from" node "${rel.from}".`,
       });
     }
-    if (!toConcept) {
+    if (!toEntity) {
       issues.push({
         severity: "error",
         code: "UNKNOWN_EDGE_ENDPOINT",
         file: "relationships.json",
-        message: `Relationship "${rel.from} -> ${rel.to}" references unknown "to" concept "${rel.to}".`,
+        message: `Relationship "${rel.from} -> ${rel.to}" references unknown "to" node "${rel.to}".`,
       });
     }
     if (rel.from === rel.to) {
@@ -226,7 +233,7 @@ export function validateDataset(
         severity: "error",
         code: "SELF_RELATIONSHIP",
         file: "relationships.json",
-        message: `Concept "${rel.from}" has a relationship pointing to itself ("${rel.label}").`,
+        message: `Node "${rel.from}" has a relationship pointing to itself ("${rel.label}").`,
       });
     }
 
@@ -247,11 +254,11 @@ export function validateDataset(
       edgeKeys.add(canonicalKey);
     }
 
-    if (fromConcept && toConcept) {
+    if (fromEntity && toEntity) {
       incidentCounts.set(rel.from, (incidentCounts.get(rel.from) ?? 0) + 1);
       incidentCounts.set(rel.to, (incidentCounts.get(rel.to) ?? 0) + 1);
 
-      const trivialRestatement = normalizePhrase(`${fromConcept.name} ${rel.label} ${toConcept.name}`);
+      const trivialRestatement = normalizePhrase(`${fromEntity.name} ${rel.label} ${toEntity.name}`);
       if (normalizePhrase(rel.explanation) === trivialRestatement) {
         issues.push({
           severity: "warning",
@@ -305,6 +312,28 @@ export function validateDataset(
   for (const concept of conceptMap.values()) {
     const existing = parentGraph.get(concept.id) ?? [];
     parentGraph.set(concept.id, [...new Set([...existing, ...concept.parentTags])]);
+  }
+  for (const grp of allGroupEntities.values()) {
+    if (!grp.parentTags?.length) continue;
+    const existing = parentGraph.get(grp.id) ?? [];
+    parentGraph.set(grp.id, [...new Set([...existing, ...grp.parentTags])]);
+    for (const tag of grp.parentTags) {
+      if (tag === grp.id) {
+        issues.push({
+          severity: "error",
+          code: "SELF_PARENT_TAG",
+          file: "subject.json",
+          message: `Group "${grp.id}" cannot list itself in parentTags.`,
+        });
+      } else if (!categoryMap.has(tag) && !conceptMap.has(tag) && !allGroupEntities.has(tag)) {
+        issues.push({
+          severity: "error",
+          code: "UNDECLARED_PARENT_TAG",
+          file: "subject.json",
+          message: `Group "${grp.id}" references undeclared parent tag "${tag}". Add it to taxonomy.json.`,
+        });
+      }
+    }
   }
 
   // Verify all referenced parent tags are known (either a concept or a declared category)
