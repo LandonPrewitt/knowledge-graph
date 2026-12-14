@@ -316,10 +316,6 @@ export default function Graph({
   }
 
   function deselect() {
-    if (focus) {
-      if (previousView.current) move(previousView.current.cam);
-      else frame(subset(-1), 110);
-    }
     previousView.current = null;
     arm("");
     choose("");
@@ -328,6 +324,7 @@ export default function Graph({
     setTag("");
     setGroup(-1);
     search("");
+    frame(subset(-1), 110);
   }
 
   function pick(id: string) {
