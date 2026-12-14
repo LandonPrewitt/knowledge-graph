@@ -133,6 +133,8 @@
 .inspector.variant1 .fold > summary:after {
   content: counter(item, decimal-leading-zero);
   order: -1;
+  flex: none;
+  white-space: nowrap;
   font: 12px Consolas;
   color: var(--mint);
 }
