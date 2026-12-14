@@ -1,0 +1,428 @@
+﻿.lab {
+  --bg: #f6f7f3;
+  --plane: #fff;
+  --ink: #142622;
+  --muted: #536560;
+  --line: #d5ded8;
+  --mint: #087861;
+  --iris: #7460cf;
+  --gold: #b96412;
+  --inverse: #fff;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  font:
+    17px/1.48 "Segoe UI",
+    sans-serif;
+  padding: 32px 5vw 100px;
+}
+.dark .lab {
+  --bg: #0c1114;
+  --plane: #11191d;
+  --ink: #eef5f3;
+  --muted: #a4b4b9;
+  --line: #29353c;
+  --mint: #70e7c2;
+  --iris: #ac9aff;
+  --gold: #ffc070;
+  --inverse: #0d1817;
+}
+.lab .wrap {
+  max-width: 1520px;
+  margin: auto;
+}
+.lab header,
+.lab .heading,
+.lab small,
+.lab footer,
+.lab output {
+  font:
+    14px/1.5 Consolas,
+    monospace;
+}
+.lab header,
+.lab .heading {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+.lab header,
+.lab nav,
+.lab .row,
+.lab .links,
+.lab .control strong {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.lab .logo {
+  font: 34px/1 sans-serif;
+  color: var(--mint);
+}
+.lab nav {
+  margin: 32px 0 44px;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.lab button {
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.lab nav button {
+  padding: 14px 14px 18px;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  font-weight: 600;
+}
+.lab nav small {
+  margin-right: 9px;
+  opacity: 0.85;
+}
+.lab nav button[aria-pressed="true"] {
+  border-color: var(--mint);
+  color: var(--mint);
+}
+.lab button:hover,
+.lab a:hover {
+  color: var(--mint);
+  background: color-mix(in srgb, var(--mint) 7%, transparent);
+}
+.lab h1,
+.lab h2 {
+  font-size: clamp(36px, 3.3vw, 62px);
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+  font-weight: 600;
+}
+.lab p {
+  color: var(--muted);
+  max-width: 900px;
+  margin-top: 12px;
+  font-size: 19px;
+}
+.lab article {
+  margin: 32px 0;
+  display: grid;
+  grid-template-columns: 1.9fr 1fr;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--plane);
+  overflow: hidden;
+}
+.lab .plot,
+.lab aside {
+  padding: 32px 38px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.lab .plot {
+  background: radial-gradient(
+      color-mix(in srgb, var(--muted) 16%, transparent) 1px,
+      transparent 1px
+    )
+    0 0/20px 20px;
+}
+.lab h2 {
+  font-size: 44px;
+  margin-top: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.lab .figure {
+  flex: 1;
+  display: grid;
+  align-items: center;
+  min-height: 345px;
+}
+.lab .figure svg {
+  width: 100%;
+  max-height: 418px;
+}
+.lab footer {
+  text-align: center;
+  color: var(--muted);
+}
+.lab aside {
+  border-left: 1px solid var(--line);
+  gap: 26px;
+}
+.lab .row,
+.lab .control strong {
+  justify-content: space-between;
+}
+.lab .row button {
+  font-size: 15px;
+  color: var(--muted);
+}
+.lab strong,
+.lab h3 {
+  font-weight: 600;
+}
+.lab .options {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  margin-top: 10px;
+}
+.lab .options button {
+  flex: 1;
+  border-radius: 6px;
+  padding: 8px 0;
+  font-size: 15px;
+}
+.lab .options button[aria-pressed="true"],
+.lab .on {
+  background: var(--mint);
+  color: var(--inverse);
+}
+.lab input {
+  width: 100%;
+  accent-color: var(--mint);
+  margin-top: 16px;
+  cursor: pointer;
+}
+.lab output,
+.lab a,
+.lab .links button {
+  color: var(--mint);
+  font-size: 16px;
+}
+.lab .challenge {
+  margin-top: auto;
+  border-left: 3px solid var(--iris);
+  padding: 12px 18px;
+  background: color-mix(in srgb, var(--iris) 8%, transparent);
+  font-size: 16px;
+}
+.lab .challenge strong {
+  display: block;
+  color: var(--iris);
+  margin-bottom: 4px;
+}
+.lab .done {
+  --iris: var(--mint);
+}
+.lab .notes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6%;
+}
+.lab .notes p {
+  font-size: 17px;
+  margin-top: 6px;
+}
+.lab .links {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  margin-top: 28px;
+  flex-wrap: wrap;
+}
+.lab .links button {
+  margin-left: auto;
+}
+.lab .bars {
+  display: grid;
+  gap: 22px;
+  padding: 24px 5%;
+}
+.lab .bars > div,
+.lab .bar {
+  display: grid;
+  grid-template-columns: 66px 1fr;
+  align-items: center;
+}
+.lab .bar {
+  grid-template-columns: 1fr 90px;
+  gap: 12px;
+}
+.lab .bar i {
+  height: 14px;
+  border-radius: 3px;
+  transition: width 0.2s;
+}
+.lab .matrix,
+.lab .matrix > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  text-align: center;
+  flex-wrap: wrap;
+}
+.lab .matrix i {
+  display: block;
+  margin: 12px auto;
+  background-image:
+    linear-gradient(#1114 1px, transparent 1px),
+    linear-gradient(90deg, #1114 1px, transparent 1px);
+  background-size: 10px 10px;
+}
+.lab .matrix small,
+.lab .experts small {
+  display: block;
+}
+.lab .experts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  text-align: center;
+  padding: 5%;
+}
+.lab .experts div {
+  padding: 26px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 22px;
+}
+@media (max-width: 1200px) {
+  .lab {
+    padding: 72px 4vw;
+  }
+  .lab article {
+    grid-template-columns: 1.45fr 1fr;
+  }
+  .lab .plot,
+  .lab aside {
+    padding: 24px;
+  }
+  .lab nav {
+    margin: 20px 0;
+  }
+  .lab nav button {
+    padding: 10px;
+  }
+}
+@media (max-width: 900px) {
+  .lab article,
+  .lab .notes {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .lab aside {
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+  .lab .notes > div {
+    margin-top: 15px;
+  }
+  .lab .figure {
+    min-height: 200px;
+  }
+  .lab nav small {
+    display: none;
+  }
+  .lab header {
+    font-size: 11px;
+    gap: 8px;
+  }
+  .lab .plot,
+  .lab aside {
+    padding: 18px;
+  }
+  .lab .matrix {
+    zoom: 0.72;
+  }
+  .lab .bars {
+    padding: 15px 0;
+  }
+  .lab nav button {
+    font-size: 14px;
+  }
+  .lab h2 {
+    font-size: 32px;
+  }
+}
+.lab section > .heading {
+  color: var(--mint);
+  margin-bottom: 12px;
+}
+.lab nav {
+  gap: 3px;
+  margin: 22px 0 34px;
+}
+.lab nav button {
+  padding: 12px;
+  font-size: 16px;
+}
+.lab .explain {
+  margin-top: 24px;
+}
+.lab .explain h3,
+.lab .quiz b {
+  color: var(--mint);
+}
+.lab .plot > .bars {
+  margin: auto 0;
+  gap: 30px;
+}
+.lab .plot > .bars i {
+  height: 22px;
+}
+.lab .blank {
+  color: var(--iris);
+}
+.lab .primary,
+.lab .quiz button[aria-pressed="true"] {
+  background: var(--mint);
+  color: var(--inverse);
+}
+.lab .primary,
+.lab .quiz button {
+  padding: 12px 18px;
+  border-radius: 9px;
+  font-weight: 600;
+}
+.lab .quiz button {
+  border: 1px solid var(--line);
+  margin: 14px 10px 0 0;
+}
+.lab .quiz h3,
+.lab aside h3 {
+  font-size: 23px;
+  line-height: 1.35;
+}
+.lab .quiz h3 {
+  margin-top: 8px;
+}
+.lab details {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  margin-top: 28px;
+}
+.lab summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.lab summary:hover {
+  color: var(--mint);
+}
+@media (max-width: 900px) {
+  .lab nav button {
+    font-size: 14px;
+    padding: 7px;
+  }
+  .lab .plot > .bars {
+    padding: 28px 0;
+  }
+}
+.lab .road {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 28px;
+  margin-top: 32px;
+  border-top: 1px solid var(--line);
+  padding-top: 26px;
+}
+.lab .road h3 {
+  color: var(--mint);
+}
+.lab .road p {
+  font-size: 17px;
+  margin-top: 6px;
+}

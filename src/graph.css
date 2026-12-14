@@ -1,0 +1,561 @@
+﻿.lab.mapping {
+  padding: 20px 2.6vw 32px;
+}
+.mapping .wrap {
+  max-width: none;
+}
+.mapping nav {
+  margin: 13px 0 18px;
+}
+.atlasHead,
+.legend,
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.atlasHead {
+  margin-bottom: 20px;
+}
+.atlasHead > div:first-child {
+  margin-right: auto;
+}
+.atlasHead h1 {
+  font-size: 34px;
+  letter-spacing: -0.035em;
+  margin-bottom: 5px;
+}
+.atlasHead span,
+.inspector small,
+.legend small {
+  font-size: 14px;
+  color: var(--muted);
+}
+.find {
+  position: relative;
+  width: min(100%, 340px);
+}
+.lab .find input,
+.mapBtn,
+.tools,
+.results {
+  font-size: 16px;
+  border: 1px solid var(--line);
+  background: var(--plane);
+  padding: 11px 16px;
+  border-radius: 12px;
+  margin: 0;
+}
+.lab .find input {
+  cursor: text;
+}
+.results {
+  position: absolute;
+  z-index: 10;
+  top: 110%;
+  width: 100%;
+  max-height: 55vh;
+  overflow: auto;
+  box-shadow: 0 12px 32px #0003;
+}
+.results button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.results small {
+  display: block;
+  color: var(--muted);
+}
+.graphbody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 12px var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--plane);
+}
+.space,
+.inspector {
+  height: max(510px, calc(100dvh - 355px));
+}
+.space {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--bg);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--muted) 20%, transparent) 1px,
+    transparent 1.2px
+  );
+}
+.space svg {
+  display: block;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.space svg:active {
+  cursor: grabbing;
+}
+.space [data-concept],
+.space [data-cluster] {
+  cursor: pointer;
+}
+.space [data-concept]:hover .chip,
+.space [data-concept]:focus .chip {
+  stroke: var(--ink);
+  stroke-width: 4px;
+}
+.tools,
+.hint {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+}
+.tools {
+  padding: 3px;
+  gap: 0;
+}
+.tools button {
+  padding: 4px 12px;
+  font-variant-numeric: tabular-nums;
+}
+.hint {
+  right: 14px;
+  left: auto;
+  background: var(--plane);
+  color: var(--muted);
+  font-size: 14px;
+  padding: 8px 12px;
+  pointer-events: none;
+  border-radius: 9px;
+}
+.inspector {
+  padding: clamp(15px, calc(var(--panel) * 0.06), 36px);
+  overflow: auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.inspector h2 {
+  font-size: clamp(25px, 7.8cqi, 40px);
+  letter-spacing: -0.03em;
+  margin-top: 16px;
+}
+.inspector p {
+  font-size: clamp(16px, 4.7cqi, 21px);
+}
+.inspector .heading {
+  margin: 32px 0 14px;
+}
+.jump,
+.inspector .row button {
+  color: var(--mint);
+  font-size: 15px;
+}
+.jump {
+  margin-top: 14px;
+}
+.relation {
+  display: block;
+  width: 100%;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  font-size: 16px;
+}
+.relation span {
+  color: var(--mint);
+}
+.relation b {
+  font-weight: 550;
+}
+.legend {
+  margin-top: 16px;
+  gap: 6px 16px;
+}
+.legend button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  padding: 6px 4px;
+}
+.legend button[aria-pressed="true"] {
+  color: var(--mint);
+  text-decoration: underline;
+}
+.legend i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+@media (max-width: 1250px) {
+  .hint {
+    display: none;
+  }
+  .lab.mapping {
+    padding-top: 70px;
+  }
+}
+@media (max-width: 880px) {
+  .graphbody {
+    height: max(540px, 84dvh);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--panel) 12px minmax(0, 1fr);
+  }
+  .graphbody .space {
+    grid-row: 3;
+    height: auto;
+    min-height: 0;
+  }
+  .graphbody .inspector {
+    grid-row: 1;
+    height: auto;
+    min-height: 0;
+  }
+  .atlasHead > div:first-child {
+    width: 100%;
+  }
+  .mapBtn {
+    font-size: 14px;
+  }
+  .mapping nav {
+    gap: 0;
+  }
+}
+.space [data-link] {
+  cursor: pointer;
+}
+.space [data-link]:is(:hover, :focus) rect {
+  stroke: var(--edge, var(--mint));
+  stroke-width: 1.5px;
+}
+.lab .resource {
+  display: block;
+  padding: 12px 14px;
+  border-radius: 10px;
+  margin-top: 16px;
+  background: color-mix(in srgb, var(--mint) 7%, transparent);
+  font-weight: 600;
+}
+.resource small {
+  display: block;
+  margin-top: 2px;
+  font-weight: 400;
+}
+.inspector .relation {
+  margin: 0;
+  padding: 0;
+}
+.inspector .relation summary {
+  padding: 14px 0;
+  color: var(--ink);
+}
+.inspector .relation summary::marker {
+  color: var(--muted);
+}
+.inspector .relation p {
+  font-size: 16px;
+  margin: 0;
+}
+.inspector .relation[open] {
+  padding-bottom: 16px;
+}
+.inspector .relation[open] summary {
+  color: var(--mint);
+}
+.inspector details:not([open]) > :not(summary) {
+  display: none;
+}
+.inspector .relation summary {
+  padding: 10px 0;
+}
+.inspector .heading {
+  margin: 20px 0 10px;
+}
+.atlas .begin,
+.atlas .recall button[aria-pressed="true"] {
+  background: var(--mint);
+  color: var(--inverse);
+  border-radius: 10px;
+  padding: 11px 16px;
+  font-weight: 600;
+  font-size: 16px;
+}
+.atlas .begin:hover {
+  filter: brightness(0.92);
+}
+.journey,
+.tripBtns {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.journey {
+  background: color-mix(in srgb, var(--mint) 5%, var(--plane));
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 22px;
+  margin-bottom: 14px;
+  font-size: 16px;
+}
+.journey b,
+.pathNote .heading,
+.recall b {
+  color: var(--mint);
+}
+.trip progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin-top: 10px;
+  accent-color: var(--mint);
+}
+.journey label small {
+  display: block;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+.journey label {
+  max-width: 100%;
+}
+.journey select {
+  max-width: 100%;
+  border: 1px solid var(--line);
+  background: var(--plane);
+  border-radius: 8px;
+  padding: 6px 10px;
+  color: var(--ink);
+}
+.tripGoal {
+  flex: 1;
+  min-width: min(270px, 100%);
+}
+.tripGoal > div,
+.tripBtns button:disabled {
+  color: var(--muted);
+}
+.tripBtns button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.inspector .pathNote {
+  border-left: 2px solid var(--mint);
+  padding: 0 0 0 14px;
+  margin: 22px 0;
+}
+.inspector .pathNote p {
+  font-size: 16px;
+  color: var(--ink);
+}
+.recall {
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.recall button {
+  display: block;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 16px;
+  margin-top: 9px;
+  width: 100%;
+}
+@media (max-width: 880px) {
+  .journey {
+    gap: 12px;
+  }
+  .tripBtns {
+    gap: 8px;
+  }
+}
+.tagGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 16px;
+}
+.tagGrid button {
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--mint) 9%, transparent);
+  color: var(--mint);
+  padding: 4px 8px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.tagGrid button[aria-pressed="true"] {
+  color: var(--inverse);
+  background: var(--mint);
+}
+.byTag {
+  margin-top: 18px;
+}
+.byTag .tagItem small {
+  display: block;
+  margin-top: 3px;
+}
+.byTag .tagItem {
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+
+@media (min-width: 881px) {
+  .atlas:has(.journey) :is(.space, .inspector) {
+    height: max(510px, calc(100dvh - 482px));
+  }
+}
+
+.directions {
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.divider {
+  grid-row: 1;
+  grid-column: 2;
+  position: relative;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  cursor: col-resize;
+  user-select: none;
+  background: var(--bg);
+}
+.divider i {
+  width: 4px;
+  height: 52px;
+  border-radius: 4px;
+  background: var(--muted);
+  opacity: 0.64;
+}
+.divider:is(:hover, :active, :focus-visible) i {
+  opacity: 1;
+  background: var(--mint);
+}
+.divider::after {
+  content: "";
+  position: absolute;
+  inset: 0 -4px;
+}
+.divider:active ~ .inspector {
+  user-select: none;
+}
+@media (max-width: 880px) {
+  .divider {
+    grid-column: 1;
+    grid-row: 2;
+    cursor: row-resize;
+  }
+  .divider i {
+    width: 52px;
+    height: 4px;
+  }
+  .divider::after {
+    inset: -6px 0;
+  }
+}
+@container (min-width:540px) {
+  .inspector :is(.relation p, .relation summary, .tagGrid button) {
+    font-size: 18px;
+  }
+}
+.inspector .fold {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.inspector .fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  padding: 15px 0;
+  font-weight: 600;
+  list-style: none;
+}
+.inspector .fold > summary:before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(-45deg);
+  margin: 0 4px;
+}
+.inspector .fold[open] > summary:before {
+  transform: rotate(45deg) translateY(-2px);
+  border-color: var(--mint);
+}
+.inspector .fold[open] > summary,
+.inspector .fold > summary:hover {
+  color: var(--mint);
+}
+.inspector .fold > summary small {
+  margin-left: auto;
+  font-weight: 400;
+}
+.inspector .fold > div {
+  padding-bottom: 18px;
+}
+.inspector .fold > div > :first-child {
+  margin-top: 0;
+}
+.inspector .fold > div > p {
+  color: var(--ink);
+  line-height: 1.6;
+}
+.linkSwitch {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.linkSwitch i {
+  background: var(--muted);
+  border-radius: 16px;
+  padding: 3px;
+  width: 31px;
+  height: 18px;
+}
+.linkSwitch i:after {
+  content: "";
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--plane);
+}
+.linkSwitch[aria-checked="true"] i {
+  background: var(--mint);
+}
+.linkSwitch[aria-checked="true"] i:after {
+  transform: translateX(13px);
+}
+.space [data-concept]:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .space [data-concept] {
+    transition: opacity 0.14s ease;
+  }
+}
+
+.mapBtn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

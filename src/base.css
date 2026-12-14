@@ -1,0 +1,42 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #f6f7f3;
+}
+
+html.dark,
+html.dark body {
+  background: #0c1114;
+}
+
+.themeToggle {
+  position: fixed;
+  top: 16px;
+  right: 20px;
+  z-index: 1000;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #d5ded8;
+  background: rgba(255, 255, 255, 0.9);
+  color: #142622;
+  font: 13px/1.2 "Segoe UI", sans-serif;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+.dark .themeToggle {
+  border-color: #29353c;
+  background: rgba(17, 25, 29, 0.9);
+  color: #eef5f3;
+}
+
+.themeToggle:hover {
+  opacity: 0.85;
+}
