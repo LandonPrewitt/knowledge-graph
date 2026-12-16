@@ -51,7 +51,7 @@ export function place(bundle: DatasetBundle, id: string, point: Point): DatasetB
 export function placeNewNode(bundle: DatasetBundle, model: GraphModel, id: string, parent: string, point: Point) {
   const next = place(bundle, id, point);
   if (parent) arrangeDestination(next, model, parent, id);
-  return next;
+  return settleEdit(next, id);
 }
 
 export function moveEntity(bundle: DatasetBundle, model: GraphModel, id: string, target: string, delta: Point) {
@@ -86,7 +86,18 @@ export function moveEntity(bundle: DatasetBundle, model: GraphModel, id: string,
   const concept = model.conceptById.get(id);
   const previous = concept ? concept.subgroupId ?? concept.groupId : entry?.parent;
   if (target && previous !== target) arrangeDestination(next, model, target, id);
-  return next;
+  return settleEdit(next, id);
+}
+
+// Edited layouts are pinned. Save the resolved coordinates so the next
+// move, reload and history replay start with the same geometry.
+function settleEdit(bundle: DatasetBundle, id: string) {
+  const positions = bundle.layout!.positions!;
+  const points = new Map(Object.entries(positions));
+  const boxes = manualContainers(bundle, points, new Map(), { edited: id });
+  for (const c of bundle.concepts.concepts) positions[c.id] = points.get(c.id)!;
+  for (const box of boxes) positions[box.id] = box.center;
+  return bundle;
 }
 
 function padding(depth: number) {
@@ -94,6 +105,42 @@ function padding(depth: number) {
     top: depth === 0 ? 62 : depth === 1 ? 42 : 34,
     pad: depth === 0 ? 22 : depth === 1 ? 16 : 12,
   };
+}
+
+type Item = { id: string; center: Point; width: number; height: number };
+const gap = 22;
+
+function centeredRows(items: Item[], depth: number, columns: number) {
+  const rows: { children: Item[]; width: number; height: number }[] = [];
+  for (let i = 0; i < items.length; i += columns) {
+    const children = items.slice(i, i + columns);
+    rows.push({
+      children,
+      width: children.reduce((sum, b) => sum + b.width, 0) + (children.length - 1) * gap,
+      height: Math.max(...children.map(b => b.height)),
+    });
+  }
+  const { top, pad } = padding(depth);
+  const width = Math.max(...rows.map(r => r.width)) + pad * 2;
+  const height = rows.reduce((sum, r) => sum + r.height, 0) + gap * (rows.length - 1) + top + pad;
+
+  function offsets(center: Point) {
+    const shifts = new Map<string, Point>();
+    let y = center.y - height / 2 + top;
+    for (const row of rows) {
+      let x = center.x - row.width / 2;
+      for (const item of row.children) {
+        shifts.set(item.id, {
+          x: x + item.width / 2 - item.center.x,
+          y: y + row.height / 2 - item.center.y,
+        });
+        x += item.width + gap;
+      }
+      y += row.height + gap;
+    }
+    return shifts;
+  }
+  return { width, height, offsets };
 }
 
 // Wrap direct children in centered rows. A subgroup occupies one slot and
@@ -115,20 +162,8 @@ function arrangeDestination(bundle: DatasetBundle, model: GraphModel, target: st
   items.sort((a, b) => Number(a.id === incoming) - Number(b.id === incoming) ||
     a.center.y - b.center.y || a.center.x - b.center.x);
 
-  const gap = 22;
   const columns = Math.ceil(Math.sqrt(items.length / 2));
-  const rows = [];
-  for (let i = 0; i < items.length; i += columns) {
-    const children = items.slice(i, i + columns);
-    rows.push({
-      children,
-      width: children.reduce((sum, b) => sum + b.width, 0) + (children.length - 1) * gap,
-      height: Math.max(...children.map(b => b.height)),
-    });
-  }
-  const { top, pad } = padding(byId.get(target)!.depth);
-  const width = Math.max(...rows.map(r => r.width)) + pad * 2;
-  const height = rows.reduce((sum, r) => sum + r.height, 0) + gap * (rows.length - 1) + top + pad;
+  const { width, height, offsets } = centeredRows(items, byId.get(target)!.depth, columns);
   const origin = model.boundsById.get(target)!.center;
 
   // Keep the existing center if possible. If expansion would cover a sibling,
@@ -184,19 +219,7 @@ function arrangeDestination(bundle: DatasetBundle, model: GraphModel, target: st
       y1: b.y1 + gap - 1, y2: b.y2 - gap + 1,
     })))
     ?? nearestClearPoint(origin, directObstacles)!;
-  const shifts = new Map<string, Point>();
-  let y = center.y - height / 2 + top;
-  for (const row of rows) {
-    let x = center.x - row.width / 2;
-    for (const item of row.children) {
-      shifts.set(item.id, {
-        x: x + item.width / 2 - item.center.x,
-        y: y + row.height / 2 - item.center.y,
-      });
-      x += item.width + gap;
-    }
-    y += row.height + gap;
-  }
+  const shifts = offsets(center);
   // groupTree visits parents first, then parent lists all the concepts.
   for (const [id, p] of parent) {
     const shift = shifts.get(id) ?? shifts.get(p);
@@ -213,6 +236,8 @@ type Obstacle = { x1: number; x2: number; y1: number; y2: number };
 // The closest clear point is on the original column or a rectangle edge.
 // Sweep blocked vertical intervals for each candidate, nearest columns first.
 function nearestClearPoint(origin: Point, obstacles: Obstacle[]) {
+  if (!obstacles.some(b => origin.x > b.x1 && origin.x < b.x2 && origin.y > b.y1 && origin.y < b.y2))
+    return origin;
   const columns = new Set([origin.x, ...obstacles.flatMap(b => [b.x1, b.x2])]);
   const byTop = obstacles.slice().sort((a, b) => a.y1 - b.y1);
   const byBottom = obstacles.slice().sort((a, b) => b.y2 - a.y2);
@@ -236,7 +261,38 @@ function nearestClearPoint(origin: Point, obstacles: Obstacle[]) {
   return best;
 }
 
-export function manualContainers(bundle: DatasetBundle, points: Map<string, Point>, colors: Map<string, string>) {
+// Resolve siblings before measuring their parent. Once each parent encloses
+// its children, separating the roots also separates every pair of branches.
+// Omit placement to measure only (while arranging a new destination).
+export function manualContainers(
+  bundle: DatasetBundle, points: Map<string, Point>, colors: Map<string, string>,
+  placement?: { radialCenters?: Map<string, Point>; edited?: string },
+) {
+  const shifts = new Map<string, Point>();
+  const edited = new Set<string>();
+  if (placement?.edited) {
+    const tree = groupTree(bundle.subject.groups);
+    const c = bundle.concepts.concepts.find(c => c.id === placement.edited);
+    for (let id = c?.subgroupId ?? c?.groupId ?? placement.edited; id; id = tree.get(id)?.parent ?? "")
+      edited.add(id);
+  }
+
+  function separate(groups: GroupContainer[], concepts: Item[]) {
+    // Keep direct concept positions and unaffected siblings fixed first.
+    const placed = [...concepts];
+    for (const box of groups.slice().sort((a, b) => Number(edited.has(a.id)) - Number(edited.has(b.id)))) {
+      const obstacles = placed.map(b => {
+        const x = (b.width + box.width) / 2 + gap;
+        const y = (b.height + box.height) / 2 + gap;
+        return { x1: b.center.x - x, x2: b.center.x + x, y1: b.center.y - y, y2: b.center.y + y };
+      });
+      const center = nearestClearPoint(box.center, obstacles)!;
+      shifts.set(box.id, { x: center.x - box.center.x, y: center.y - box.center.y });
+      placed.push({ ...box, center });
+    }
+    return placed;
+  }
+
   const boxes: GroupContainer[] = [];
   const direct = new Map<string, Concept[]>();
   for (const c of bundle.concepts.concepts) {
@@ -245,13 +301,31 @@ export function manualContainers(bundle: DatasetBundle, points: Map<string, Poin
     list.push(c);
     direct.set(key, list);
   }
+  function chips(id: string) {
+    return (direct.get(id) ?? []).map(c => ({
+      id: c.id, center: points.get(c.id)!, width: 222, height: 68,
+    }));
+  }
   function boxFor(group: Group, depth: number, color: string): GroupContainer {
     const children = (group.subgroups ?? []).map(g => boxFor(g, depth + 1, color));
-    const parts = [...children, ...(direct.get(group.id) ?? []).map(c => ({
-      center: points.get(c.id)!, width: 222, height: 68,
-    }))];
+    const concepts = chips(group.id);
+    let parts = [...children, ...concepts];
+    const radial = placement?.radialCenters;
+    if (radial && parts.length && (depth > 0 || children.length)) {
+      // A single ring would interleave the contents of unrelated subgroups.
+      // Pack each level locally, retaining the root's requested grid center.
+      const columns = Math.ceil(Math.sqrt(parts.length / (children.length ? 1 : 2)));
+      const layout = centeredRows(parts, depth, columns);
+      const center = radial.get(group.id) ?? { x: 0, y: 0 };
+      for (const [id, shift] of layout.offsets(center)) shifts.set(id, shift);
+      const box = { id: group.id, name: group.name, depth, color, center,
+        width: layout.width, height: layout.height };
+      boxes.push(box);
+      return box;
+    }
+    if (placement) parts = separate(children, concepts);
     const { top, pad } = padding(depth);
-    let center = bundle.layout?.positions?.[group.id] ?? { x: boxes.length * 320, y: 0 };
+    let center = radial?.get(group.id) ?? bundle.layout?.positions?.[group.id] ?? { x: boxes.length * 320, y: 0 };
     let width = 222 + 2 * pad, height = 68 + top + pad;
     if (parts.length) {
       const left = Math.min(...parts.map(p => p.center.x - p.width / 2)) - pad;
@@ -266,6 +340,25 @@ export function manualContainers(bundle: DatasetBundle, points: Map<string, Poin
     boxes.push(box);
     return box;
   }
-  for (const g of bundle.subject.groups) boxFor(g, 0, colors.get(g.id)!);
+  const roots = bundle.subject.groups.map(g => boxFor(g, 0, colors.get(g.id)!));
+  if (placement) separate(roots, chips(""));
+
+  // Descendants inherit each translation exactly once, without mutating saved points.
+  const byId = new Map(boxes.map(b => [b.id, b]));
+  for (const [id, { parent }] of groupTree(bundle.subject.groups)) {
+    const delta = shifts.get(id) ?? { x: 0, y: 0 };
+    const inherited = shifts.get(parent) ?? { x: 0, y: 0 };
+    const box = byId.get(id)!;
+    const total = { x: delta.x + inherited.x, y: delta.y + inherited.y };
+    box.center = { x: box.center.x + total.x, y: box.center.y + total.y };
+    shifts.set(id, total);
+  }
+  for (const c of bundle.concepts.concepts) {
+    const shift = shifts.get(c.subgroupId ?? c.groupId);
+    const own = shifts.get(c.id);
+    if (!shift && !own) continue;
+    const p = points.get(c.id)!;
+    points.set(c.id, { x: p.x + (own?.x ?? 0) + (shift?.x ?? 0), y: p.y + (own?.y ?? 0) + (shift?.y ?? 0) });
+  }
   return boxes.sort((a, b) => a.depth - b.depth);
 }

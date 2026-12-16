@@ -1,9 +1,10 @@
+import { readFileSync } from "node:fs";
 import { noMoves, recordMove, restoreMove } from "../src/engine/moves";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { buildGraphModel, buildGraphModelWithLayout } from "../src/engine/graphModel";
 import { addConceptToBundle, addGroupToBundle, addNodeToBundle, conceptToGroup, deleteConceptFromBundle, dissolveGroup } from "../src/engine/mutations";
-import { dropTarget, members, moveEntity, pin, placeNewNode } from "../src/engine/spatial";
+import { dropTarget, groupTree, members, moveEntity, pin, placeNewNode } from "../src/engine/spatial";
 import { ConceptsFileSchema, LayoutFileSchema, SubjectSchema, validateDataset, type DatasetBundle } from "../src/schema";
 
 const fixture: DatasetBundle = {
@@ -253,4 +254,77 @@ test("undo restores automatic layout without overwriting edited content", async 
   assert.deepEqual(undo.bundle.concepts.concepts[0].notes, [{ text: "Added later" }]);
   const redo = restoreMove(undo.moves, "redo", undo.bundle)!;
   assert.deepEqual(reload(redo.bundle).boundsById, reload(moved).boundsById);
+});
+
+function assertGroupSpacing(model: ReturnType<typeof buildGraphModel>) {
+  const tree = groupTree(model.subject.groups);
+  const ancestors = (id: string) => {
+    const ids = new Set<string>();
+    for (let p = tree.get(id)?.parent; p; p = tree.get(p)?.parent) ids.add(p);
+    return ids;
+  };
+  for (const [id, a] of model.boundsById) {
+    const parents = model.conceptById.get(id)?.groupPathIds ?? [...ancestors(id)];
+    for (const box of model.containers) {
+      if (id === box.id || ancestors(box.id).has(id)) continue;
+      const dx = Math.abs(a.center.x - box.center.x);
+      const dy = Math.abs(a.center.y - box.center.y);
+      if (parents.includes(box.id)) {
+        assert.ok(dx + a.halfW <= box.width / 2 && dy + a.halfH <= box.height / 2,
+          id + " outside " + box.id);
+      } else {
+        assert.ok(dx >= a.halfW + box.width / 2 + 21.99 || dy >= a.halfH + box.height / 2 + 21.99,
+          id + " too close to " + box.id);
+      }
+    }
+  }
+}
+
+test("ML demo separates every unrelated pair in radial, pinned and automatic layouts", async () => {
+  const read = (name: string) => JSON.parse(readFileSync(new URL(`../demo/ml-llm/${name}.json`, import.meta.url), "utf8"));
+  const demo: DatasetBundle = {
+    subject: read("subject"), concepts: read("concepts"), taxonomy: read("taxonomy"),
+    relationships: read("relationships"), learningPath: read("learning-path"), layout: read("layout"),
+  };
+  assert.equal(demo.layout?.mode, "radial-groups");
+  const model = await buildGraphModelWithLayout(demo);
+  assertSeparate(model, "data-essentials", "learning-from-structure", "prediction-tasks");
+  assertGroupSpacing(model);
+  const pinned = reload(pin(demo, model));
+  assertGroupSpacing(pinned);
+  assert.deepEqual(pinned.boundsById, model.boundsById);
+  const automatic = await buildGraphModelWithLayout({ ...demo, layout: undefined });
+  assertGroupSpacing(automatic);
+  assertGroupSpacing(reload(pin(demo, automatic)));
+});
+
+test("saved collisions at several depths resolve without rewriting the file or changing internal offsets", () => {
+  const saved = addLeaf(fixture, "Partner", "inner", 17, 125);
+  saved.subject.groups[0].subgroups![0].subgroups!.push({ id: "peer", name: "Peer" });
+  saved.subject.groups[1].subgroups = [{ id: "other", name: "Other" }];
+  Object.assign(saved.layout!.positions!, { peer: { x: 12, y: 20 }, other: { x: 12, y: 20 } });
+  const original = structuredClone(saved);
+  const model = buildGraphModel(saved);
+  assertGroupSpacing(model);
+  assert.deepEqual(saved, original);
+  assert.deepEqual(model.points.get("leaf"), { x: 12, y: 20 });
+  assert.deepEqual(model.points.get("partner"), { x: 17, y: 125 });
+  assert.deepEqual(reload(pin(saved, model)).boundsById, model.boundsById);
+});
+
+test("manual group collisions, ancestor growth, reparenting and history keep neighboring branches clear", () => {
+  const start = addLeaf(fixture, "Partner", "inner", 12, 125);
+  const before = reload(start);
+  const moved = moveEntity(start, before, "outer", "", { x: 688, y: 0 });
+  const after = reload(moved);
+  assertGroupSpacing(after);
+  assert.deepEqual(after.boundsById.get("empty"), before.boundsById.get("empty"));
+  assert.equal(after.points.get("partner")!.y - after.points.get("leaf")!.y, 105);
+  const undo = restoreMove(recordMove(noMoves, start), "undo", moved)!;
+  assert.deepEqual(reload(undo.bundle).boundsById, before.boundsById);
+  const redo = restoreMove(undo.moves, "redo", undo.bundle)!;
+  assert.deepEqual(reload(redo.bundle).boundsById, after.boundsById);
+  const wider = moveEntity(start, before, "partner", "inner", { x: 800, y: 0 });
+  assertGroupSpacing(reload(wider));
+  assertGroupSpacing(reload(moveEntity(wider, reload(wider), "inner", "empty", { x: 0, y: 0 })));
 });

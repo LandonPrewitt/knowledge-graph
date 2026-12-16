@@ -17,7 +17,7 @@ export type AutoLayoutResult = {
 };
 
 const NODE_WIDTH = 222;
-const NODE_HEIGHT = 66;
+const NODE_HEIGHT = 68;
 
 const elk = new ELK();
 
@@ -66,7 +66,7 @@ function buildSubgroupNode(
     layoutOptions: {
       "elk.algorithm": "rectpacking",
       "elk.aspectRatio": childContainers.length > 0 ? "1.6" : "1.8",
-      "elk.spacing.nodeNode": depth === 1 ? "16" : "12",
+      "elk.spacing.nodeNode": "22",
       "elk.padding": `[top=${pad.top},left=${pad.side},bottom=${pad.bottom},right=${pad.side}]`,
     },
     children,
@@ -107,7 +107,7 @@ function buildGroupNode(
     layoutOptions: {
       "elk.algorithm": "rectpacking",
       "elk.aspectRatio": "1.55",
-      "elk.spacing.nodeNode": "18",
+      "elk.spacing.nodeNode": "22",
       "elk.padding": `[top=${pad.top},left=${pad.side},bottom=${pad.bottom},right=${pad.side}]`,
     },
     children: [...childContainers, ...conceptNodes],

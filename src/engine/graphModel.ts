@@ -319,7 +319,10 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
     }
 
     const unplaced = groupConcepts.filter((c) => !points.has(c.id));
-    if (unplaced.length > 0) {
+    if (layout?.mode === "radial-groups" && g.subgroups?.length) {
+      // Nested rows are positioned from local origins in manualContainers.
+      for (const c of unplaced) points.set(c.id, { x: 0, y: 0 });
+    } else if (unplaced.length > 0) {
       const hasAnchor = anchorId && unplaced.some((c) => c.id === anchorId);
       if (hasAnchor && anchorId) {
         points.set(anchorId, center);
@@ -473,7 +476,9 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
       ? subject.defaultConceptId
       : concepts[0]?.id) ?? "";
 
-  const containers = manualContainers(bundle, points, groupColorById);
+  const containers = manualContainers(bundle, points, groupColorById, {
+    radialCenters: layout?.mode === "radial-groups" ? new Map(groups.map(g => [g.id, g.center])) : undefined,
+  });
   for (const box of containers) {
     const group = groupById.get(box.id);
     if (group) Object.assign(group, { center: box.center, width: box.width, height: box.height });
