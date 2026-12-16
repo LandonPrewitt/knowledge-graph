@@ -254,7 +254,12 @@
 }
 
 @supports (top: anchor(bottom)) {
+  .conceptActions [popovertarget] {
+    anchor-name: --concept-trigger;
+  }
+
   .conceptPopover {
+    position-anchor: --concept-trigger;
     inset: anchor(bottom) anchor(right) auto auto;
     margin-top: 5px;
     position-try-fallbacks: flip-block, flip-inline;
