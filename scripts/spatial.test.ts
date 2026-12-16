@@ -170,3 +170,18 @@ test("moving a group into a populated group keeps the subtree clear of concepts"
   assertSeparate(moved, "middle", "resident");
   assert.deepEqual(moved.conceptById.get("leaf")!.groupPathIds, ["empty", "middle", "inner"]);
 });
+
+test("a widening ancestor stays clear of nodes beside a stationary sibling", () => {
+  let before = structuredClone(fixture);
+  before.subject.groups[0].subgroups = [{ id: "inner", name: "Inner" }];
+  before.layout!.positions!.leaf = { x: 0, y: 0 };
+  before = addLeaf(before, "Sibling", "outer", -400, 0);
+  before = addLeaf(before, "Outside", "", -400, 130);
+  before = addLeaf(before, "Incoming", "", 500, 0);
+  const model = reload(before);
+  const after = reload(moveEntity(before, model, "incoming", "inner", { x: -500, y: 0 }));
+  assertSeparate(after, "outer", "outside");
+  assertSeparate(after, "sibling", "inner");
+  assert.deepEqual(after.points.get("outside"), model.points.get("outside"));
+  assert.deepEqual(after.points.get("sibling"), model.points.get("sibling"));
+});

@@ -127,28 +127,57 @@ function arrangeDestination(bundle: DatasetBundle, model: GraphModel, target: st
 
   // Keep the existing center if possible. If expansion would cover a sibling,
   // slide just the destination clear of it, leaving other branches untouched.
-  const obstacles = [];
+  const obstacles: Obstacle[] = [];
+  const directObstacles: Obstacle[] = [];
+  // An ancestor also spans the fixed siblings along the path to the target.
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   let left = width / 2, right = left, above = height / 2, below = above;
   for (let child = target; child; child = parent.get(child)!) {
     const container = parent.get(child)!;
+    const siblings = [];
     for (const [id, p] of parent) {
       if (p !== container || id === child) continue;
       const b = byId.get(id) ?? { center: positions[id], width: 222, height: 68 };
-      obstacles.push({
-        x1: b.center.x - b.width / 2 - right - gap,
-        x2: b.center.x + b.width / 2 + left + gap,
-        y1: b.center.y - b.height / 2 - below - gap,
-        y2: b.center.y + b.height / 2 + above + gap,
-      });
+      const x1 = b.center.x - b.width / 2, x2 = b.center.x + b.width / 2;
+      const y1 = b.center.y - b.height / 2, y2 = b.center.y + b.height / 2;
+      siblings.push({ x1, x2, y1, y2 });
+      const obstacle = {
+        x1: x1 - right - gap, x2: x2 + left + gap,
+        y1: y1 - below - gap, y2: y2 + above + gap,
+      };
+      directObstacles.push({ ...obstacle });
+      // Moving the destination cannot clear an edge already spanned by
+      // stationary siblings. Leave a smaller gap for tightly packed maps.
+      if (maxX > x1) obstacle.x1 = -Infinity;
+      if (minX < x2) obstacle.x2 = Infinity;
+      if (maxY > y1) obstacle.y1 = -Infinity;
+      if (minY < y2) obstacle.y2 = Infinity;
+      obstacles.push(obstacle);
     }
     if (!container) break;
     const inset = padding(byId.get(container)!.depth);
+    for (const b of siblings) {
+      minX = Math.min(minX, b.x1);
+      maxX = Math.max(maxX, b.x2);
+      minY = Math.min(minY, b.y1);
+      maxY = Math.max(maxY, b.y2);
+    }
+    minX -= inset.pad;
+    maxX += inset.pad;
+    minY -= inset.top;
+    maxY += inset.pad;
     left += inset.pad;
     right += inset.pad;
     above += inset.top;
     below += inset.pad;
   }
-  const center = nearestClearPoint(origin, obstacles);
+  // Existing overlaps can make clearing every ancestor impossible.
+  const center = nearestClearPoint(origin, obstacles)
+    ?? nearestClearPoint(origin, obstacles.map(b => ({
+      x1: b.x1 + gap - 1, x2: b.x2 - gap + 1,
+      y1: b.y1 + gap - 1, y2: b.y2 - gap + 1,
+    })))
+    ?? nearestClearPoint(origin, directObstacles)!;
   const shifts = new Map<string, Point>();
   let y = center.y - height / 2 + top;
   for (const row of rows) {
@@ -173,21 +202,32 @@ function arrangeDestination(bundle: DatasetBundle, model: GraphModel, target: st
   positions[target] = center;
 }
 
-function nearestClearPoint(origin: Point, obstacles: { x1: number; x2: number; y1: number; y2: number }[]) {
-  const horizontal = obstacles.filter(b => origin.y > b.y1 && origin.y < b.y2);
-  const vertical = obstacles.filter(b => origin.x > b.x1 && origin.x < b.x2);
-  let left = origin.x, right = origin.x, top = origin.y, bottom = origin.y;
-  for (const b of horizontal.sort((a, b) => a.x1 - b.x1))
-    if (right > b.x1 && right < b.x2) right = b.x2;
-  for (const b of horizontal.sort((a, b) => b.x2 - a.x2))
-    if (left > b.x1 && left < b.x2) left = b.x1;
-  for (const b of vertical.sort((a, b) => a.y1 - b.y1))
-    if (bottom > b.y1 && bottom < b.y2) bottom = b.y2;
-  for (const b of vertical.sort((a, b) => b.y2 - a.y2))
-    if (top > b.y1 && top < b.y2) top = b.y1;
-  const distance = (p: Point) => Math.hypot(p.x - origin.x, p.y - origin.y);
-  return [{ ...origin, x: left }, { ...origin, x: right }, { ...origin, y: top }, { ...origin, y: bottom }]
-    .sort((a, b) => distance(a) - distance(b))[0];
+type Obstacle = { x1: number; x2: number; y1: number; y2: number };
+
+// The closest clear point is on the original column or a rectangle edge.
+// Sweep blocked vertical intervals for each candidate, nearest columns first.
+function nearestClearPoint(origin: Point, obstacles: Obstacle[]) {
+  const columns = new Set([origin.x, ...obstacles.flatMap(b => [b.x1, b.x2])]);
+  const byTop = obstacles.slice().sort((a, b) => a.y1 - b.y1);
+  const byBottom = obstacles.slice().sort((a, b) => b.y2 - a.y2);
+  let best: Point | undefined;
+  let distance = Infinity;
+  const dx = (x: number) => Math.abs(x - origin.x);
+  for (const x of [...columns].filter(Number.isFinite).sort((a, b) => dx(a) - dx(b))) {
+    if (dx(x) >= distance) break;
+    let top = origin.y, bottom = origin.y;
+    for (const b of byTop)
+      if (x > b.x1 && x < b.x2 && bottom > b.y1 && bottom < b.y2) bottom = b.y2;
+    for (const b of byBottom)
+      if (x > b.x1 && x < b.x2 && top > b.y1 && top < b.y2) top = b.y1;
+    const y = origin.y - top < bottom - origin.y ? top : bottom;
+    const candidate = Math.hypot(dx(x), y - origin.y);
+    if (candidate < distance) {
+      distance = candidate;
+      best = { x, y };
+    }
+  }
+  return best;
 }
 
 export function manualContainers(bundle: DatasetBundle, points: Map<string, Point>, colors: Map<string, string>) {
