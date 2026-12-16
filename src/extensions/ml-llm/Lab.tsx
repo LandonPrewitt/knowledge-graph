@@ -1,6 +1,43 @@
-﻿import { Intro, Check, path, lessons } from "./Guide";
-import { useState } from "react";
-import "../../lab.css";
+import { motion, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+
+import { ArrowRightIcon } from "../../components/icons/arrow-right";
+import { CheckIcon } from "../../components/icons/check";
+import { CircleCheckIcon } from "../../components/icons/circle-check";
+import { ExternalLinkIcon } from "../../components/icons/external-link";
+import { HomeIcon } from "../../components/icons/home";
+import { RotateCcwIcon } from "../../components/icons/rotate-ccw";
+import { SparklesIcon } from "../../components/icons/sparkles";
+import type { AnimatedIconHandle } from "../../components/icons/types";
+import { XIcon } from "../../components/icons/x";
+import { Disclosure } from "../../components/ui/Disclosure";
+import { IconButton } from "../../components/ui/IconButton";
+import { cn } from "../../lib/cn";
+import { Legend, Segmented, Slider } from "./controls";
+import { Intro, Check, path, lessons } from "./Guide";
+import { useTween } from "./useTween";
+import {
+  bar,
+  barFill,
+  barRow,
+  bars as barsClass,
+  barValue,
+  caption,
+  card,
+  challenge,
+  eyebrow,
+  footerRow,
+  lead,
+  link,
+  metric,
+  notes,
+  noteHeading,
+  noteText,
+  page,
+  plot,
+  side,
+  title,
+} from "./styles";
 
 const topics = [
   [
@@ -58,7 +95,10 @@ const defaults = [
 const seq = (n: number) => Array.from({ length: n }, (_, i) => i);
 const fmt = (x: number) => +x.toFixed(3) + "";
 const pct = (x: number) => fmt(x * 100) + "%";
+// Data-visualization series colors: the theme's accent, secondary and warning tokens.
 const colors = ["var(--mint)", "var(--iris)", "var(--gold)"];
+const fluid = [0.22, 1, 0.36, 1] as const;
+
 function Towers({
   values,
   names,
@@ -68,18 +108,21 @@ function Towers({
   names: string[];
   unit: string;
 }) {
-  const max = Math.max(16, ...values);
+  // Heights and the shared scale glide between settings instead of jumping.
+  const shown = useTween([...values, Math.max(16, ...values)], 500, true);
+  const max = shown[values.length] || 1;
   return (
     <div>
       <svg
         viewBox="0 0 720 320"
         role="img"
+        className="max-h-[418px] w-full"
         aria-label={values
           .map((v, i) => names[i] + " " + fmt(v) + unit)
           .join(", ")}
       >
-        {values.map((v, i) => {
-          const h = (210 * v) / max,
+        {values.map((_, i) => {
+          const h = (210 * shown[i]) / max,
             c = colors[i];
           return (
             <g
@@ -123,13 +166,7 @@ function Towers({
           );
         })}
       </svg>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-around",
-          fontWeight: 600,
-        }}
-      >
+      <div className="flex justify-around font-semibold tabular-nums">
         {values.map((v, i) => (
           <span key={i} style={{ color: colors[i] }}>
             {names[i]} · {fmt(v)} {unit}
@@ -139,6 +176,46 @@ function Towers({
     </div>
   );
 }
+
+function WeightPlot({ x, y }: { x: number[]; y: number[] }) {
+  // The rounded dots slide to their new levels when the bit width changes.
+  const shown = useTween(y, 450);
+  return (
+    <svg
+      viewBox="0 0 720 330"
+      role="img"
+      className="max-h-[418px] w-full"
+      aria-label="Original and rounded weights by index"
+    >
+      {[-1, -0.5, 0, 0.5, 1].map((t) => (
+        <g key={t}>
+          <text x="8" y={165 - t * 140 + 5} fill="currentColor">
+            {t}
+          </text>
+          <path
+            d={"M55 " + (165 - t * 140) + "h646"}
+            stroke="currentColor"
+            opacity=".18"
+          />
+        </g>
+      ))}
+      {[x, shown].map((l, j) => (
+        <polyline
+          key={j}
+          points={l.map((t, i) => 57 + i * 16 + "," + (165 - t * 140)).join(" ")}
+          stroke={colors[j]}
+          strokeWidth="3"
+          fill="none"
+          strokeDasharray={j ? "6 4" : ""}
+        />
+      ))}
+      {shown.map((t, i) => (
+        <circle key={i} cx={57 + i * 16} cy={165 - t * 140} r="4" fill={colors[1]} />
+      ))}
+    </svg>
+  );
+}
+
 function experiment(
   id: number,
   v: number[],
@@ -151,16 +228,13 @@ function experiment(
     options: number[],
     labels = options.map(String),
   ) => (
-    <div className="control">
-      <strong>{name}</strong>
-      <div className="options">
-        {options.map((n, k) => (
-          <button key={n} aria-pressed={v[i] === n} onClick={() => set(i, n)}>
-            {labels[k]}
-          </button>
-        ))}
-      </div>
-    </div>
+    <Segmented
+      label={name}
+      value={v[i]}
+      options={options}
+      labels={labels}
+      onChange={(n) => set(i, n)}
+    />
   );
   const range = (
     i: number,
@@ -170,41 +244,37 @@ function experiment(
     label: string,
     step = 1,
   ) => (
-    <label className="control">
-      <strong>
-        {name}
-        <output>{label}</output>
-      </strong>
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={v[i]}
-        onChange={(e) => set(i, +e.target.value)}
-      />
-    </label>
+    <Slider
+      label={name}
+      value={v[i]}
+      min={min}
+      max={max}
+      step={step}
+      valueText={label}
+      onChange={(n) => set(i, n)}
+    />
   );
   const bars = (
-    names: string[],
+    names: ReactNode[],
     x: number[],
     y?: number[],
     unit = (z: number) => pct(z),
   ) => (
-    <div className="bars">
+    <div className={barsClass()}>
       {x.map((z, i) => (
-        <div key={i}>
-          <span>{names[i]}</span>
+        <div key={i} className={barRow}>
+          <span className="inline-flex items-center gap-1">{names[i]}</span>
           <div>
             {[z, ...(y ? [y[i]] : [])].map((t, j) => (
-              <div className="bar" key={j}>
+              <div className={bar} key={j}>
                 <i
+                  className={barFill()}
                   style={{
                     width: Math.abs(t) * 100 + "%",
                     background: colors[t < 0 ? 2 : j],
                   }}
                 />
-                <small>{unit(t)}</small>
+                <small className={barValue}>{unit(t)}</small>
               </div>
             ))}
           </div>
@@ -272,50 +342,18 @@ function experiment(
           {choices(1, "Parameters (billions)", [3, 8, 32, 70])}
         </>
       ),
-      fig: (
-        <svg
-          viewBox="0 0 720 330"
-          role="img"
-          aria-label="Original and rounded weights by index"
-        >
-          {[-1, -0.5, 0, 0.5, 1].map((t) => (
-            <g key={t}>
-              <text x="8" y={165 - t * 140 + 5} fill="currentColor">
-                {t}
-              </text>
-              <path
-                d={"M55 " + (165 - t * 140) + "h646"}
-                stroke="currentColor"
-                opacity=".18"
-              />
-            </g>
-          ))}
-          {[x, y].map((l, j) => (
-            <polyline
-              key={j}
-              points={l
-                .map((t, i) => 57 + i * 16 + "," + (165 - t * 140))
-                .join(" ")}
-              stroke={colors[j]}
-              strokeWidth="3"
-              fill="none"
-              strokeDasharray={j ? "6 4" : ""}
-            />
-          ))}
-          {y.map((t, i) => (
-            <circle
-              key={i}
-              cx={57 + i * 16}
-              cy={165 - t * 140}
-              r="4"
-              fill={colors[1]}
-            />
-          ))}
-        </svg>
+      fig: <WeightPlot x={x} y={y} />,
+      caption: (
+        <>
+          <Legend
+            items={[
+              { color: colors[0], label: "Original", mark: "line" },
+              { color: colors[1], label: "Rounded", mark: "dot" },
+            ]}
+          />
+          <span>Average rounding error {err.toFixed(5)}</span>
+        </>
       ),
-      caption:
-        "Solid = original · Dots = rounded · Average rounding error " +
-        err.toFixed(5),
       tryIt: "Fit 8 billion weights into 4 GB with average error below 0.05.",
       success: b === 8 && a <= 4 && err < 0.05,
       math: "Raw GB = billions of parameters × bits ÷ 8. The plot rounds 41 toy weights to the nearest multiple of 1 ÷ (2ᵇ⁻¹ − 1). The symmetric grid leaves one code unused. Packing and scale overhead are omitted.",
@@ -340,12 +378,16 @@ function experiment(
         </>
       ),
       fig: (
-        <div className="matrix">
+        <div className="flex flex-wrap items-center justify-center gap-[22px] text-center max-[900px]:[zoom:0.72]">
           {["Frozen W", "B", "A"].map((s, i) => (
-            <div key={s}>
-              {i > 0 && <b>{i === 1 ? "+" : "×"}</b>}
+            <div
+              key={s}
+              className="flex flex-wrap items-center justify-center gap-[22px]"
+            >
+              {i > 0 && <b className="font-semibold">{i === 1 ? "+" : "×"}</b>}
               <div>
                 <i
+                  className="mx-auto my-3 block bg-[linear-gradient(#1114_1px,transparent_1px),linear-gradient(90deg,#1114_1px,transparent_1px)] bg-[length:10px_10px] transition-[width,height] duration-300 ease-fluid motion-reduce:transition-none"
                   style={{
                     width: i === 1 ? 8 + a * 0.6 : 150,
                     height: i === 2 ? 8 + a * 0.6 : 150,
@@ -353,7 +395,7 @@ function experiment(
                   }}
                 />
                 {s}
-                <small>
+                <small className="block font-mono text-sm">
                   {i === 0
                     ? "4096 × 4096"
                     : i === 1
@@ -397,7 +439,17 @@ function experiment(
         </>
       ),
       fig: bars(["blue", "clear", "gray", "wide"], teacher, student),
-      caption: "“The sky is …” · Top bar = teacher · Bottom = student",
+      caption: (
+        <>
+          <span>“The sky is …”</span>
+          <Legend
+            items={[
+              { color: colors[0], label: "Teacher" },
+              { color: colors[1], label: "Student" },
+            ]}
+          />
+        </>
+      ),
       tryIt: "At temperature 1, bring the divergence below 0.01 nats.",
       success: a === 1 && kl < 0.01,
       math: "Divide each raw score (logit) by temperature, then apply softmax. KL = Σ p log(p/q), where p is teacher probability and q is student probability. The slider interpolates logits to illustrate matching. It does not run an optimizer.",
@@ -418,13 +470,28 @@ function experiment(
       metric: (adv[0] > 0 ? "+" : "") + fmt(adv[0]),
       controls: range(0, "Verified answers out of six", 0, 6, a + " / 6"),
       fig: bars(
-        adv.map((_, i) => "#" + (i + 1) + (i < a ? " ✓" : " ×")),
+        adv.map((_, i) => (
+          <>
+            #{i + 1}
+            {i < a ? (
+              <CheckIcon size={14} aria-label="correct" className="text-accent" />
+            ) : (
+              <XIcon size={14} aria-label="wrong" className="text-warning" />
+            )}
+          </>
+        )),
         adv.map((t) => t / Math.sqrt(5)),
         undefined,
         (t) => fmt(t * Math.sqrt(5)),
       ),
-      caption:
-        "Relative advantage · Mint = reinforce · Amber = discourage · Length = magnitude",
+      caption: (
+        <Legend
+          items={[
+            { color: colors[0], label: "Reinforce" },
+            { color: colors[2], label: "Discourage" },
+          ]}
+        />
+      ),
       tryIt: "Make every answer correct. What happens to the learning signal?",
       success: a === 6,
       math: "Advantage = (reward − group mean) ÷ group standard deviation. This toy version uses binary rewards and sets all advantages to zero for a tie. Policy clipping and any KL penalty are omitted.",
@@ -449,17 +516,34 @@ function experiment(
         </>
       ),
       fig: (
-        <div className="experts">
-          {scores.map((s, i) => (
-            <div key={i} className={order.indexOf(i) < a ? "on" : ""}>
-              E{i + 1}
-              <small>{s.toFixed(2)}</small>
-            </div>
-          ))}
+        <div className="grid grid-cols-4 gap-3 p-[5%] text-center">
+          {scores.map((s, i) => {
+            const on = order.indexOf(i) < a;
+            return (
+              <div
+                key={i}
+                className={cn(
+                  "rounded-card border py-[26px] text-[22px] transition-[background-color,color,border-color,scale] duration-300 motion-reduce:transition-none",
+                  on
+                    ? "scale-[1.03] border-accent bg-accent text-on-accent"
+                    : "border-line",
+                )}
+              >
+                E{i + 1}
+                <small className="block font-mono text-sm tabular-nums">
+                  {s.toFixed(2)}
+                </small>
+              </div>
+            );
+          })}
         </div>
       ),
-      caption:
-        "Illustrative router scores · Highlighted experts process this token",
+      caption: (
+        <>
+          <span>Illustrative router scores</span>
+          <Legend items={[{ color: colors[0], label: "Processes this token" }]} />
+        </>
+      ),
       tryIt: "Activate exactly one quarter of the experts, then switch tokens.",
       success: a === 2 && b !== 0,
       math: "Eight experts each contain 1B parameters. The top k scores select k billion active expert parameters. Shared attention, embeddings and communication costs are excluded.",
@@ -512,6 +596,55 @@ export const mlLlmConceptLessons: Record<string, string> = {
   llm: "intro",
 };
 
+/** The goal box: a sparkle while open, a drawn check once the goal is met. */
+function Challenge({ done, children }: { done: boolean; children: ReactNode }) {
+  const check = useRef<AnimatedIconHandle>(null);
+  useEffect(() => {
+    if (done) check.current?.startAnimation();
+  }, [done]);
+  const layer = "col-start-1 row-start-1 transition-[opacity,scale] duration-300 motion-reduce:transition-none";
+  return (
+    <div className={challenge(done) + " flex items-start gap-3"}>
+      <span
+        aria-hidden="true"
+        className={cn("mt-0.5 grid", done ? "text-accent" : "text-secondary")}
+      >
+        <SparklesIcon size={20} className={cn(layer, done ? "scale-50 opacity-0" : "opacity-100")} />
+        <CircleCheckIcon
+          ref={check}
+          size={20}
+          className={cn(layer, done ? "opacity-100" : "scale-50 opacity-0")}
+        />
+      </span>
+      <p aria-live="polite">
+        <span className="sr-only">{done ? "Solved: " : "Try it: "}</span>
+        {children}
+      </p>
+    </div>
+  );
+}
+
+/** External source link; its icon animates while the link is hovered or focused. */
+function SourceLink({ href, children }: { href: string; children: ReactNode }) {
+  const icon = useRef<AnimatedIconHandle>(null);
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className={link}
+      onPointerEnter={() => icon.current?.startAnimation()}
+      onPointerLeave={() => icon.current?.stopAnimation()}
+      onFocus={() => icon.current?.startAnimation()}
+      onBlur={() => icon.current?.stopAnimation()}
+    >
+      {children}
+      <ExternalLinkIcon ref={icon} size={15} aria-hidden="true" />
+      <span className="sr-only">(opens in a new tab)</span>
+    </a>
+  );
+}
+
 export function MlLlmLabView({
   tabId,
   onSelectTab,
@@ -520,6 +653,7 @@ export function MlLlmLabView({
   onSelectTab: (tabId: string) => void;
 }) {
   const [state, update] = useState(defaults);
+  const reduceMotion = useReducedMotion();
   const id = tabId === "intro" ? -1 : Number(tabId);
   const set = (i: number, n: number) =>
     update((old) =>
@@ -532,7 +666,7 @@ export function MlLlmLabView({
   const lesson = lessons[id];
   const go = (n: number) => {
     onSelectTab(n < 0 ? "intro" : String(n));
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
   };
   const e = id < 0 ? null : experiment(id, state[id], set);
   const [name, desc, paper, url] = topics[id] ?? [];
@@ -541,83 +675,120 @@ export function MlLlmLabView({
     return <Intro start={() => go(path[0])} />;
   }
 
+  const changed = state[id].some((x, j) => x !== defaults[id][j]);
+
   return (
-    <section key={id}>
-      <div className="heading">
-        Lesson {idx + 1} of {path.length} · {name}
+    <motion.section
+      key={id}
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: fluid }}
+      className={page}
+    >
+      <div className="mb-3 flex items-center gap-3">
+        <div
+          role="img"
+          aria-label={"Lesson " + (idx + 1) + " of " + path.length}
+          className="flex gap-1"
+        >
+          {path.map((_, k) => (
+            <span
+              key={k}
+              className={cn(
+                "h-1.5 w-5 rounded-full transition-colors duration-300",
+                k <= idx ? "bg-accent" : "bg-line",
+              )}
+            />
+          ))}
+        </div>
+        <span className={eyebrow + " text-accent"}>{name}</span>
       </div>
-      <h1>{lesson.goal}</h1>
-      <p>{lesson.why}</p>
-      <div className="notes explain">
+      <h1 className={title}>{lesson.goal}</h1>
+      <p className={lead}>{lesson.why}</p>
+      <div className={notes + " mt-6"}>
         <div>
-          <h3>How it works</h3>
-          <p>{lesson.how}</p>
+          <h3 className={noteHeading}>How it works</h3>
+          <p className={noteText}>{lesson.how}</p>
         </div>
         <div>
-          <h3>What to look for</h3>
-          <p>{lesson.guide}</p>
+          <h3 className={noteHeading}>What to look for</h3>
+          <p className={noteText}>{lesson.guide}</p>
         </div>
       </div>
-      <article>
-        <div className="plot">
-          <div className="heading">{e.title}</div>
-          <h2 aria-live="polite">{e.metric}</h2>
-          <div className="figure">{e.fig}</div>
-          <footer>{e.caption}</footer>
+      <article className={card}>
+        <div className={plot}>
+          <div className={eyebrow}>{e.title}</div>
+          <h2 aria-live="polite" className={metric}>
+            <motion.span
+              key={e.metric}
+              initial={{ opacity: 0.35, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, ease: fluid }}
+              className="inline-block"
+            >
+              {e.metric}
+            </motion.span>
+          </h2>
+          <div className="grid min-h-[345px] flex-1 items-center max-[900px]:min-h-[200px]">
+            {e.fig}
+          </div>
+          <footer
+            className={caption + " flex flex-wrap items-center justify-center gap-x-4 gap-y-1"}
+          >
+            {e.caption}
+          </footer>
         </div>
-        <aside>
-          <div className="row">
-            <div className="heading">Experiment</div>
-            <button
+        <aside className={side}>
+          <div className="-my-2 flex justify-end">
+            <IconButton
+              icon={RotateCcwIcon}
+              label="Reset experiment"
+              variant="ghost"
+              disabled={!changed}
               onClick={() =>
                 update(state.map((x, i) => (i === id ? defaults[i] : x)))
               }
-            >
-              ↺ Reset
-            </button>
+            />
           </div>
           {e.controls}
-          <div className={"challenge " + (e.success ? "done" : "")}>
-            <strong>{e.success ? "✓ Solved" : "Try it"}</strong>
-            {e.tryIt}
-          </div>
+          <Challenge done={e.success}>{e.tryIt}</Challenge>
         </aside>
       </article>
       <Check id={id} />
-      <details>
-        <summary>Go deeper · Technical terms and calculations</summary>
-        <p>{desc}</p>
-        <div className="notes explain">
+      <Disclosure
+        title="Go deeper"
+        chevronStart
+        className="mt-7 border-t border-line pt-5"
+        headerClassName="rounded-md text-muted hover:text-accent"
+      >
+        <p className={lead}>{desc}</p>
+        <div className={notes + " mt-6"}>
           <div>
-            <h3>What changes</h3>
-            <p>{e.note}</p>
+            <h3 className={noteHeading}>What changes</h3>
+            <p className={noteText}>{e.note}</p>
           </div>
           <div>
-            <h3>Behind the numbers</h3>
-            <p>{e.math}</p>
+            <h3 className={noteHeading}>Behind the numbers</h3>
+            <p className={noteText}>{e.math}</p>
           </div>
         </div>
-      </details>
-      <div className="links">
-        <a
-          href={"https://arxiv.org/abs/" + url}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {paper} ↗
-        </a>
-        {e.extra && (
-          <a href={e.extra[1]} target="_blank" rel="noreferrer">
-            {e.extra[0]} ↗
-          </a>
-        )}
-        <button onClick={() => go(next ?? -1)}>
-          {next === undefined
-            ? "Back to the first exercise"
-            : "Next · " + topics[next][0]}{" "}
-          →
-        </button>
+      </Disclosure>
+      <div className={footerRow}>
+        <SourceLink href={"https://arxiv.org/abs/" + url}>{paper}</SourceLink>
+        {e.extra && <SourceLink href={e.extra[1]}>{e.extra[0]}</SourceLink>}
+        <IconButton
+          icon={next === undefined ? HomeIcon : ArrowRightIcon}
+          label={
+            next === undefined
+              ? "Back to the start"
+              : "Next lesson: " + topics[next][0]
+          }
+          variant="solid"
+          size="lg"
+          className="ml-auto"
+          onClick={() => go(next ?? -1)}
+        />
       </div>
-    </section>
+    </motion.section>
   );
 }

@@ -1,4 +1,35 @@
-﻿import { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { useState } from "react";
+
+import { ArrowRightIcon } from "../../components/icons/arrow-right";
+import { CircleHelpIcon } from "../../components/icons/circle-help";
+import { PlayIcon } from "../../components/icons/play";
+import { RotateCcwIcon } from "../../components/icons/rotate-ccw";
+import { IconButton } from "../../components/ui/IconButton";
+import { cn } from "../../lib/cn";
+import { Legend } from "./controls";
+import {
+  bar,
+  barFill,
+  barRow,
+  bars,
+  barValue,
+  caption,
+  card,
+  challenge,
+  eyebrow,
+  footerRow,
+  lead,
+  metric,
+  notes,
+  noteHeading,
+  noteText,
+  page,
+  plot,
+  side,
+  sideHeading,
+  title,
+} from "./styles";
 
 export const path = [6, 5, 2, 4, 3, 1, 0];
 export const lessons = [
@@ -101,28 +132,66 @@ export const lessons = [
       "Each extra token requires another prediction and learning calculation. Twice the work does not guarantee twice the ability.",
   },
 ];
+const fluid = [0.22, 1, 0.36, 1] as const;
+
+/** A short multiple-choice question with an animated explanation once answered. */
 export function Check({ id }: { id: number }) {
   const [answer, pick] = useState(-1),
     l = lessons[id];
   return (
-    <div className="quiz">
-      <div className="heading">Check your understanding</div>
-      <h3>{l.check}</h3>
-      <div>
+    <div className="mt-2">
+      <h3 className={sideHeading + " flex items-start gap-3"}>
+        <CircleHelpIcon size={26} aria-hidden="true" className="mt-1 text-accent" />
+        <span>
+          <span className="sr-only">Check your understanding: </span>
+          {l.check}
+        </span>
+      </h3>
+      <div className="mt-3.5 flex flex-wrap gap-2.5">
         {l.answers.map((a, i) => (
-          <button key={a} aria-pressed={answer === i} onClick={() => pick(i)}>
+          <button
+            key={a}
+            type="button"
+            aria-pressed={answer === i}
+            onClick={() => pick(i)}
+            className={cn(
+              "cursor-pointer rounded-control border px-[18px] py-3 text-left font-semibold transition-colors",
+              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+              answer === i
+                ? "border-accent bg-accent text-on-accent"
+                : "border-line hover:bg-accent/7 hover:text-accent",
+            )}
+          >
             {a}
           </button>
         ))}
       </div>
-      {answer >= 0 && (
-        <p aria-live="polite">
-          <b>
-            {answer === l.correct ? "Exactly. " : "Think about it this way. "}
-          </b>
-          {l.reason}
-        </p>
-      )}
+      <AnimatePresence initial={false}>
+        {answer >= 0 && (
+          <motion.div
+            key="feedback"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.3, ease: fluid }}
+            className="overflow-hidden"
+          >
+            <motion.p
+              key={answer}
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, ease: fluid }}
+              aria-live="polite"
+              className={lead}
+            >
+              <b className="font-semibold text-accent">
+                {answer === l.correct ? "Exactly. " : "Think about it this way. "}
+              </b>
+              {l.reason}
+            </motion.p>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -141,129 +210,188 @@ export function Intro({ start }: { start: () => void }) {
     w = w.map((x, i) => x + 0.8 * (Number(i === target) - p[i]));
   }
   const chances = probabilities(w),
-    finished = step === targets.length;
+    finished = step === targets.length,
+    last = step ? targets[step - 1] : -1;
   return (
-    <section>
-      <div className="heading">Start here · One prediction at a time</div>
-      <h1>How does a language model learn?</h1>
-      <p>
+    <motion.section
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: fluid }}
+      className={page}
+    >
+      <div className={eyebrow + " mb-3 text-accent"}>One prediction at a time</div>
+      <h1 className={title}>How does a language model learn?</h1>
+      <p className={lead}>
         A large language model (LLM) is a program that learns patterns in text.
         Its basic job is to predict what might come next. Repeating that simple
         step can produce a sentence, an explanation or a whole page of code.
       </p>
-      <article>
-        <div className="plot">
-          <div className="heading">A tiny model with four possible endings</div>
-          <h2>
+      <article className={card}>
+        <div className={plot}>
+          <div className={eyebrow}>A tiny model with four possible endings</div>
+          <h2 className={metric}>
             The sky is{" "}
-            <span className="blank">
-              {step ? words[targets[step - 1]] : "…"}
-            </span>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.span
+                key={step ? words[last] + step : "blank"}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.18, ease: fluid }}
+                className="inline-block text-secondary"
+              >
+                {step ? words[last] : "…"}
+              </motion.span>
+            </AnimatePresence>
           </h2>
-          <div className="bars" aria-live="polite">
+          <div className={bars(true)} aria-live="polite">
             {words.map((word, i) => (
-              <div key={word}>
+              <div key={word} className={barRow}>
                 <span>{word}</span>
-                <div className="bar">
+                <div className={bar}>
                   <i
+                    className={barFill(true)}
                     style={{
-                      background:
-                        step && targets[step - 1] === i
-                          ? "var(--iris)"
-                          : "var(--mint)",
+                      background: last === i ? "var(--iris)" : "var(--mint)",
                       width: chances[i] * 100 + "%",
                     }}
                   />
-                  <small>{(100 * chances[i]).toFixed(1)}%</small>
+                  <small className={barValue}>{(100 * chances[i]).toFixed(1)}%</small>
                 </div>
               </div>
             ))}
           </div>
-          <footer>
-            {step
-              ? "Purple marks the ending in the last example."
-              : "Each ending starts with the same chance."}
+          <footer
+            className={cn(
+              caption,
+              "min-h-[21px] transition-opacity duration-300",
+              step ? "opacity-100" : "opacity-0",
+            )}
+            aria-hidden={!step}
+          >
+            <Legend items={[{ color: "var(--iris)", label: "Last example" }]} />
           </footer>
         </div>
-        <aside>
-          <div className="row">
-            <div className="heading">
-              Practice · {step} / {targets.length}
-            </div>
-            <button onClick={() => advance(0)}>↺ Reset</button>
+        <aside className={side}>
+          <div className="flex items-center justify-between gap-4">
+            <ol
+              aria-label={"Practice " + step + " of " + targets.length}
+              className="flex flex-wrap gap-1.5"
+            >
+              {targets.map((t, i) => (
+                <li
+                  key={i}
+                  className={cn(
+                    "rounded-md border px-1.5 py-0.5 font-mono text-xs transition-colors duration-300",
+                    i === step - 1
+                      ? "border-secondary bg-secondary text-on-accent"
+                      : i < step
+                        ? "border-accent/40 bg-accent/12 text-accent"
+                        : "border-line text-muted",
+                  )}
+                >
+                  {words[t]}
+                </li>
+              ))}
+            </ol>
+            <IconButton
+              icon={RotateCcwIcon}
+              label="Reset"
+              variant="ghost"
+              disabled={!step}
+              onClick={() => advance(0)}
+            />
           </div>
-          <h3>
-            {finished
-              ? "Now it prefers “blue.”"
-              : "Next example: “The sky is " + words[targets[step]] + ".”"}
-          </h3>
-          <div>
-            {finished
-              ? "Blue appeared five times. The model learned a preference, but other endings are still possible."
-              : step
-                ? "Notice how the last example changed all four chances. Predict which bar will rise next."
-                : "Teach the model one sentence. Watch what happens to the chance of “blue.”"}
+          <div className="flex items-center justify-between gap-5">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={finished ? "done" : step}
+                initial={{ opacity: 0, x: 8 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -8 }}
+                transition={{ duration: 0.18, ease: fluid }}
+              >
+                <h3 className={sideHeading}>
+                  {finished
+                    ? "Now it prefers “blue.”"
+                    : "Next example: “The sky is " + words[targets[step]] + ".”"}
+                </h3>
+                {finished && (
+                  <p className="mt-2">
+                    Blue appeared five times. The model learned a preference, but
+                    other endings are still possible.
+                  </p>
+                )}
+              </motion.div>
+            </AnimatePresence>
+            <IconButton
+              icon={finished ? ArrowRightIcon : PlayIcon}
+              label={finished ? "Explore pretraining" : "Learn from this example"}
+              variant="solid"
+              size="lg"
+              className="size-12"
+              iconSize={22}
+              onClick={() => (finished ? start() : advance(step + 1))}
+            />
           </div>
-          <button
-            className="primary"
-            onClick={() => (finished ? start() : advance(step + 1))}
-          >
-            {finished ? "Explore pretraining →" : "Learn from this example →"}
-          </button>
-          <div className="challenge">
-            <strong>What actually changed?</strong>Each ending has an adjustable
-            number called a weight. Training nudges those numbers so the
-            observed ending becomes more likely. This demo really updates four
-            weights.
+          <div className={challenge()}>
+            <strong className="mb-1 block font-semibold text-secondary">
+              What actually changed?
+            </strong>
+            Each ending has an adjustable number called a weight. Training nudges
+            those numbers so the observed ending becomes more likely. This demo
+            really updates four weights.
           </div>
         </aside>
       </article>
-      <div className="notes">
+      <div className={notes}>
         <div>
-          <h3>Training means learning</h3>
-          <p>
+          <h3 className={noteHeading}>Training means learning</h3>
+          <p className={noteText}>
             Text is split into pieces called tokens. A token might be a word,
             part of a word or punctuation. Real models use many layers of
             calculations to predict a token from the text before it.
           </p>
         </div>
         <div>
-          <h3>Inference means using what was learned</h3>
-          <p>
+          <h3 className={noteHeading}>Inference means using what was learned</h3>
+          <p className={noteText}>
             When you ask a question, the model uses its weights to choose a
             token, adds it to the text, then repeats. An ordinary reply leaves
             the weights unchanged.
           </p>
         </div>
       </div>
-      <div className="road">
-        <div>
-          <h3>1 · Build a foundation</h3>
-          <p>
-            Pretraining teaches broad patterns. An architecture choice like a
-            mixture of experts determines which parts do the work.
-          </p>
-        </div>
-        <div>
-          <h3>2 · Shape the behavior</h3>
-          <p>
-            Fine-tuning shows what good answers look like. Rewards tell the
-            model which attempts worked. Distillation lets a smaller model learn
-            from a stronger one.
-          </p>
-        </div>
-        <div>
-          <h3>3 · Run it efficiently</h3>
-          <p>
-            Quantization shrinks the numbers stored on your device. A KV cache
-            saves work as a conversation grows.
-          </p>
-        </div>
+      <div className="mt-8 grid grid-cols-[repeat(auto-fit,minmax(min(280px,100%),1fr))] gap-7 border-t border-line pt-[26px]">
+        {[
+          [
+            "1 · Build a foundation",
+            "Pretraining teaches broad patterns. An architecture choice like a mixture of experts determines which parts do the work.",
+          ],
+          [
+            "2 · Shape the behavior",
+            "Fine-tuning shows what good answers look like. Rewards tell the model which attempts worked. Distillation lets a smaller model learn from a stronger one.",
+          ],
+          [
+            "3 · Run it efficiently",
+            "Quantization shrinks the numbers stored on your device. A KV cache saves work as a conversation grows.",
+          ],
+        ].map(([h, p]) => (
+          <div key={h}>
+            <h3 className={noteHeading}>{h}</h3>
+            <p className={noteText}>{p}</p>
+          </div>
+        ))}
       </div>
-      <div className="links">
-        <span>Next, see what it takes to scale up this exercise.</span>
-        <button onClick={start}>Explore pretraining →</button>
+      <div className={footerRow + " justify-end"}>
+        <IconButton
+          icon={ArrowRightIcon}
+          label="Explore pretraining"
+          variant="solid"
+          size="lg"
+          onClick={start}
+        />
       </div>
-    </section>
+    </motion.section>
   );
 }

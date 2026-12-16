@@ -53,8 +53,6 @@ import { IconButton } from "./components/ui/IconButton";
 import { Select } from "./components/ui/Select";
 import { Tooltip } from "./components/ui/Tooltip";
 import { cn } from "./lib/cn";
-// Still needed: the extension lessons render inside <main className="lab"> and use its rules.
-import "./lab.css";
 
 const fluid = [0.22, 1, 0.36, 1] as const;
 
