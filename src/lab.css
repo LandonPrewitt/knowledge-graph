@@ -1,4 +1,6 @@
-﻿.lab {
+/* Legacy stylesheet: kept in the low-priority `legacy` cascade layer (see src/index.css) until it is migrated to Tailwind. */
+@layer legacy {
+.lab {
   --bg: #f6f7f3;
   --plane: #fff;
   --ink: #142622;
@@ -425,4 +427,5 @@
 .lab .road p {
   font-size: 17px;
   margin-top: 6px;
+}
 }

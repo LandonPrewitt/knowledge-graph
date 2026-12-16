@@ -1,4 +1,6 @@
-﻿.inspector.variant1 {
+/* Legacy stylesheet: kept in the low-priority `legacy` cascade layer (see src/index.css) until it is migrated to Tailwind. */
+@layer legacy {
+.inspector.variant1 {
   --ink: #322622;
   --muted: #78614f;
   --plane: color-mix(in srgb, var(--group-color) 6%, #fffcf7);
@@ -171,4 +173,5 @@
   font:
     15px/1.5 Georgia,
     serif;
+}
 }

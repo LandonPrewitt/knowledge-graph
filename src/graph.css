@@ -1,4 +1,6 @@
-﻿.lab.mapping {
+/* Legacy stylesheet: kept in the low-priority `legacy` cascade layer (see src/index.css) until it is migrated to Tailwind. */
+@layer legacy {
+.lab.mapping {
   padding: 20px 2.6vw 32px;
 }
 .mapping .wrap {
@@ -722,4 +724,5 @@
   background: var(--plane);
   color: var(--ink);
   padding: 12px;
+}
 }

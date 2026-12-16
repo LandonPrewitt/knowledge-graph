@@ -1,4 +1,6 @@
-﻿.inspector .termGroup .groupBrowse {
+/* Legacy stylesheet: kept in the low-priority `legacy` cascade layer (see src/index.css) until it is migrated to Tailwind. */
+@layer legacy {
+.inspector .termGroup .groupBrowse {
   font: inherit;
   text-transform: inherit;
   letter-spacing: inherit;
@@ -81,4 +83,5 @@
 }
 .inspector .tagGrid:has(.tagEditor) > button {
   display: none;
+}
 }
