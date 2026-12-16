@@ -1,5 +1,6 @@
 import { noMoves, recordMove, restoreMove, type Moves, type Direction } from "./engine/moves";
 ﻿import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useMapDrag } from "./useMapDrag";
 import { groupTree, pin, place, placeNewNode, settleEdit } from "./engine/spatial";
 import { Branches, EditTags, useCategories } from "./Categories";
@@ -362,6 +363,14 @@ export default function Graph({
   }
 
   function explain(key: string) {
+    // Relationship labels belong to the displayed neighborhood's inspector.
+    if (focus && focus !== chosen) {
+      remember();
+      flushSync(() => {
+        setEditorMode(null);
+        choose(focus);
+      });
+    }
     const panel = inspector.current;
     const row = document.getElementById(key) as HTMLDetailsElement | null;
     if (!panel || !row) return;
@@ -1452,12 +1461,7 @@ export default function Graph({
                   const v = focus ? b.y : b.y - dy * tB;
                   const mx = (x + u) / 2;
                   const my = (y + v) / 2;
-                  const linkId =
-                    "edge-" +
-                    links.findIndex(
-                      (e) =>
-                        e.from === from && e.to === to && e.label === verb,
-                    );
+                  const linkId = focus ? "edge-" + visible.indexOf(edge) : "";
                   const fromEntity = model.entityById.get(from);
                   const toEntity = model.entityById.get(to);
                   return (
