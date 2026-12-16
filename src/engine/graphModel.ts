@@ -254,7 +254,7 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
   const concepts: ConceptView[] = conceptsFile.concepts.map((c) => {
     const groupIndex = groupIndexById.get(c.groupId) ?? -1;
     const groupName = groupLabels.get(c.groupId) ?? "Ungrouped";
-    const color = groupColorById.get(c.groupId) ?? DEFAULT_PALETTE[0];
+    const color = groupColorById.get(c.groupId) ?? "#ffffff";
     const sgInfo = c.subgroupId
       ? subgroupPaths.get(c.groupId)?.get(c.subgroupId)
       : undefined;
