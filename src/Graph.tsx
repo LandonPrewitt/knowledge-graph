@@ -283,7 +283,7 @@ export type GraphProps = {
 type EditorMode =
   | null
   | { kind: "add-node" }
-  | { kind: "edit-concept"; conceptId: string }
+  | { kind: "edit-concept"; conceptId: string; selectName?: boolean }
   | { kind: "edit-group"; groupId: string }
   | { kind: "add-rel"; fromId?: string }
   | { kind: "edit-rel"; rel: Relationship }
@@ -510,6 +510,23 @@ export default function Graph({
     setTag(isGroup && id ? "@" + id : "");
     const c = camRef.current, { w, h } = sizeRef.current;
     if (center) glide({ ...c, x: w / 2 - center.x * c.k, y: h / 2 - center.y * c.k }, wasFocused);
+  }
+
+  const emptyClicks = useRef(0);
+  async function createConceptAt(point: Point) {
+    const names = new Set(model.concepts.map(c => c.name.trim().toLowerCase()));
+    let name = "New concept";
+    for (let n = 2; names.has(name.toLowerCase()); n++) name = "New concept " + n;
+    const { bundle: next, id } = addNodeToBundle(pin(bundle, model), {
+      name, definition: "Add a definition for this concept.",
+      groupId: "", aliases: [], parentTags: [],
+      sources: [{ status: "unresolved", note: "Add a reference for this concept." }],
+    }, "concept");
+    const placed = placeNewNode(next, model, id, "", point);
+    if ((await onSaveBundle(placed, noMoves)).ok) {
+      selectEdited(id, false);
+      setEditorMode({ kind: "edit-concept", conceptId: id, selectName: true });
+    }
   }
 
   async function changeKind(id: string, remove = false) {
@@ -1862,6 +1879,7 @@ export default function Graph({
               canEdit={canEdit}
               model={model}
               concept={model.conceptById.get(editorMode.conceptId)}
+              selectName={editorMode.selectName}
               onConvert={() => changeKind(editorMode.conceptId)}
               onCancel={() => setEditorMode(null)}
               onSave={async (draft) => {
@@ -2010,7 +2028,19 @@ export default function Graph({
             className="block cursor-grab touch-none select-none active:cursor-grabbing"
             onPointerDown={(e) => {
               stopGlide();
+              if (e.target !== e.currentTarget) emptyClicks.current = 0;
               gesture.start(e);
+            }}
+            onDoubleClick={(e) => {
+              // Pointer capture sends node clicks to the SVG too.
+              if (emptyClicks.current < 2 || !canEdit || busy || editorMode || pathMode || focus) return;
+              emptyClicks.current = 0;
+              stopGlide();
+              const rect = e.currentTarget.getBoundingClientRect();
+              void createConceptAt({
+                x: (e.clientX - rect.left - cam.x) / cam.k,
+                y: (e.clientY - rect.top - cam.y) / cam.k,
+              });
             }}
             onPointerMove={gesture.update}
             onPointerCancel={gesture.cancel}
@@ -2020,6 +2050,7 @@ export default function Graph({
                 const node = document
                   .elementFromPoint(e.clientX, e.clientY)
                   ?.closest("[data-concept],[data-cluster],[data-link]");
+                emptyClicks.current = node ? 0 : emptyClicks.current + 1;
                 if (node?.hasAttribute("data-link"))
                   explain(node.getAttribute("data-link")!);
                 else if (node?.hasAttribute("data-concept"))
@@ -2029,8 +2060,7 @@ export default function Graph({
                   if (pathMode) pick(clusterId);
                   else filterBy("@" + clusterId);
                 } else deselect();
-              }
-
+              } else emptyClicks.current = 0;
             }}
           >
             <defs>

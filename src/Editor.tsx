@@ -438,6 +438,7 @@ export function NodeEditorForm({
   onConvert,
   model,
   concept,
+  selectName,
   initialGroup,
   onSave,
   onDelete,
@@ -448,6 +449,7 @@ export function NodeEditorForm({
   onConvert?: EditorAction;
   model: GraphModel;
   concept?: ConceptView;
+  selectName?: boolean;
   initialGroup?: string;
   onSave: (draft: ConceptDraft, kind: "concept" | "group") => Promise<{ ok: boolean; errors?: string[] }>;
   onDelete?: () => Promise<{ ok: boolean; errors?: string[] }>;
@@ -732,6 +734,8 @@ export function NodeEditorForm({
 
       <Field label="Name">
         <input
+          autoFocus={selectName}
+          onFocus={selectName ? e => e.currentTarget.select() : undefined}
           className={fieldClass}
           required
           value={name}
