@@ -15,7 +15,7 @@ const SOURCE_KINDS = [
   "reference",
 ] as const;
 
-export function ConceptEditorForm({
+export function NodeEditorForm({
   model,
   concept,
   initialGroup,
@@ -26,10 +26,12 @@ export function ConceptEditorForm({
   model: GraphModel;
   concept?: ConceptView;
   initialGroup?: string;
-  onSave: (draft: ConceptDraft) => Promise<{ ok: boolean; errors?: string[] }>;
+  onSave: (draft: ConceptDraft, kind: "concept" | "group") => Promise<{ ok: boolean; errors?: string[] }>;
   onDelete?: () => Promise<{ ok: boolean; errors?: string[] }>;
   onCancel: () => void;
 }) {
+  const [kind, setKind] = useState<"concept" | "group">("concept");
+  const isGroup = kind === "group";
   const firstSource = concept?.sources[0];
   const [name, setName] = useState(concept?.name ?? "");
   const [groupId, setGroupId] = useState(
@@ -67,6 +69,7 @@ export function ConceptEditorForm({
       : "Authoritative source pending review.",
   );
 
+  const needsSource = !isGroup || !!sourceUrl.trim() || !!sourcePublisher.trim();
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
@@ -75,6 +78,10 @@ export function ConceptEditorForm({
     e.preventDefault();
     setErrors([]);
 
+    if (!name.trim() || (groupId === "__new__" && !newGroupName.trim())) {
+      setErrors(["Enter a name for each new node."]);
+      return;
+    }
     const source: Source =
       sourceStatus === "verified"
         ? {
@@ -96,14 +103,14 @@ export function ConceptEditorForm({
         .split(",")
         .map((s) => s.trim())
         .filter(Boolean),
-      groupId: groupId === "__new__" ? model.groups[0]?.id ?? "" : groupId,
+      groupId: groupId === "__new__" ? "" : groupId,
       newGroupName: groupId === "__new__" ? newGroupName : undefined,
       definition,
       studyQuestion:
         questionPrompt.trim() && questionAnswer.trim()
           ? { prompt: questionPrompt, answer: questionAnswer }
           : undefined,
-      sources: [source, ...extraSources],
+      sources: needsSource || sourceStatus === "unresolved" ? [source, ...extraSources] : [],
       parentTags: parentTags
         .split(/[,\s]+/)
         .map((s) => s.replace(/^#/, "").trim())
@@ -111,10 +118,10 @@ export function ConceptEditorForm({
     };
 
     setSaving(true);
-    const res = await onSave(draft);
+    const res = await onSave(draft, kind);
     setSaving(false);
     if (!res.ok) {
-      setErrors(res.errors ?? ["Could not save concept."]);
+      setErrors(res.errors ?? [`Could not save ${kind}.`]);
     }
   }
 
@@ -128,54 +135,12 @@ export function ConceptEditorForm({
     }
   }
 
-  return (
-    <form className="editorForm" onSubmit={handleSubmit}>
-      <div className="row termGroup">
-        <small>{concept ? "Edit concept" : "New concept"}</small>
-        <button type="button" className="editorCancel" onClick={onCancel}>
-          Cancel
-        </button>
-      </div>
-
-      <label>
-        <span>Name</span>
-        <input
-          required
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="e.g. Attention head"
-        />
-      </label>
-
-      <label>
-        <span>Group</span>
-        <select value={groupId} onChange={(e) => setGroupId(e.target.value)}>
-          <option value="">Ungrouped</option>
-          {model.containers.map((g) => (
-            <option key={g.id} value={g.id}>
-              {"— ".repeat(g.depth)}{g.name}
-            </option>
-          ))}
-          <option value="__new__">+ New group…</option>
-        </select>
-      </label>
-
-      {groupId === "__new__" && (
-        <label>
-          <span>New group name</span>
-          <input
-            required
-            value={newGroupName}
-            onChange={(e) => setNewGroupName(e.target.value)}
-            placeholder="e.g. Harmony & chords"
-          />
-        </label>
-      )}
-
+  const details = (
+    <>
       <label>
         <span>Definition (min 20 characters)</span>
         <textarea
-          required
+          required={!isGroup}
           minLength={20}
           rows={4}
           value={definition}
@@ -203,7 +168,7 @@ export function ConceptEditorForm({
       </label>
 
       <fieldset className="editorGroup">
-        <legend>Authoritative source (D04)</legend>
+        <legend>Authoritative source {isGroup ? "(optional)" : "(D04)"}</legend>
         <div className="editorRadioRow">
           <button
             type="button"
@@ -226,7 +191,7 @@ export function ConceptEditorForm({
               <span>URL</span>
               <input
                 type="url"
-                required
+                required={needsSource}
                 value={sourceUrl}
                 onChange={(e) => setSourceUrl(e.target.value)}
                 placeholder="https://…"
@@ -236,7 +201,7 @@ export function ConceptEditorForm({
               <label>
                 <span>Publisher</span>
                 <input
-                  required
+                  required={needsSource}
                   value={sourcePublisher}
                   onChange={(e) => setSourcePublisher(e.target.value)}
                   placeholder="e.g. arXiv, PyTorch"
@@ -294,6 +259,80 @@ export function ConceptEditorForm({
           />
         </label>
       </fieldset>
+    </>
+  );
+
+  return (
+    <form className="editorForm" onSubmit={handleSubmit}>
+      <div className="row termGroup">
+        <small>{concept ? "Edit concept" : "New node"}</small>
+        <button type="button" className="editorCancel" onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+
+      {!concept && (
+        <fieldset className="nodeType" disabled={saving}>
+          <legend className="srOnly">Node type</legend>
+          {(["concept", "group"] as const).map(value => (
+            <label key={value}>
+              <input
+                type="radio"
+                name="node-type"
+                value={value}
+                checked={kind === value}
+                onChange={() => {
+                  setKind(value);
+                  setErrors([]);
+                }}
+              />
+              <span>{value === "concept" ? "Concept" : "Group"}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+
+      <label>
+        <span>Name</span>
+        <input
+          required
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder={isGroup ? "e.g. Model architecture" : "e.g. Attention head"}
+        />
+      </label>
+
+      <label>
+        <span>Parent group</span>
+        <select value={groupId} onChange={(e) => setGroupId(e.target.value)}>
+          <option value="">{isGroup ? "Top level" : "Ungrouped"}</option>
+          {model.containers.map((g) => (
+            <option key={g.id} value={g.id}>
+              {"— ".repeat(g.depth)}{g.name}
+            </option>
+          ))}
+          <option value="__new__">+ New parent group…</option>
+        </select>
+      </label>
+
+      {groupId === "__new__" && (
+        <label>
+          <span>New parent group name</span>
+          <input
+            required
+            value={newGroupName}
+            onChange={(e) => setNewGroupName(e.target.value)}
+            placeholder="e.g. Harmony & chords"
+          />
+        </label>
+      )}
+
+      {isGroup ? (
+        <details className="nodeDetails">
+          <summary>Optional details</summary>
+          <div>{details}</div>
+        </details>
+      ) : details}
 
       {errors.length > 0 && (
         <ul className="editorErrors" role="alert">
@@ -305,7 +344,7 @@ export function ConceptEditorForm({
 
       <div className="editorActions">
         <button type="submit" className="begin" disabled={saving}>
-          {saving ? "Saving…" : concept ? "Save changes" : "Create concept"}
+          {saving ? "Saving…" : concept ? "Save changes" : isGroup ? "Create group" : "Create concept"}
         </button>
         {concept && onDelete && (
           confirmDelete ? (

@@ -21,9 +21,26 @@ export type ConceptDraft = {
   parentTags: string[];
 };
 
+export function addNodeToBundle(bundle: DatasetBundle, draft: ConceptDraft, kind: "concept" | "group") {
+  if (kind === "concept") {
+    const added = addConceptToBundle(bundle, draft);
+    return { bundle: added.bundle, id: added.conceptId };
+  }
+
+  const parent = draft.newGroupName
+    ? addGroupToBundle(bundle, draft.newGroupName)
+    : { bundle, groupId: draft.groupId };
+  const added = addGroupToBundle(parent.bundle, draft.name, parent.groupId);
+  return {
+    bundle: updateGroupInBundle(added.bundle, added.groupId, draft),
+    id: added.groupId,
+  };
+}
+
 export function addGroupToBundle(
   bundle: DatasetBundle,
   groupName: string,
+  parentId = "",
 ): { bundle: DatasetBundle; groupId: string } {
   const trimmed = groupName.trim() || "New group";
   const existingIds = new Set([
@@ -38,18 +55,17 @@ export function addGroupToBundle(
   }
   const color =
     DEFAULT_PALETTE[bundle.subject.groups.length % DEFAULT_PALETTE.length];
+  const groups = structuredClone(bundle.subject.groups);
+  if (parentId) {
+    const parent = groupTree(groups).get(parentId);
+    if (!parent) throw new Error("The selected parent group no longer exists.");
+    (parent.group.subgroups ??= []).push({ id: groupId, name: trimmed });
+  } else {
+    groups.push({ id: groupId, name: trimmed, color });
+  }
   return {
     groupId,
-    bundle: {
-      ...bundle,
-      subject: {
-        ...bundle.subject,
-        groups: [
-          ...bundle.subject.groups,
-          { id: groupId, name: trimmed, color },
-        ],
-      },
-    },
+    bundle: { ...bundle, subject: { ...bundle.subject, groups } },
   };
 }
 

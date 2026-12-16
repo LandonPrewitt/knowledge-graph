@@ -48,6 +48,12 @@ export function place(bundle: DatasetBundle, id: string, point: Point): DatasetB
     positions: { ...bundle.layout?.positions, [id]: point } } };
 }
 
+export function placeNewNode(bundle: DatasetBundle, model: GraphModel, id: string, parent: string, point: Point) {
+  const next = place(bundle, id, point);
+  if (parent) arrangeDestination(next, model, parent, id);
+  return next;
+}
+
 export function moveEntity(bundle: DatasetBundle, model: GraphModel, id: string, target: string, delta: Point) {
   const moving = members(model, id);
   const tree = groupTree(bundle.subject.groups);

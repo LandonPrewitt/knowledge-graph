@@ -1,10 +1,10 @@
 ﻿import { useEffect, useMemo, useRef, useState } from "react";
 import { useMapDrag } from "./useMapDrag";
-import { groupTree, pin, place } from "./engine/spatial";
+import { groupTree, pin, place, placeNewNode } from "./engine/spatial";
 import { Branches, EditTags, useCategories } from "./Categories";
 import {
   AddQaNoteForm,
-  ConceptEditorForm,
+  NodeEditorForm,
   GroupEditorForm,
   RelationshipEditorForm,
 } from "./Editor";
@@ -13,8 +13,7 @@ import {
   type GraphModel,
 } from "./engine/graphModel";
 import {
-  addConceptToBundle,
-  addGroupToBundle,
+  addNodeToBundle,
   conceptToGroup,
   dissolveGroup,
   addQaOrNoteToBundle,
@@ -111,7 +110,7 @@ export type GraphProps = {
 
 type EditorMode =
   | null
-  | { kind: "add-concept" }
+  | { kind: "add-node" }
   | { kind: "edit-concept"; conceptId: string }
   | { kind: "edit-group"; groupId: string }
   | { kind: "add-rel"; fromId?: string }
@@ -240,14 +239,6 @@ export default function Graph({
     arm("");
     setTag(isGroup && id ? "@" + id : "");
     if (center) move({ ...cam, x: size.w / 2 - center.x * cam.k, y: size.h / 2 - center.y * cam.k });
-  }
-
-  async function createGroup() {
-    const name = window.prompt("New group name")?.trim();
-    if (!name) return;
-    const { bundle: next, groupId } = addGroupToBundle(pin(bundle, model), name);
-    const point = insertionPoint("");
-    if ((await onSaveBundle(place(next, groupId, point))).ok) selectEdited(groupId, true, point);
   }
 
   async function changeKind(id: string, remove = false) {
@@ -985,15 +976,14 @@ export default function Graph({
           <>
             <button
               className="mapBtn"
-              aria-pressed={editorMode?.kind === "add-concept"}
+              aria-pressed={editorMode?.kind === "add-node"}
               onClick={() => {
                 setPathMode(false);
-                setEditorMode({ kind: "add-concept" });
+                setEditorMode({ kind: "add-node" });
               }}
             >
-              + Concept
+              + Node
             </button>
-            <button className="mapBtn" disabled={busy} onClick={createGroup}>+ Group</button>
             <button
               className="mapBtn"
               aria-pressed={editorMode?.kind === "add-rel"}
@@ -1681,24 +1671,22 @@ export default function Graph({
                 return res;
               }}
             />
-          ) : editorMode?.kind === "add-concept" ? (
-            <ConceptEditorForm
+          ) : editorMode?.kind === "add-node" ? (
+            <NodeEditorForm
               model={model}
               initialGroup={selectedGroupId}
               onCancel={() => setEditorMode(null)}
-              onSave={async (draft) => {
-                const { bundle: nextBundle, conceptId } = addConceptToBundle(
-                  pin(bundle, model),
-                  draft,
-                );
-                const point = insertionPoint(draft.newGroupName ? "" : draft.groupId);
-                const res = await onSaveBundle(place(nextBundle, conceptId, point));
-                if (res.ok) selectEdited(conceptId, false, point);
+              onSave={async (draft, kind) => {
+                const { bundle: next, id } = addNodeToBundle(pin(bundle, model), draft, kind);
+                const parent = draft.newGroupName ? "" : draft.groupId;
+                const placed = placeNewNode(next, model, id, parent, insertionPoint(parent));
+                const res = await onSaveBundle(placed);
+                if (res.ok) selectEdited(id, kind === "group", placed.layout?.positions?.[id]);
                 return res;
               }}
             />
           ) : editorMode?.kind === "edit-concept" ? (
-            <ConceptEditorForm
+            <NodeEditorForm
               model={model}
               concept={model.conceptById.get(editorMode.conceptId)}
               onCancel={() => setEditorMode(null)}

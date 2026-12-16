@@ -184,3 +184,48 @@
   color: var(--mint);
   font-size: 12px;
 }
+
+.editorForm .nodeType {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.nodeType label {
+  position: relative;
+  flex: 1;
+  cursor: pointer;
+}
+.nodeType input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  height: 100%;
+}
+.nodeType label span {
+  text-align: center;
+  padding: 8px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.nodeType input:checked + span {
+  background: var(--plane);
+  color: var(--mint);
+  box-shadow: 0 1px 4px #0002;
+}
+.nodeType input:focus-visible + span {
+  outline: 2px solid var(--mint);
+}
+.nodeDetails summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.nodeDetails > div {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}

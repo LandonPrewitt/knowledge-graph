@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { buildGraphModel, buildGraphModelWithLayout } from "../src/engine/graphModel";
-import { addConceptToBundle, addGroupToBundle, conceptToGroup, deleteConceptFromBundle, dissolveGroup } from "../src/engine/mutations";
-import { dropTarget, members, moveEntity, pin } from "../src/engine/spatial";
+import { addConceptToBundle, addGroupToBundle, addNodeToBundle, conceptToGroup, deleteConceptFromBundle, dissolveGroup } from "../src/engine/mutations";
+import { dropTarget, members, moveEntity, pin, placeNewNode } from "../src/engine/spatial";
 import { ConceptsFileSchema, LayoutFileSchema, SubjectSchema, validateDataset, type DatasetBundle } from "../src/schema";
 
 const fixture: DatasetBundle = {
@@ -184,4 +184,38 @@ test("a widening ancestor stays clear of nodes beside a stationary sibling", () 
   assertSeparate(after, "sibling", "inner");
   assert.deepEqual(after.points.get("outside"), model.points.get("outside"));
   assert.deepEqual(after.points.get("sibling"), model.points.get("sibling"));
+});
+
+test("the node form creates an empty nested group and then a concept inside it", () => {
+  const draft = {
+    name: "Details", groupId: "inner", aliases: [], parentTags: [], sources: [], definition: "",
+  };
+  const model = reload(fixture);
+  const group = addNodeToBundle(pin(fixture, model), draft, "group");
+  const placed = placeNewNode(group.bundle, model, group.id, draft.groupId, { x: 12, y: 20 });
+  const after = reload(placed);
+  assert.equal(after.containers.find(b => b.id === group.id)?.depth, 3);
+  assertSeparate(after, group.id, "leaf");
+  assert.equal(after.concepts.length, 1);
+  const child = addNodeToBundle(placed, {
+    ...draft, name: "Example", groupId: group.id, definition: "An example inside the new group.",
+    sources: fixture.concepts.concepts[0].sources,
+  }, "concept");
+  const saved = reload(placeNewNode(child.bundle, after, child.id, group.id, after.boundsById.get(group.id)!.center));
+  assert.deepEqual(saved.conceptById.get(child.id)?.groupPathIds, ["outer", "middle", "inner", group.id]);
+  assert.equal(fixture.subject.groups[0].subgroups![0].subgroups![0].subgroups, undefined);
+});
+
+test("creating a group retains shared fields and supports a new parent", () => {
+  const draft = {
+    name: "Archive", groupId: "", newGroupName: "Projects", aliases: ["Past"], parentTags: ["history"],
+    definition: "Projects completed in previous years.", sources: fixture.concepts.concepts[0].sources,
+    studyQuestion: { prompt: "Which years?", answer: "Previous years." },
+  };
+  const added = addNodeToBundle(fixture, draft, "group");
+  const model = reload(added.bundle);
+  const group = model.subject.groups.at(-1)!.subgroups![0];
+  assert.equal(group.id, added.id);
+  for (const key of ["definition", "aliases", "parentTags", "sources", "studyQuestion"] as const)
+    assert.deepEqual(group[key], draft[key]);
 });
