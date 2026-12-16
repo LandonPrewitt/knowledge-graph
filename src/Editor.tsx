@@ -1,9 +1,39 @@
-import { useState } from "react";
+import { AnimatePresence, motion, type Transition } from "motion/react";
+import {
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import type { ConceptView, GraphEntity, GraphModel } from "./engine/graphModel";
 import type { ConceptDraft, GroupDraft } from "./engine/mutations";
 import { toSlug, type Direction, type Relationship, type Source } from "./schema";
 import type { CreateGraphInput } from "./storage/api";
-import "./editor.css";
+import { cn } from "./lib/cn";
+import { Button } from "./components/ui/Button";
+import { useConfirm } from "./components/ui/ConfirmDialog";
+import { Dialog } from "./components/ui/Dialog";
+import { Disclosure } from "./components/ui/Disclosure";
+import { IconButton } from "./components/ui/IconButton";
+import { Select, type SelectItems } from "./components/ui/Select";
+import { Tooltip } from "./components/ui/Tooltip";
+import type { AnimatedIcon, AnimatedIconHandle } from "./components/icons/types";
+import { ArrowRightIcon } from "./components/icons/arrow-right";
+import { BanIcon } from "./components/icons/ban";
+import { CheckIcon } from "./components/icons/check";
+import { ChevronsLeftRightIcon } from "./components/icons/chevrons-left-right";
+import { CircleHelpIcon } from "./components/icons/circle-help";
+import { FilePenLineIcon } from "./components/icons/file-pen-line";
+import { FolderInputIcon } from "./components/icons/folder-input";
+import { FolderOutputIcon } from "./components/icons/folder-output";
+import { FolderPlusIcon } from "./components/icons/folder-plus";
+import { Link2Icon } from "./components/icons/link-2";
+import { LinkIcon } from "./components/icons/link";
+import { PlusIcon } from "./components/icons/plus";
+import { TrashIcon } from "./components/icons/trash";
+import { XIcon } from "./components/icons/x";
 
 const SOURCE_KINDS = [
   "documentation",
@@ -15,20 +45,381 @@ const SOURCE_KINDS = [
   "reference",
 ] as const;
 
+const SOURCE_KIND_OPTIONS = SOURCE_KINDS.map((k) => ({ value: k, label: k }));
+
 type EditorAction = () => Promise<{ ok: boolean; errors?: string[] } | undefined>;
 
-function NodeEditorActions({
-  disabled,
-  onConvert,
-  onDeleteGroup,
-  setErrors,
+/* ------------------------------------------------------------------------- */
+/* Shared building blocks                                                     */
+/* ------------------------------------------------------------------------- */
+
+const fluid: Transition = { duration: 0.24, ease: [0.22, 1, 0.36, 1] };
+
+/** Classes shared by every text input and textarea in the editor forms. */
+const fieldClass = cn(
+  "m-0 block w-full min-w-0 cursor-text rounded-lg border border-line bg-canvas px-2.5 py-2",
+  "font-sans text-sm leading-[1.45] text-ink transition placeholder:text-muted",
+  "focus-visible:border-accent/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+  "aria-[invalid=true]:border-danger-soft",
+);
+const textareaClass = cn(fieldClass, "resize-y");
+/** Select triggers sized to line up with the text inputs. */
+const selectClass = "h-[38px] w-full rounded-lg bg-canvas font-normal";
+
+/** The animated form that replaces the inspector content in edit mode. */
+function EditorForm({
+  onSubmit,
+  inert,
+  children,
 }: {
-  disabled: boolean;
-  onConvert: EditorAction;
-  onDeleteGroup?: EditorAction;
-  setErrors: (errors: string[]) => void;
+  onSubmit: (e: FormEvent<HTMLFormElement>) => void;
+  inert?: boolean;
+  children: ReactNode;
 }) {
-  async function run(action: EditorAction) {
+  return (
+    <motion.form
+      noValidate
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={fluid}
+      className="flex flex-col gap-3 font-sans text-sm leading-[1.45]"
+      onSubmit={onSubmit}
+      // A corrected field drops its error outline as soon as it is edited.
+      onInput={(e) => (e.target as HTMLElement).removeAttribute("aria-invalid")}
+      inert={inert}
+    >
+      {children}
+    </motion.form>
+  );
+}
+
+/** Top strip of a form: its title, optional extra actions and a close button. */
+function FormHeader({
+  heading,
+  onCancel,
+  cancelDisabled,
+  actions,
+}: {
+  heading: ReactNode;
+  onCancel: () => void;
+  cancelDisabled?: boolean;
+  actions?: ReactNode;
+}) {
+  return (
+    <div className="flex min-h-[25px] items-center justify-between gap-2.5 border-y border-accent py-1">
+      <span className="min-w-0 truncate font-sans text-[11px] leading-[1.3] font-semibold tracking-[0.09em] text-accent uppercase">
+        {heading}
+      </span>
+      <div className="flex shrink-0 items-center gap-1">
+        {actions}
+        <IconButton
+          icon={XIcon}
+          label="Cancel"
+          variant="ghost"
+          size="sm"
+          disabled={cancelDisabled}
+          onClick={onCancel}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** Small "12/20" counter shown while a text is shorter than its minimum. */
+function Counter({ count, min, optional }: { count: number; min: number; optional?: boolean }) {
+  const show = count < min && (!optional || count > 0);
+  return (
+    <AnimatePresence initial={false}>
+      {show && (
+        <motion.span
+          key="count"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={fluid}
+          className="font-mono text-[11px] font-normal tabular-nums"
+          aria-hidden="true"
+        >
+          {count}/{min}
+        </motion.span>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/** A labelled form field. The label text is what validation messages name. */
+function Field({
+  label,
+  children,
+  extra,
+  as = "label",
+  labelId,
+}: {
+  label: string;
+  children: ReactNode;
+  /** Shown at the end of the label row, e.g. a Counter. */
+  extra?: ReactNode;
+  /** "div" for controls that are not labelable elements (button groups). */
+  as?: "label" | "div";
+  labelId?: string;
+}) {
+  const Tag = as;
+  return (
+    <Tag className="flex min-w-0 flex-col gap-[5px]">
+      <span className="flex items-baseline justify-between gap-2 text-xs font-semibold text-muted">
+        <span id={labelId} data-field-label>
+          {label}
+        </span>
+        {extra}
+      </span>
+      {children}
+    </Tag>
+  );
+}
+
+/** A titled group of fields with a border. */
+function FieldGroup({ legend, children }: { legend: string; children: ReactNode }) {
+  return (
+    <fieldset className="m-0 flex min-w-0 flex-col gap-2.5 rounded-card border border-line px-3 pt-1.5 pb-3">
+      <legend className="px-1.5 text-xs font-semibold text-accent">{legend}</legend>
+      {children}
+    </fieldset>
+  );
+}
+
+/** Two fields side by side. */
+function TwoCol({ children }: { children: ReactNode }) {
+  return <div className="grid grid-cols-2 gap-2.5">{children}</div>;
+}
+
+/**
+ * Smoothly expands or collapses its content. The negative margin cancels the
+ * parent's gap while collapsed so nothing jumps when it finishes.
+ */
+function Reveal({ show, children, className }: { show: boolean; children: ReactNode; className?: string }) {
+  return (
+    <AnimatePresence initial={false}>
+      {show && (
+        <motion.div
+          key="reveal"
+          initial={{ height: 0, opacity: 0, overflow: "hidden" }}
+          animate={{ height: "auto", opacity: 1, transitionEnd: { overflow: "visible" } }}
+          exit={{ height: 0, opacity: 0, overflow: "hidden" }}
+          transition={fluid}
+          className="-mt-3"
+        >
+          <div className={cn("pt-3", className)}>{children}</div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/** Animated list of validation or save errors. */
+function ErrorList({ errors }: { errors: string[] }) {
+  return (
+    <Reveal show={errors.length > 0}>
+      <ul
+        role="alert"
+        className="m-0 flex list-none flex-col gap-1 rounded-lg border border-danger-soft bg-danger-soft/10 px-3 py-[9px] text-[13px] text-ink"
+      >
+        {errors.map((err, i) => (
+          <li key={i}>{err}</li>
+        ))}
+      </ul>
+    </Reveal>
+  );
+}
+
+/** Row holding the submit button and secondary actions at the bottom of a form. */
+function FormActions({ children }: { children: ReactNode }) {
+  return <div className="mt-1.5 flex items-center justify-between gap-2.5">{children}</div>;
+}
+
+type SegmentOption<T extends string> = {
+  value: T;
+  label: string;
+  /** With an icon the segment shows only the icon; `label` becomes its tooltip. */
+  icon?: AnimatedIcon;
+};
+
+/** One segment: animates its icon on hover/focus like IconButton does. */
+function Segment<T extends string>({
+  option,
+  active,
+  groupId,
+  onPick,
+  disabled,
+}: {
+  option: SegmentOption<T>;
+  active: boolean;
+  groupId: string;
+  onPick: () => void;
+  disabled?: boolean;
+}) {
+  const iconRef = useRef<AnimatedIconHandle>(null);
+  const Icon = option.icon;
+  const button = (
+    <button
+      type="button"
+      aria-pressed={active}
+      aria-label={Icon ? option.label : undefined}
+      disabled={disabled}
+      onClick={onPick}
+      onPointerEnter={(e) => e.pointerType !== "touch" && iconRef.current?.startAnimation()}
+      onPointerLeave={() => iconRef.current?.stopAnimation()}
+      onFocus={(e) => e.currentTarget.matches(":focus-visible") && iconRef.current?.startAnimation()}
+      onBlur={() => iconRef.current?.stopAnimation()}
+      className={cn(
+        "relative m-0 flex h-8 flex-1 cursor-pointer items-center justify-center rounded-lg px-2 text-sm transition-colors",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+        "disabled:cursor-not-allowed disabled:opacity-45",
+        active ? "text-accent hover:bg-transparent" : "text-muted hover:bg-accent/7 hover:text-accent",
+      )}
+    >
+      {active && (
+        <motion.span
+          layoutId={groupId}
+          transition={fluid}
+          className="absolute inset-0 rounded-lg bg-surface shadow-raised"
+          aria-hidden="true"
+        />
+      )}
+      <span className="relative flex items-center">
+        {Icon ? <Icon ref={iconRef} size={17} aria-hidden="true" /> : option.label}
+      </span>
+    </button>
+  );
+  return Icon ? (
+    <Tooltip content={option.label} describe={false}>
+      {button}
+    </Tooltip>
+  ) : (
+    button
+  );
+}
+
+/** Segmented single choice (replaces radio buttons) with a sliding highlight. */
+function Segmented<T extends string>({
+  value,
+  onChange,
+  options,
+  label,
+  labelledBy,
+  disabled,
+}: {
+  value: T | null;
+  onChange: (value: T) => void;
+  options: SegmentOption<T>[];
+  label?: string;
+  labelledBy?: string;
+  disabled?: boolean;
+}) {
+  const groupId = useId();
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      aria-labelledby={labelledBy}
+      className="flex gap-1 rounded-xl border border-line bg-canvas p-1"
+    >
+      {options.map((option) => (
+        <Segment
+          key={option.value}
+          option={option}
+          active={option.value === value}
+          groupId={groupId}
+          disabled={disabled}
+          onPick={() => onChange(option.value)}
+        />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Checks the form's fields with the browser's constraint rules (required,
+ * minLength, type="url") but reports problems in the app's own error list
+ * instead of the browser's validation bubbles. Marks and focuses bad fields.
+ */
+function validationErrors(form: HTMLFormElement): string[] {
+  const errors: string[] = [];
+  let first: HTMLElement | null = null;
+  for (const el of Array.from(form.elements)) {
+    if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) continue;
+    const v = el.validity;
+    if (v.valid) {
+      el.removeAttribute("aria-invalid");
+      continue;
+    }
+    el.setAttribute("aria-invalid", "true");
+    first ??= el;
+    const name =
+      el.labels?.[0]?.querySelector("[data-field-label]")?.textContent ??
+      el.getAttribute("aria-label") ??
+      "This field";
+    errors.push(
+      v.valueMissing
+        ? `${name} is required.`
+        : v.tooShort
+          ? `${name} needs at least ${el.minLength} characters.`
+          : v.typeMismatch
+            ? `${name} must be a full web address (https://…).`
+            : `${name}: ${el.validationMessage}`,
+    );
+  }
+  first?.focus();
+  return errors;
+}
+
+/** Groups in tree order (each subgroup right under its parent) so indentation reads correctly. */
+function containersInTreeOrder(model: GraphModel) {
+  const ids = new Set(model.containers.map((box) => box.id));
+  const parentOf = (id: string) => {
+    const parent = model.entityById.get(id)?.groupId ?? "";
+    return ids.has(parent) && parent !== id ? parent : "";
+  };
+  const ordered: GraphModel["containers"] = [];
+  const seen = new Set<string>();
+  const visit = (parent: string) => {
+    for (const box of model.containers) {
+      if (seen.has(box.id) || parentOf(box.id) !== parent) continue;
+      seen.add(box.id);
+      ordered.push(box);
+      visit(box.id);
+    }
+  };
+  visit("");
+  // Anything unreachable (e.g. a parent cycle) keeps its original place at the end.
+  for (const box of model.containers) if (!seen.has(box.id)) ordered.push(box);
+  return ordered;
+}
+
+/** Options for a relationship endpoint: groups as an indented tree, then concepts by group. */
+function useEndpointOptions(model: GraphModel): SelectItems {
+  return useMemo(
+    () => [
+      {
+        label: "Groups & subgroups",
+        options: containersInTreeOrder(model).map((box) => ({ value: box.id, label: box.name, depth: box.depth })),
+      },
+      ...model.concepts.filter((c) => !c.groupId).map((c) => ({ value: c.id, label: c.name })),
+      ...model.groups.map((g) => ({
+        label: g.name,
+        options: g.concepts.map((c) => ({ value: c.id, label: c.name })),
+      })),
+    ],
+    [model],
+  );
+}
+
+/* ------------------------------------------------------------------------- */
+/* Concept / new node                                                         */
+/* ------------------------------------------------------------------------- */
+
+/** Runs a convert/delete action from Graph, showing its errors in the form. */
+function useRunAction(disabled: boolean, setErrors: (errors: string[]) => void) {
+  return async function run(action: EditorAction) {
     if (disabled) return;
     try {
       const result = await action();
@@ -36,31 +427,10 @@ function NodeEditorActions({
     } catch (error) {
       setErrors([String(error)]);
     }
-  }
-
-  return (
-    <div className="nodeEditorActions">
-      <button
-        type="button"
-        className="inlineEditBtn"
-        disabled={disabled}
-        onClick={() => run(onConvert)}
-      >
-        {onDeleteGroup ? "Convert to concept" : "Convert to group"}
-      </button>
-      {onDeleteGroup && (
-        <button
-          type="button"
-          className="dangerBtn subtle"
-          disabled={disabled}
-          onClick={() => run(onDeleteGroup)}
-        >
-          Delete group
-        </button>
-      )}
-    </div>
-  );
+  };
 }
+
+type SourceStatus = "verified" | "unresolved";
 
 export function NodeEditorForm({
   busy,
@@ -83,6 +453,7 @@ export function NodeEditorForm({
   onDelete?: () => Promise<{ ok: boolean; errors?: string[] }>;
   onCancel: () => void;
 }) {
+  const confirm = useConfirm();
   const [kind, setKind] = useState<"concept" | "group">("concept");
   const isGroup = kind === "group";
   const firstSource = concept?.sources[0];
@@ -104,7 +475,7 @@ export function NodeEditorForm({
   const [questionAnswer, setQuestionAnswer] = useState(
     concept?.studyQuestion?.answer ?? "",
   );
-  const [sourceStatus, setSourceStatus] = useState<"verified" | "unresolved">(
+  const [sourceStatus, setSourceStatus] = useState<SourceStatus>(
     firstSource?.status ?? "verified",
   );
   const [sourceUrl, setSourceUrl] = useState(
@@ -121,21 +492,36 @@ export function NodeEditorForm({
       ? firstSource.note
       : "Authoritative source pending review.",
   );
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   const needsSource = !isGroup || !!sourceUrl.trim() || !!sourcePublisher.trim();
   const [saving, setSaving] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
 
   const disabled = saving || busy || !canEdit;
+  const run = useRunAction(disabled, setErrors);
 
-  async function handleSubmit(e: React.FormEvent) {
+  const groupOptions = useMemo<SelectItems>(
+    () => [
+      { value: "", label: isGroup ? "Top level" : "Ungrouped" },
+      ...containersInTreeOrder(model).map((g) => ({ value: g.id, label: g.name, depth: g.depth })),
+      { value: "__new__", label: "+ New parent group…" },
+    ],
+    [model, isGroup],
+  );
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (disabled) return;
     setErrors([]);
 
     if (!name.trim() || (groupId === "__new__" && !newGroupName.trim())) {
       setErrors(["Enter a name for each new node."]);
+      return;
+    }
+    const invalid = validationErrors(e.currentTarget);
+    if (invalid.length) {
+      setErrors(invalid);
       return;
     }
     const source: Source =
@@ -183,6 +569,13 @@ export function NodeEditorForm({
 
   async function handleDelete() {
     if (disabled || !onDelete) return;
+    const ok = await confirm({
+      title: `Delete “${concept?.name ?? name}”?`,
+      message: "Its relationships are removed too.",
+      confirmLabel: "Delete",
+      danger: true,
+    });
+    if (!ok) return;
     setSaving(true);
     const res = await onDelete();
     setSaving(false);
@@ -192,10 +585,13 @@ export function NodeEditorForm({
   }
 
   const details = (
-    <>
-      <label>
-        <span>Definition (min 20 characters)</span>
+    <div className="flex flex-col gap-3">
+      <Field
+        label="Definition"
+        extra={<Counter count={definition.trim().length} min={20} optional={isGroup} />}
+      >
         <textarea
+          className={textareaClass}
           required={!isGroup}
           minLength={20}
           rows={4}
@@ -203,245 +599,212 @@ export function NodeEditorForm({
           onChange={(e) => setDefinition(e.target.value)}
           placeholder="Explain what kind of thing this is and what distinguishes it, from first principles…"
         />
-      </label>
+      </Field>
 
-      <label>
-        <span>Direct parent tags (comma or space separated)</span>
+      <Field label="Parent tags">
         <input
+          className={fieldClass}
           value={parentTags}
           onChange={(e) => setParentTags(e.target.value)}
-          placeholder="e.g. neural-network-components"
+          placeholder="e.g. neural-network-components, …"
         />
-      </label>
+      </Field>
 
-      <label>
-        <span>Aliases (optional, comma separated)</span>
+      <Field label="Aliases">
         <input
+          className={fieldClass}
           value={aliases}
           onChange={(e) => setAliases(e.target.value)}
-          placeholder="e.g. Multi-head attention"
+          placeholder="e.g. Multi-head attention, …"
         />
-      </label>
+      </Field>
 
-      <fieldset className="editorGroup">
-        <legend>Authoritative source {isGroup ? "(optional)" : "(D04)"}</legend>
-        <div className="editorRadioRow">
-          <button
-            type="button"
-            aria-pressed={sourceStatus === "verified"}
-            onClick={() => setSourceStatus("verified")}
-          >
-            Verified URL
-          </button>
-          <button
-            type="button"
-            aria-pressed={sourceStatus === "unresolved"}
-            onClick={() => setSourceStatus("unresolved")}
-          >
-            Flag unresolved
-          </button>
-        </div>
-        {sourceStatus === "verified" ? (
-          <>
-            <label>
-              <span>URL</span>
-              <input
-                type="url"
-                required={needsSource}
-                value={sourceUrl}
-                onChange={(e) => setSourceUrl(e.target.value)}
-                placeholder="https://…"
-              />
-            </label>
-            <div className="editorTwoCol">
-              <label>
-                <span>Publisher</span>
-                <input
-                  required={needsSource}
-                  value={sourcePublisher}
-                  onChange={(e) => setSourcePublisher(e.target.value)}
-                  placeholder="e.g. arXiv, PyTorch"
-                />
-              </label>
-              <label>
-                <span>Kind</span>
-                <select
-                  value={sourceKind}
-                  onChange={(e) =>
-                    setSourceKind(
-                      e.target.value as (typeof SOURCE_KINDS)[number],
-                    )
-                  }
-                >
-                  {SOURCE_KINDS.map((k) => (
-                    <option key={k} value={k}>
-                      {k}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-          </>
-        ) : (
-          <label>
-            <span>Why unresolved?</span>
+      <FieldGroup legend="Source">
+        <Segmented
+          label="Source status"
+          value={sourceStatus}
+          onChange={setSourceStatus}
+          options={[
+            { value: "verified", label: "Verified URL", icon: LinkIcon },
+            { value: "unresolved", label: "Flag unresolved", icon: CircleHelpIcon },
+          ]}
+        />
+        <Reveal show={sourceStatus === "verified"} className="flex flex-col gap-2.5">
+          <Field label="URL">
             <input
+              className={fieldClass}
+              type="url"
+              required={needsSource}
+              value={sourceUrl}
+              onChange={(e) => setSourceUrl(e.target.value)}
+              placeholder="https://…"
+            />
+          </Field>
+          <TwoCol>
+            <Field label="Publisher">
+              <input
+                className={fieldClass}
+                required={needsSource}
+                value={sourcePublisher}
+                onChange={(e) => setSourcePublisher(e.target.value)}
+                placeholder="e.g. arXiv, PyTorch"
+              />
+            </Field>
+            <Field label="Kind">
+              <Select
+                className={selectClass}
+                value={sourceKind}
+                onChange={setSourceKind}
+                options={SOURCE_KIND_OPTIONS}
+              />
+            </Field>
+          </TwoCol>
+        </Reveal>
+        <Reveal show={sourceStatus === "unresolved"}>
+          <Field label="Why unresolved?">
+            <input
+              className={fieldClass}
               required
               value={sourceNote}
               onChange={(e) => setSourceNote(e.target.value)}
               placeholder="No single official standard yet…"
             />
-          </label>
-        )}
-      </fieldset>
+          </Field>
+        </Reveal>
+      </FieldGroup>
 
-      <fieldset className="editorGroup">
-        <legend>Study question (optional)</legend>
-        <label>
-          <span>Question</span>
+      <FieldGroup legend="Study question">
+        <Field label="Question">
           <input
+            className={fieldClass}
             value={questionPrompt}
             onChange={(e) => setQuestionPrompt(e.target.value)}
             placeholder="A short question that tests intuition…"
           />
-        </label>
-        <label>
-          <span>Answer</span>
+        </Field>
+        <Field label="Answer">
           <textarea
+            className={textareaClass}
             rows={2}
             value={questionAnswer}
             onChange={(e) => setQuestionAnswer(e.target.value)}
             placeholder="Concise explanation…"
           />
-        </label>
-      </fieldset>
-    </>
+        </Field>
+      </FieldGroup>
+    </div>
   );
 
   return (
-    <form className="editorForm" onSubmit={handleSubmit} inert={busy || saving}>
-      <div className="row termGroup">
-        <small>{concept ? "Edit concept" : "New node"}</small>
-        <button type="button" className="editorCancel" onClick={onCancel}>
-          Cancel
-        </button>
-      </div>
+    <EditorForm onSubmit={handleSubmit} inert={busy || saving}>
+      <FormHeader
+        heading={concept ? "Edit concept" : "New node"}
+        onCancel={onCancel}
+        actions={
+          concept && canEdit && onConvert ? (
+            <IconButton
+              icon={FolderInputIcon}
+              label="Convert to group"
+              variant="ghost"
+              size="sm"
+              disabled={disabled}
+              onClick={() => run(onConvert)}
+            />
+          ) : undefined
+        }
+      />
 
-      {concept && canEdit && onConvert && (
-        <NodeEditorActions
-          disabled={disabled}
-          onConvert={onConvert}
-          setErrors={setErrors}
+      {!concept && (
+        <Segmented
+          label="Node type"
+          value={kind}
+          disabled={saving}
+          onChange={(value) => {
+            setKind(value);
+            setErrors([]);
+          }}
+          options={[
+            { value: "concept", label: "Concept" },
+            { value: "group", label: "Group" },
+          ]}
         />
       )}
 
-      {!concept && (
-        <fieldset className="nodeType" disabled={saving}>
-          <legend className="srOnly">Node type</legend>
-          {(["concept", "group"] as const).map(value => (
-            <label key={value}>
-              <input
-                type="radio"
-                name="node-type"
-                value={value}
-                checked={kind === value}
-                onChange={() => {
-                  setKind(value);
-                  setErrors([]);
-                }}
-              />
-              <span>{value === "concept" ? "Concept" : "Group"}</span>
-            </label>
-          ))}
-        </fieldset>
-      )}
-
-      <label>
-        <span>Name</span>
+      <Field label="Name">
         <input
+          className={fieldClass}
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder={isGroup ? "e.g. Model architecture" : "e.g. Attention head"}
         />
-      </label>
+      </Field>
 
-      <label>
-        <span>Parent group</span>
-        <select value={groupId} onChange={(e) => setGroupId(e.target.value)}>
-          <option value="">{isGroup ? "Top level" : "Ungrouped"}</option>
-          {model.containers.map((g) => (
-            <option key={g.id} value={g.id}>
-              {"— ".repeat(g.depth)}{g.name}
-            </option>
-          ))}
-          <option value="__new__">+ New parent group…</option>
-        </select>
-      </label>
+      <Field label="Parent group">
+        <Select className={selectClass} value={groupId} onChange={setGroupId} options={groupOptions} />
+      </Field>
 
-      {groupId === "__new__" && (
-        <label>
-          <span>New parent group name</span>
+      <Reveal show={groupId === "__new__"}>
+        <Field label="New parent group">
           <input
+            className={fieldClass}
             required
             value={newGroupName}
             onChange={(e) => setNewGroupName(e.target.value)}
             placeholder="e.g. Harmony & chords"
           />
-        </label>
-      )}
+        </Field>
+      </Reveal>
 
-      {isGroup ? (
-        <details className="nodeDetails">
-          <summary>Optional details</summary>
-          <div>{details}</div>
-        </details>
-      ) : details}
+      <Reveal show={!isGroup}>{details}</Reveal>
+      <Reveal show={isGroup}>
+        <Disclosure
+          title="Details"
+          open={detailsOpen}
+          onOpenChange={setDetailsOpen}
+          headerClassName="m-0 -mx-1.5 rounded-md px-1.5 py-1 text-sm text-muted hover:bg-accent/7 hover:text-accent"
+          contentClassName="pt-3"
+        >
+          {details}
+        </Disclosure>
+      </Reveal>
 
-      {errors.length > 0 && (
-        <ul className="editorErrors" role="alert">
-          {errors.map((err, i) => (
-            <li key={i}>{err}</li>
-          ))}
-        </ul>
-      )}
+      <ErrorList errors={errors} />
 
-      <div className="editorActions">
-        <button type="submit" className="begin" disabled={disabled}>
+      <FormActions>
+        <Button
+          type="submit"
+          variant="solid"
+          size="lg"
+          icon={concept ? CheckIcon : PlusIcon}
+          disabled={disabled}
+        >
           {saving ? "Saving…" : concept ? "Save changes" : isGroup ? "Create group" : "Create concept"}
-        </button>
+        </Button>
         {concept && canEdit && onDelete && (
-          confirmDelete ? (
-            <div className="editorConfirm">
-              <button
-                type="button"
-                className="dangerBtn"
-                disabled={saving}
-                onClick={handleDelete}
-              >
-                Confirm delete
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(false)}
-              >
-                Keep
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              className="dangerBtn subtle"
-              onClick={() => setConfirmDelete(true)}
-            >
-              Delete
-            </button>
-          )
+          <IconButton
+            icon={TrashIcon}
+            label="Delete concept"
+            variant="danger"
+            size="lg"
+            disabled={saving}
+            onClick={handleDelete}
+          />
         )}
-      </div>
-    </form>
+      </FormActions>
+    </EditorForm>
   );
 }
+
+/* ------------------------------------------------------------------------- */
+/* Relationship                                                               */
+/* ------------------------------------------------------------------------- */
+
+const DIRECTION_OPTIONS: SegmentOption<Direction>[] = [
+  { value: "one", label: "One way", icon: ArrowRightIcon },
+  { value: "both", label: "Two ways", icon: ChevronsLeftRightIcon },
+  { value: "none", label: "Association", icon: Link2Icon },
+];
 
 export function RelationshipEditorForm({
   model,
@@ -458,6 +821,8 @@ export function RelationshipEditorForm({
   onDelete?: () => Promise<{ ok: boolean; errors?: string[] }>;
   onCancel: () => void;
 }) {
+  const confirm = useConfirm();
+  const directionLabel = useId();
   const [from, setFrom] = useState(
     relationship?.from ?? initialFrom ?? model.concepts[0]?.id ?? "",
   );
@@ -476,12 +841,18 @@ export function RelationshipEditorForm({
   );
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
+  const endpoints = useEndpointOptions(model);
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setErrors([]);
     if (from === to) {
       setErrors(["Source and target must be different concepts."]);
+      return;
+    }
+    const invalid = validationErrors(e.currentTarget);
+    if (invalid.length) {
+      setErrors(invalid);
       return;
     }
     setSaving(true);
@@ -500,7 +871,15 @@ export function RelationshipEditorForm({
   }
 
   async function handleDelete() {
-    if (!onDelete) return;
+    if (!onDelete || !relationship) return;
+    const name = (id: string) => model.entityById.get(id)?.name ?? id;
+    const ok = await confirm({
+      title: "Remove this relationship?",
+      message: `${name(relationship.from)} ${relationship.label} ${name(relationship.to)}`,
+      confirmLabel: "Remove",
+      danger: true,
+    });
+    if (!ok) return;
     setSaving(true);
     const res = await onDelete();
     setSaving(false);
@@ -510,93 +889,44 @@ export function RelationshipEditorForm({
   }
 
   return (
-    <form className="editorForm" onSubmit={handleSubmit}>
-      <div className="row termGroup">
-        <small>{relationship ? "Edit relationship" : "New relationship"}</small>
-        <button type="button" className="editorCancel" onClick={onCancel}>
-          Cancel
-        </button>
-      </div>
+    <EditorForm onSubmit={handleSubmit}>
+      <FormHeader
+        heading={relationship ? "Edit relationship" : "New relationship"}
+        onCancel={onCancel}
+      />
 
-      <label>
-        <span>From</span>
-        <select value={from} onChange={(e) => setFrom(e.target.value)}>
-          <optgroup label="Groups & subgroups">
-            {model.containers.map((box) => (
-              <option key={box.id} value={box.id}>
-                {"— ".repeat(box.depth)}
-                {box.name}
-              </option>
-            ))}
-          </optgroup>
-          {model.concepts.filter(c => !c.groupId).map(c => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-              {model.groups.map((g) => (
-            <optgroup key={g.id} label={g.name}>
-              {g.concepts.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
-      </label>
+      <Field label="From">
+        <Select className={selectClass} value={from} onChange={setFrom} options={endpoints} />
+      </Field>
 
-      <div className="editorTwoCol">
-        <label>
-          <span>Direction</span>
-          <select
+      <TwoCol>
+        <Field as="div" label="Direction" labelId={directionLabel}>
+          <Segmented
+            labelledBy={directionLabel}
             value={direction}
-            onChange={(e) => setDirection(e.target.value as Direction)}
-          >
-            <option value="one">→ One way</option>
-            <option value="both">↔ Two ways</option>
-            <option value="none">— Association</option>
-          </select>
-        </label>
-        <label>
-          <span>Label (verb)</span>
+            onChange={setDirection}
+            options={DIRECTION_OPTIONS}
+          />
+        </Field>
+        <Field label="Label">
           <input
+            className={cn(fieldClass, "h-[42px]")}
             required
             maxLength={48}
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             placeholder="e.g. produces, requires"
           />
-        </label>
-      </div>
+        </Field>
+      </TwoCol>
 
-      <label>
-        <span>To</span>
-        <select value={to} onChange={(e) => setTo(e.target.value)}>
-          <optgroup label="Groups & subgroups">
-            {model.containers.map((box) => (
-              <option key={box.id} value={box.id}>
-                {"— ".repeat(box.depth)}
-                {box.name}
-              </option>
-            ))}
-          </optgroup>
-          {model.concepts.filter(c => !c.groupId).map(c => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-              {model.groups.map((g) => (
-            <optgroup key={g.id} label={g.name}>
-              {g.concepts.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
-      </label>
+      <Field label="To">
+        <Select className={selectClass} value={to} onChange={setTo} options={endpoints} />
+      </Field>
 
-      <label>
-        <span>Explanation (min 20 characters)</span>
+      <Field label="Explanation" extra={<Counter count={explanation.trim().length} min={20} />}>
         <textarea
+          className={textareaClass}
           required
           minLength={20}
           rows={4}
@@ -604,38 +934,42 @@ export function RelationshipEditorForm({
           onChange={(e) => setExplanation(e.target.value)}
           placeholder="Explain how or why these two concepts connect without merely restating the label…"
         />
-      </label>
+      </Field>
 
-      {errors.length > 0 && (
-        <ul className="editorErrors" role="alert">
-          {errors.map((err, i) => (
-            <li key={i}>{err}</li>
-          ))}
-        </ul>
-      )}
+      <ErrorList errors={errors} />
 
-      <div className="editorActions">
-        <button type="submit" className="begin" disabled={saving}>
+      <FormActions>
+        <Button
+          type="submit"
+          variant="solid"
+          size="lg"
+          icon={relationship ? CheckIcon : PlusIcon}
+          disabled={saving}
+        >
           {saving
             ? "Saving…"
             : relationship
               ? "Save relationship"
               : "Add relationship"}
-        </button>
+        </Button>
         {relationship && onDelete && (
-          <button
-            type="button"
-            className="dangerBtn subtle"
+          <IconButton
+            icon={TrashIcon}
+            label="Remove relationship"
+            variant="danger"
+            size="lg"
             disabled={saving}
             onClick={handleDelete}
-          >
-            Remove
-          </button>
+          />
         )}
-      </div>
-    </form>
+      </FormActions>
+    </EditorForm>
   );
 }
+
+/* ------------------------------------------------------------------------- */
+/* New graph                                                                  */
+/* ------------------------------------------------------------------------- */
 
 export function NewGraphModal({
   onCreate,
@@ -644,6 +978,7 @@ export function NewGraphModal({
   onCreate: (input: CreateGraphInput) => Promise<void>;
   onClose: () => void;
 }) {
+  const [open, setOpen] = useState(true);
   const [title, setTitle] = useState("");
   const [customSlug, setCustomSlug] = useState("");
   const [scope, setScope] = useState("");
@@ -654,10 +989,24 @@ export function NewGraphModal({
   const [error, setError] = useState("");
 
   const previewSlug = toSlug(customSlug || title) || "my-graph";
+  const savePath = `~/.knowledge-graph/graphs/${previewSlug}/`;
 
-  async function handleSubmit(e: React.FormEvent) {
+  // The parent unmounts this component on close, so play the dialog's exit
+  // animation first and report the close once it has finished.
+  function close() {
+    if (saving) return;
+    setOpen(false);
+    window.setTimeout(onClose, 240);
+  }
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
+    const invalid = validationErrors(e.currentTarget);
+    if (invalid.length) {
+      setError(invalid.join(" "));
+      return;
+    }
     setSaving(true);
     try {
       await onCreate({
@@ -675,110 +1024,105 @@ export function NewGraphModal({
   }
 
   return (
-    <div
-      className="modalBackdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="new-graph-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !saving) onClose();
-      }}
+    <Dialog
+      open={open}
+      onClose={close}
+      title="New knowledge graph"
+      dismissable={!saving}
+      className="max-w-[520px]"
     >
-      <div className="modalCard">
-        <form className="editorForm" onSubmit={handleSubmit}>
-          <div className="row termGroup">
-            <small id="new-graph-title">New local knowledge graph</small>
-            <button
-              type="button"
-              className="editorCancel"
-              disabled={saving}
-              onClick={onClose}
-            >
-              Cancel
-            </button>
-          </div>
+      <form
+        noValidate
+        className="flex flex-col gap-3 font-sans text-sm leading-[1.45]"
+        onSubmit={handleSubmit}
+        onInput={(e) => (e.target as HTMLElement).removeAttribute("aria-invalid")}
+      >
+        <Field label="Subject title">
+          <input
+            className={fieldClass}
+            autoFocus
+            required
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="e.g. Music Theory, Distributed Systems, Stoic Philosophy"
+          />
+        </Field>
 
-          <label>
-            <span>Subject title</span>
+        <TwoCol>
+          <Field label="Folder">
             <input
-              autoFocus
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Music Theory, Distributed Systems, Stoic Philosophy"
+              className={fieldClass}
+              value={customSlug}
+              onChange={(e) => setCustomSlug(e.target.value)}
+              placeholder={previewSlug}
             />
-          </label>
-
-          <div className="editorTwoCol">
-            <label>
-              <span>Folder slug (optional)</span>
-              <input
-                value={customSlug}
-                onChange={(e) => setCustomSlug(e.target.value)}
-                placeholder={previewSlug}
-              />
-            </label>
-            <label>
-              <span>First group</span>
-              <input
-                value={firstGroupName}
-                onChange={(e) => setFirstGroupName(e.target.value)}
-                placeholder="Core concepts"
-              />
-            </label>
-          </div>
-
-          <label>
-            <span>Scope (optional)</span>
+          </Field>
+          <Field label="First group">
             <input
-              value={scope}
-              onChange={(e) => setScope(e.target.value)}
-              placeholder="What this graph covers and who it is for…"
+              className={fieldClass}
+              value={firstGroupName}
+              onChange={(e) => setFirstGroupName(e.target.value)}
+              placeholder="Core concepts"
             />
-          </label>
+          </Field>
+        </TwoCol>
 
-          <fieldset className="editorGroup">
-            <legend>Starter concept (optional)</legend>
-            <label>
-              <span>Concept name</span>
-              <input
-                value={firstConceptName}
-                onChange={(e) => setFirstConceptName(e.target.value)}
-                placeholder={title.trim() || "Defaults to subject title"}
-              />
-            </label>
-            <label>
-              <span>Definition (min 20 chars if provided)</span>
-              <textarea
-                rows={3}
-                value={firstConceptDefinition}
-                onChange={(e) => setFirstConceptDefinition(e.target.value)}
-                placeholder="Optional starting definition — you can edit or expand it anytime…"
-              />
-            </label>
-          </fieldset>
+        <Field label="Scope">
+          <input
+            className={fieldClass}
+            value={scope}
+            onChange={(e) => setScope(e.target.value)}
+            placeholder="What this graph covers and who it is for…"
+          />
+        </Field>
 
-          <small className="modalHint">
-            Saved locally to <code>~/.knowledge-graph/graphs/{previewSlug}/</code>{" "}
-            with automatic grouped layout.
-          </small>
+        <FieldGroup legend="Starter concept">
+          <Field label="Name">
+            <input
+              className={fieldClass}
+              value={firstConceptName}
+              onChange={(e) => setFirstConceptName(e.target.value)}
+              placeholder={title.trim() || "Defaults to subject title"}
+            />
+          </Field>
+          <Field
+            label="Definition"
+            extra={<Counter count={firstConceptDefinition.trim().length} min={20} optional />}
+          >
+            <textarea
+              className={textareaClass}
+              rows={3}
+              value={firstConceptDefinition}
+              onChange={(e) => setFirstConceptDefinition(e.target.value)}
+              placeholder="Optional starting definition — you can edit or expand it anytime…"
+            />
+          </Field>
+        </FieldGroup>
 
-          {error && (
-            <ul className="editorErrors" role="alert">
-              <li>{error}</li>
-            </ul>
-          )}
+        <Tooltip content="Saved locally with an automatic grouped layout">
+          <p className="m-0 flex min-w-0 items-center gap-1.5 self-start text-xs text-muted" tabIndex={0}>
+            <FolderPlusIcon size={14} aria-hidden="true" className="shrink-0" />
+            <code className="truncate font-mono text-xs text-accent">{savePath}</code>
+          </p>
+        </Tooltip>
 
-          <div className="editorActions">
-            <button type="submit" className="begin" disabled={saving || !title.trim()}>
-              {saving ? "Creating…" : "Create graph"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <ErrorList errors={error ? [error] : []} />
+
+        <div className="mt-1.5 flex justify-end">
+          <Button type="submit" variant="solid" size="lg" icon={PlusIcon} disabled={saving || !title.trim()}>
+            {saving ? "Creating…" : "Create graph"}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
+
+/* ------------------------------------------------------------------------- */
+/* Group                                                                      */
+/* ------------------------------------------------------------------------- */
+
+type GroupSource = "none" | SourceStatus;
 
 export function GroupEditorForm({
   group,
@@ -809,7 +1153,7 @@ export function GroupEditorForm({
     group.studyQuestion?.answer ?? "",
   );
   const [hasSource, setHasSource] = useState(group.sources.length > 0);
-  const [sourceStatus, setSourceStatus] = useState<"verified" | "unresolved">(
+  const [sourceStatus, setSourceStatus] = useState<SourceStatus>(
     firstSource?.status ?? "verified",
   );
   const [sourceUrl, setSourceUrl] = useState(
@@ -831,11 +1175,18 @@ export function GroupEditorForm({
   const [errors, setErrors] = useState<string[]>([]);
 
   const disabled = busy || saving || !canEdit;
+  const run = useRunAction(disabled, setErrors);
+  const source: GroupSource = hasSource ? sourceStatus : "none";
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (disabled) return;
     setErrors([]);
+    const invalid = validationErrors(e.currentTarget);
+    if (invalid.length) {
+      setErrors(invalid);
+      return;
+    }
     const sources: Source[] = hasSource
       ? [
           sourceStatus === "verified"
@@ -879,175 +1230,157 @@ export function GroupEditorForm({
   }
 
   return (
-    <form className="editorForm" onSubmit={handleSubmit} inert={busy || saving}>
-      <div className="row termGroup">
-        <small>Edit group</small>
-        <button type="button" className="editorCancel" onClick={onCancel}>
-          Cancel
-        </button>
-      </div>
+    <EditorForm onSubmit={handleSubmit} inert={busy || saving}>
+      <FormHeader
+        heading="Edit group"
+        onCancel={onCancel}
+        actions={
+          canEdit ? (
+            <IconButton
+              icon={FolderOutputIcon}
+              label="Convert to concept"
+              variant="ghost"
+              size="sm"
+              disabled={disabled}
+              onClick={() => run(onConvert)}
+            />
+          ) : undefined
+        }
+      />
 
-      {canEdit && (
-        <NodeEditorActions
-          disabled={disabled}
-          onConvert={onConvert}
-          onDeleteGroup={onDelete}
-          setErrors={setErrors}
-        />
-      )}
+      <Field label="Group name">
+        <input className={fieldClass} required value={name} onChange={(e) => setName(e.target.value)} />
+      </Field>
 
-      <label>
-        <span>Group name</span>
-        <input
-          required
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-      </label>
-
-      <label>
-        <span>Definition / description (min 20 chars if provided)</span>
+      <Field
+        label="Description"
+        extra={<Counter count={definition.trim().length} min={20} optional />}
+      >
         <textarea
+          className={textareaClass}
           rows={4}
           value={definition}
           onChange={(e) => setDefinition(e.target.value)}
           placeholder="Describe what this group represents and how its concepts fit together…"
         />
-      </label>
+      </Field>
 
-      <label>
-        <span>Direct parent tags (optional, comma or space separated)</span>
+      <Field label="Parent tags">
         <input
+          className={fieldClass}
           value={parentTags}
           onChange={(e) => setParentTags(e.target.value)}
-          placeholder="e.g. machine-learning"
+          placeholder="e.g. machine-learning, …"
         />
-      </label>
+      </Field>
 
-      <label>
-        <span>Aliases (optional, comma separated)</span>
-        <input value={aliases} onChange={(e) => setAliases(e.target.value)} />
-      </label>
+      <Field label="Aliases">
+        <input
+          className={fieldClass}
+          value={aliases}
+          onChange={(e) => setAliases(e.target.value)}
+          placeholder="Comma separated"
+        />
+      </Field>
 
-      <fieldset className="editorGroup">
-        <legend>Authoritative source (optional)</legend>
-        <div className="editorRadioRow">
-          <button
-            type="button"
-            aria-pressed={!hasSource}
-            onClick={() => setHasSource(false)}
-          >
-            None
-          </button>
-          <button
-            type="button"
-            aria-pressed={hasSource && sourceStatus === "verified"}
-            onClick={() => {
-              setHasSource(true);
-              setSourceStatus("verified");
-            }}
-          >
-            Verified URL
-          </button>
-          <button
-            type="button"
-            aria-pressed={hasSource && sourceStatus === "unresolved"}
-            onClick={() => {
-              setHasSource(true);
-              setSourceStatus("unresolved");
-            }}
-          >
-            Unresolved
-          </button>
-        </div>
-        {hasSource &&
-          (sourceStatus === "verified" ? (
-            <>
-              <label>
-                <span>URL</span>
-                <input
-                  type="url"
-                  required
-                  value={sourceUrl}
-                  onChange={(e) => setSourceUrl(e.target.value)}
-                  placeholder="https://…"
-                />
-              </label>
-              <div className="editorTwoCol">
-                <label>
-                  <span>Publisher</span>
-                  <input
-                    required
-                    value={sourcePublisher}
-                    onChange={(e) => setSourcePublisher(e.target.value)}
-                  />
-                </label>
-                <label>
-                  <span>Kind</span>
-                  <select
-                    value={sourceKind}
-                    onChange={(e) =>
-                      setSourceKind(
-                        e.target.value as (typeof SOURCE_KINDS)[number],
-                      )
-                    }
-                  >
-                    {SOURCE_KINDS.map((k) => (
-                      <option key={k} value={k}>
-                        {k}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-            </>
-          ) : (
-            <label>
-              <span>Note</span>
+      <FieldGroup legend="Source">
+        <Segmented<GroupSource>
+          label="Source status"
+          value={source}
+          onChange={(value) => {
+            setHasSource(value !== "none");
+            if (value !== "none") setSourceStatus(value);
+          }}
+          options={[
+            { value: "none", label: "No source", icon: BanIcon },
+            { value: "verified", label: "Verified URL", icon: LinkIcon },
+            { value: "unresolved", label: "Unresolved", icon: CircleHelpIcon },
+          ]}
+        />
+        <Reveal show={source === "verified"} className="flex flex-col gap-2.5">
+          <Field label="URL">
+            <input
+              className={fieldClass}
+              type="url"
+              required
+              value={sourceUrl}
+              onChange={(e) => setSourceUrl(e.target.value)}
+              placeholder="https://…"
+            />
+          </Field>
+          <TwoCol>
+            <Field label="Publisher">
               <input
+                className={fieldClass}
                 required
-                value={sourceNote}
-                onChange={(e) => setSourceNote(e.target.value)}
+                value={sourcePublisher}
+                onChange={(e) => setSourcePublisher(e.target.value)}
               />
-            </label>
-          ))}
-      </fieldset>
+            </Field>
+            <Field label="Kind">
+              <Select
+                className={selectClass}
+                value={sourceKind}
+                onChange={setSourceKind}
+                options={SOURCE_KIND_OPTIONS}
+              />
+            </Field>
+          </TwoCol>
+        </Reveal>
+        <Reveal show={source === "unresolved"}>
+          <Field label="Note">
+            <input
+              className={fieldClass}
+              required
+              value={sourceNote}
+              onChange={(e) => setSourceNote(e.target.value)}
+            />
+          </Field>
+        </Reveal>
+      </FieldGroup>
 
-      <fieldset className="editorGroup">
-        <legend>Study question (optional)</legend>
-        <label>
-          <span>Question</span>
+      <FieldGroup legend="Study question">
+        <Field label="Question">
           <input
+            className={fieldClass}
             value={questionPrompt}
             onChange={(e) => setQuestionPrompt(e.target.value)}
           />
-        </label>
-        <label>
-          <span>Answer</span>
+        </Field>
+        <Field label="Answer">
           <textarea
+            className={textareaClass}
             rows={2}
             value={questionAnswer}
             onChange={(e) => setQuestionAnswer(e.target.value)}
           />
-        </label>
-      </fieldset>
+        </Field>
+      </FieldGroup>
 
-      {errors.length > 0 && (
-        <ul className="editorErrors" role="alert">
-          {errors.map((err, i) => (
-            <li key={i}>{err}</li>
-          ))}
-        </ul>
-      )}
+      <ErrorList errors={errors} />
 
-      <div className="editorActions">
-        <button type="submit" className="begin" disabled={disabled}>
+      <FormActions>
+        <Button type="submit" variant="solid" size="lg" icon={CheckIcon} disabled={disabled}>
           {saving ? "Saving…" : "Save group"}
-        </button>
-      </div>
-    </form>
+        </Button>
+        {canEdit && (
+          <IconButton
+            icon={TrashIcon}
+            label="Delete group"
+            variant="danger"
+            size="lg"
+            disabled={disabled}
+            onClick={() => run(onDelete)}
+          />
+        )}
+      </FormActions>
+    </EditorForm>
   );
 }
+
+/* ------------------------------------------------------------------------- */
+/* Q&A or note                                                                */
+/* ------------------------------------------------------------------------- */
 
 export function AddQaNoteForm({
   entityName,
@@ -1069,9 +1402,14 @@ export function AddQaNoteForm({
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setErrors([]);
+    const invalid = validationErrors(e.currentTarget);
+    if (invalid.length) {
+      setErrors(invalid);
+      return;
+    }
     setSaving(true);
     const res = await onSave(
       kind === "qa"
@@ -1085,58 +1423,45 @@ export function AddQaNoteForm({
   }
 
   return (
-    <form className="editorForm" onSubmit={handleSubmit}>
-      <div className="row termGroup">
-        <small>Add Q&amp;A or Note · {entityName}</small>
-        <button type="button" className="editorCancel" onClick={onCancel}>
-          Cancel
-        </button>
-      </div>
+    <EditorForm onSubmit={handleSubmit}>
+      <FormHeader heading={<>Q&amp;A or note · {entityName}</>} onCancel={onCancel} />
 
-      <div className="editorRadioRow">
-        <button
-          type="button"
-          aria-pressed={kind === "qa"}
-          onClick={() => setKind("qa")}
-        >
-          Question &amp; Answer
-        </button>
-        <button
-          type="button"
-          aria-pressed={kind === "note"}
-          onClick={() => setKind("note")}
-        >
-          Note
-        </button>
-      </div>
+      <Segmented
+        label="Entry type"
+        value={kind}
+        onChange={setKind}
+        options={[
+          { value: "qa", label: "Question & answer", icon: CircleHelpIcon },
+          { value: "note", label: "Note", icon: FilePenLineIcon },
+        ]}
+      />
 
-      {kind === "qa" ? (
-        <>
-          <label>
-            <span>Question</span>
-            <input
-              autoFocus
-              required
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              placeholder="e.g. Does the entire model still need to be loaded in memory?"
-            />
-          </label>
-          <label>
-            <span>Answer</span>
-            <textarea
-              required
-              rows={5}
-              value={answer}
-              onChange={(e) => setAnswer(e.target.value)}
-              placeholder="Clear, first-principles answer…"
-            />
-          </label>
-        </>
-      ) : (
-        <label>
-          <span>Note</span>
+      <Reveal show={kind === "qa"} className="flex flex-col gap-3">
+        <Field label="Question">
+          <input
+            className={fieldClass}
+            autoFocus
+            required
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            placeholder="e.g. Does the entire model still need to be loaded in memory?"
+          />
+        </Field>
+        <Field label="Answer">
           <textarea
+            className={textareaClass}
+            required
+            rows={5}
+            value={answer}
+            onChange={(e) => setAnswer(e.target.value)}
+            placeholder="Clear, first-principles answer…"
+          />
+        </Field>
+      </Reveal>
+      <Reveal show={kind === "note"}>
+        <Field label="Note">
+          <textarea
+            className={textareaClass}
             autoFocus
             required
             rows={5}
@@ -1144,22 +1469,16 @@ export function AddQaNoteForm({
             onChange={(e) => setNoteText(e.target.value)}
             placeholder="Write a key takeaway, analogy, or reminder in your own words…"
           />
-        </label>
-      )}
+        </Field>
+      </Reveal>
 
-      {errors.length > 0 && (
-        <ul className="editorErrors" role="alert">
-          {errors.map((err, i) => (
-            <li key={i}>{err}</li>
-          ))}
-        </ul>
-      )}
+      <ErrorList errors={errors} />
 
-      <div className="editorActions">
-        <button type="submit" className="begin" disabled={saving}>
+      <FormActions>
+        <Button type="submit" variant="solid" size="lg" icon={PlusIcon} disabled={saving}>
           {saving ? "Saving…" : kind === "qa" ? "Add Q&A" : "Add note"}
-        </button>
-      </div>
-    </form>
+        </Button>
+      </FormActions>
+    </EditorForm>
   );
 }
