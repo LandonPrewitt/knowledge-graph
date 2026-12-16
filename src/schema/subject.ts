@@ -3,6 +3,7 @@ import { HexColorSchema, SlugSchema, SourceSchema } from "./primitives";
 import { NoteSchema, StudyQuestionSchema } from "./concepts";
 
 export type Subgroup = {
+  color?: string;
   id: string;
   name: string;
   aliases?: string[];
@@ -18,6 +19,7 @@ export type Subgroup = {
 export const SubgroupSchema: z.ZodType<Subgroup> = z.lazy(() =>
   z.object({
     id: SlugSchema,
+    color: HexColorSchema.optional(),
     name: z.string().min(1),
     aliases: z.array(z.string().min(1)).optional(),
     definition: z.string().min(20).optional(),
@@ -54,7 +56,7 @@ export const SubjectSchema = z.object({
   learningGoals: z.array(z.string().min(1)).min(1),
   defaultConceptId: SlugSchema.optional(),
   extensionId: SlugSchema.optional(),
-  groups: z.array(GroupSchema).min(1),
+  groups: z.array(GroupSchema),
 });
 
 export type Group = z.infer<typeof GroupSchema>;

@@ -20,7 +20,7 @@ export const ConceptSchema = z.object({
   id: SlugSchema,
   name: z.string().min(1),
   aliases: z.array(z.string().min(1)).default([]),
-  groupId: SlugSchema,
+  groupId: SlugSchema.or(z.literal("")), // Empty for a free-standing concept.
   subgroupId: SlugSchema.optional(),
   definition: z.string().min(20),
   /** Legacy single study question (normalized into `qa` at runtime) */
@@ -32,7 +32,7 @@ export const ConceptSchema = z.object({
 });
 
 export const ConceptsFileSchema = z.object({
-  concepts: z.array(ConceptSchema).min(1),
+  concepts: z.array(ConceptSchema),
 });
 
 export type StudyQuestion = z.infer<typeof StudyQuestionSchema>;

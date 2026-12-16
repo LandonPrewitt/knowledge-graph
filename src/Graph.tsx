@@ -1,4 +1,6 @@
 ﻿import { useEffect, useMemo, useRef, useState } from "react";
+import { useMapDrag } from "./useMapDrag";
+import { groupTree, pin, place } from "./engine/spatial";
 import { Branches, EditTags, useCategories } from "./Categories";
 import {
   AddQaNoteForm,
@@ -12,6 +14,9 @@ import {
 } from "./engine/graphModel";
 import {
   addConceptToBundle,
+  addGroupToBundle,
+  conceptToGroup,
+  dissolveGroup,
   addQaOrNoteToBundle,
   addRelationshipToBundle,
   deleteConceptFromBundle,
@@ -117,7 +122,7 @@ export default function Graph({
   model,
   bundle,
   canEdit,
-  onSaveBundle,
+  onSaveBundle: persist,
   userState,
   onUpdateUserState,
   saved,
@@ -127,7 +132,10 @@ export default function Graph({
   initialSelection,
   extensionLessonFor,
 }: GraphProps) {
-  const allPoints = [...model.points.values()];
+  const allPoints = [...model.points.values(), ...model.containers.flatMap(b => [
+    { x: b.center.x - b.width / 2, y: b.center.y - b.height / 2 },
+    { x: b.center.x + b.width / 2, y: b.center.y + b.height / 2 },
+  ])];
   const [surface, bindSurface] = useState<HTMLDivElement | null>(null);
   const [size, resize] = useState({ w: 1200, h: 830 });
   const [cam, move] = useState({ x: 0, y: 0, k: 1 });
@@ -180,12 +188,82 @@ export default function Graph({
   const history = useRef<ReturnType<typeof snapshot>[]>([]);
   const restoreScroll = useRef<number | null>(null);
   const inspector = useRef<HTMLDivElement>(null);
-  const drag = useRef<{
-    x: number;
-    y: number;
-    offset: Point;
-    moved: boolean;
-  } | null>(null);
+  const pending = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  async function onSaveBundle(next: DatasetBundle) {
+    if (pending.current) return { ok: false, errors: ["Please wait for the previous save."] };
+    pending.current = true;
+    setBusy(true);
+    setSaveError("");
+    try {
+      const result = await persist(next);
+      if (!result.ok) setSaveError(result.errors?.join(" ") || "Could not save changes.");
+      return result;
+    } catch (error) {
+      setSaveError(String(error));
+      return { ok: false, errors: [String(error)] };
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
+  const gesture = useMapDrag(model, bundle, canEdit && !busy && !pathMode && !focus,
+    cam, move, onSaveBundle);
+  const { preview } = gesture;
+  function bounds(id: string) {
+    const b = model.boundsById.get(id);
+    return b && { ...b, center: gesture.position(id, b.center) };
+  }
+
+  function hasChildren(id: string) {
+    return !!groupTree(model.subject.groups).get(id)?.group.subgroups?.length ||
+      model.concepts.some(c => c.groupPathIds.includes(id));
+  }
+
+  function insertionPoint(parent: string): Point {
+    const box = model.containers.find(b => b.id === parent);
+    if (box) return { x: box.center.x, y: box.center.y + (hasChildren(parent) ? box.height / 2 + 58 : 16) };
+    return {
+      x: allPoints.length ? Math.max(...allPoints.map(p => p.x)) + 300 : 0,
+      y: (size.h / 2 - cam.y) / cam.k,
+    };
+  }
+
+  function selectEdited(id: string, isGroup: boolean, center?: Point) {
+    history.current = [];
+    setEditorMode(null);
+    isolate(false);
+    setPathMode(false);
+    peek("");
+    choose(isGroup ? "" : id);
+    arm("");
+    setTag(isGroup && id ? "@" + id : "");
+    if (center) move({ ...cam, x: size.w / 2 - center.x * cam.k, y: size.h / 2 - center.y * cam.k });
+  }
+
+  async function createGroup() {
+    const name = window.prompt("New group name")?.trim();
+    if (!name) return;
+    const { bundle: next, groupId } = addGroupToBundle(pin(bundle, model), name);
+    const point = insertionPoint("");
+    if ((await onSaveBundle(place(next, groupId, point))).ok) selectEdited(groupId, true, point);
+  }
+
+  async function changeKind(id: string, remove = false) {
+    const entity = model.entityById.get(id)!;
+    const group = entity.kind === "group";
+    const action = remove ? "Delete this group and its links" :
+      group ? "Convert this group to a concept" : "Convert this concept to a group";
+    if (!window.confirm(action + " (“" + entity.name + "”)? " + (group ?
+      "Its children will move up one level." : "Its learning path step will be hidden while it is a group."))) return;
+    const pinned = pin(bundle, model);
+    let next = group ? dissolveGroup(pinned, id, !remove) : conceptToGroup(pinned, id);
+    const b = model.boundsById.get(id)!;
+    if (group && !remove && hasChildren(id))
+      next = place(next, id, { x: b.center.x, y: b.center.y - b.halfH - 46 });
+    if ((await onSaveBundle(next)).ok) selectEdited(remove ? "" : id, !group);
+  }
 
   const library = useCategories(
     model,
@@ -323,7 +401,7 @@ export default function Graph({
     (active ? model.related(active) : []).flatMap((e) => [e.from, e.to]),
   );
 
-  const subset = (g: number) =>
+  const subset = (g: number) => g < 0 ? allPoints :
     model.concepts
       .filter((c) => g < 0 || c.groupIndex === g)
       .map((c) => model.points.get(c.id)!);
@@ -421,7 +499,7 @@ export default function Graph({
       choose(entity.id);
       arm(entity.id);
     }
-  }, [initialSelection, model]);
+  }, [initialSelection]);
 
   function leaveFocus() {
     const view = previousView.current;
@@ -466,13 +544,14 @@ export default function Graph({
     });
   }
 
+  const priorSize = useRef<typeof size | undefined>(undefined);
   const view = useRef({ focus, chosen, group, tag, tree });
   view.current = { focus, chosen, group, tag, tree };
 
   useEffect(() => {
     const el = surface;
     if (!el) return;
-    let prior: { w: number; h: number } | undefined;
+
     const observer = new ResizeObserver(() => {
       const w = el.clientWidth;
       const h = el.clientHeight;
@@ -489,7 +568,7 @@ export default function Graph({
             : subset(group);
       const pad = focus ? 0 : tag ? 120 : group < 0 ? 110 : 48;
       const next = fit(ps, allPoints, w, h, pad);
-      const old = prior;
+      const old = priorSize.current;
       if (!old) move(next);
       else {
         const before = fit(ps, allPoints, old.w, old.h, pad);
@@ -512,11 +591,12 @@ export default function Graph({
           }
         }
       }
-      prior = { w, h };
+      priorSize.current = { w, h };
     });
     observer.observe(el);
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
+      if (gesture.drag.current) return;
       const r = el.getBoundingClientRect();
       zoom(
         Math.exp(-e.deltaY * (e.deltaMode ? 0.04 : 0.0016)),
@@ -574,6 +654,16 @@ export default function Graph({
     remember();
     overview();
     setTag(t);
+    if (t.startsWith("@")) {
+      const box = model.boundsById.get(t.slice(1));
+      if (box) {
+        frame([
+          { x: box.center.x - box.halfW, y: box.center.y - box.halfH },
+          { x: box.center.x + box.halfW, y: box.center.y + box.halfH },
+        ]);
+        return;
+      }
+    }
     frame(
       model.concepts
         .filter((c) => model.matchesTag(tree, c.id, t))
@@ -729,6 +819,7 @@ export default function Graph({
             </button>
           )}
         </div>
+        {canEdit && <button className="inlineEditBtn" disabled={busy} onClick={() => changeKind(selected.id)}>Convert to group</button>}
         <p className="termDefinition">{selected.definition}</p>
         <div className="tagGrid" role="group" aria-label="Tags">
           {(tags[selected.id] ?? []).map((t) => (
@@ -897,12 +988,12 @@ export default function Graph({
               aria-pressed={editorMode?.kind === "add-concept"}
               onClick={() => {
                 setPathMode(false);
-                setTag("");
                 setEditorMode({ kind: "add-concept" });
               }}
             >
               + Concept
             </button>
+            <button className="mapBtn" disabled={busy} onClick={createGroup}>+ Group</button>
             <button
               className="mapBtn"
               aria-pressed={editorMode?.kind === "add-rel"}
@@ -1006,6 +1097,9 @@ export default function Graph({
                   </option>
                 ))}
               </optgroup>
+              {model.concepts.filter(c => !c.groupId).map(c => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
               {model.groups.map((grp) => (
                 <optgroup key={grp.id} label={grp.name}>
                   {grp.concepts.map((c) => (
@@ -1045,6 +1139,9 @@ export default function Graph({
                   </option>
                 ))}
               </optgroup>
+              {model.concepts.filter(c => !c.groupId).map(c => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
               {model.groups.map((grp) => (
                 <optgroup key={grp.id} label={grp.name}>
                   {grp.concepts.map((c) => (
@@ -1091,28 +1188,12 @@ export default function Graph({
             height="100%"
             role="group"
             aria-label="Interactive knowledge graph"
-            onPointerDown={(e) => {
-              if (e.button !== 0) return;
-              drag.current = {
-                x: e.clientX,
-                y: e.clientY,
-                offset: cam,
-                moved: false,
-              };
-              e.currentTarget.setPointerCapture(e.pointerId);
-            }}
-            onPointerMove={(e) => {
-              const d = drag.current;
-              if (!d) return;
-              const x = e.clientX - d.x;
-              const y = e.clientY - d.y;
-              if (Math.hypot(x, y) > 4) d.moved = true;
-              if (d.moved)
-                move((c) => ({ ...c, x: d.offset.x + x, y: d.offset.y + y }));
-            }}
-            onPointerCancel={() => (drag.current = null)}
+            onPointerDown={gesture.start}
+            onPointerMove={gesture.update}
+            onPointerCancel={gesture.cancel}
+            onLostPointerCapture={gesture.cancel}
             onPointerUp={(e) => {
-              if (!drag.current?.moved) {
+              if (gesture.finish(e)) {
                 const node = document
                   .elementFromPoint(e.clientX, e.clientY)
                   ?.closest("[data-concept],[data-cluster],[data-link]");
@@ -1126,7 +1207,7 @@ export default function Graph({
                   else filterBy("@" + clusterId);
                 } else deselect();
               }
-              drag.current = null;
+
             }}
           >
             <defs>
@@ -1152,6 +1233,7 @@ export default function Graph({
             <g transform={`translate(${cam.x} ${cam.y}) scale(${cam.k})`}>
               {!focus &&
                 model.containers.map((box) => {
+                  const center = gesture.position(box.id, box.center);
                   const d = box.depth;
                   const isTop = d === 0;
                   const rx = isTop
@@ -1189,8 +1271,9 @@ export default function Graph({
                   const isNeighborBox = neighbors.has(box.id);
                   return (
                     <g
-                      key={`${d}:${box.id}`}
-                      transform={`translate(${box.center.x} ${box.center.y})`}
+                      key={box.id}
+                      className={preview?.moving.has(box.id) ? "movingBox" : "mapBox"}
+                      style={{ transform: `translate(${center.x}px, ${center.y}px)` }}
                     >
                       <rect
                         data-cluster={box.id}
@@ -1205,16 +1288,16 @@ export default function Graph({
                             ? Math.min(0.18, 0.09 + d * 0.02)
                             : Math.min(0.13, 0.04 + d * 0.018)
                         }
-                        stroke={box.color}
+                        stroke={preview?.target === box.id ? "var(--mint)" : box.color}
                         strokeOpacity={
-                          isSelectedBox
+                          preview?.target === box.id ? 1 : isSelectedBox
                             ? 0.9
                             : isNeighborBox
                               ? 0.72
                               : Math.min(0.6, 0.28 + d * 0.08)
                         }
                         strokeWidth={
-                          isSelectedBox
+                          preview?.target === box.id ? 5 / cam.k : isSelectedBox
                             ? 3.2
                             : isNeighborBox
                               ? 2.4
@@ -1254,12 +1337,12 @@ export default function Graph({
                     ? coords.get(from)
                       ? { center: coords.get(from)!, halfW: 111, halfH: 34 }
                       : undefined
-                    : model.boundsById.get(from);
+                    : bounds(from);
                   const bBounds = focus
                     ? coords.get(to)
                       ? { center: coords.get(to)!, halfW: 111, halfH: 34 }
                       : undefined
-                    : model.boundsById.get(to);
+                    : bounds(to);
                   if (!aBounds || !bBounds) return null;
                   const a = aBounds.center;
                   const b = bBounds.center;
@@ -1399,8 +1482,9 @@ export default function Graph({
                   );
                 })}
               {model.concepts.map((c) => {
-                const p = coords.get(c.id);
-                if (!p) return null;
+                const point = coords.get(c.id);
+                if (!point) return null;
+                const p = gesture.position(c.id, point);
                 if (
                   surface &&
                   (cam.x + (p.x + 111) * cam.k < 0 ||
@@ -1533,8 +1617,9 @@ export default function Graph({
               +
             </button>
           </div>
+          {saveError && <button role="alert" className="mapError" onClick={() => setSaveError("")}>{saveError} ×</button>}
           <div className="hint">
-            {pathMode
+            {preview ? "Drop into " + (preview.target ? model.groupLabel(preview.target) : "open space") : busy ? "Saving…" : pathMode
               ? hover
                 ? (model.conceptById.get(hover)?.name ?? hover) +
                   " · Click to set as destination"
@@ -1543,7 +1628,7 @@ export default function Graph({
                 ? (model.conceptById.get(hover)?.name ?? hover) +
                   " · " +
                   (model.conceptById.get(hover)?.groupName ?? "")
-                : "Click to select · Click again to focus · Scroll to zoom"}
+                : canEdit && !focus ? "Drag items to move · Shift-drop to ungroup" : "Click to select · Click again to focus · Scroll to zoom"}
           </div>
         </div>
         <div
@@ -1598,18 +1683,16 @@ export default function Graph({
           ) : editorMode?.kind === "add-concept" ? (
             <ConceptEditorForm
               model={model}
+              initialGroup={selectedGroupId}
               onCancel={() => setEditorMode(null)}
               onSave={async (draft) => {
                 const { bundle: nextBundle, conceptId } = addConceptToBundle(
-                  bundle,
+                  pin(bundle, model),
                   draft,
                 );
-                const res = await onSaveBundle(nextBundle);
-                if (res.ok) {
-                  setEditorMode(null);
-                  choose(conceptId);
-                  arm(conceptId);
-                }
+                const point = insertionPoint(draft.newGroupName ? "" : draft.groupId);
+                const res = await onSaveBundle(place(nextBundle, conceptId, point));
+                if (res.ok) selectEdited(conceptId, false, point);
                 return res;
               }}
             />
@@ -1619,18 +1702,21 @@ export default function Graph({
               concept={model.conceptById.get(editorMode.conceptId)}
               onCancel={() => setEditorMode(null)}
               onSave={async (draft) => {
-                const nextBundle = updateConceptInBundle(
-                  bundle,
+                let nextBundle = updateConceptInBundle(
+                  pin(bundle, model),
                   editorMode.conceptId,
                   draft,
                 );
+                const old = model.conceptById.get(editorMode.conceptId)!;
+                if (draft.newGroupName || draft.groupId !== (old.subgroupId ?? old.groupId))
+                  nextBundle = place(nextBundle, old.id, insertionPoint(draft.newGroupName ? "" : draft.groupId));
                 const res = await onSaveBundle(nextBundle);
                 if (res.ok) setEditorMode(null);
                 return res;
               }}
               onDelete={async () => {
                 const nextBundle = deleteConceptFromBundle(
-                  bundle,
+                  pin(bundle, model),
                   editorMode.conceptId,
                 );
                 const res = await onSaveBundle(nextBundle);
@@ -1920,6 +2006,12 @@ export default function Graph({
                   </button>
                 )}
               </div>
+              {canEdit && selectedGroup && (
+                <div className="row">
+                  <button className="inlineEditBtn" disabled={busy} onClick={() => changeKind(selectedGroup.id)}>Convert to concept</button>
+                  <button className="inlineEditBtn" disabled={busy} onClick={() => changeKind(selectedGroup.id, true)}>Delete group</button>
+                </div>
+              )}
               {selectedGroup?.definition && (
                 <p className="termDefinition">{selectedGroup.definition}</p>
               )}

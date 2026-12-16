@@ -18,12 +18,14 @@ const SOURCE_KINDS = [
 export function ConceptEditorForm({
   model,
   concept,
+  initialGroup,
   onSave,
   onDelete,
   onCancel,
 }: {
   model: GraphModel;
   concept?: ConceptView;
+  initialGroup?: string;
   onSave: (draft: ConceptDraft) => Promise<{ ok: boolean; errors?: string[] }>;
   onDelete?: () => Promise<{ ok: boolean; errors?: string[] }>;
   onCancel: () => void;
@@ -31,7 +33,7 @@ export function ConceptEditorForm({
   const firstSource = concept?.sources[0];
   const [name, setName] = useState(concept?.name ?? "");
   const [groupId, setGroupId] = useState(
-    concept?.groupId ?? model.groups[0]?.id ?? "",
+    concept?.subgroupId ?? concept?.groupId ?? initialGroup ?? "",
   );
   const [newGroupName, setNewGroupName] = useState("");
   const [definition, setDefinition] = useState(concept?.definition ?? "");
@@ -148,9 +150,10 @@ export function ConceptEditorForm({
       <label>
         <span>Group</span>
         <select value={groupId} onChange={(e) => setGroupId(e.target.value)}>
-          {model.groups.map((g) => (
+          <option value="">Ungrouped</option>
+          {model.containers.map((g) => (
             <option key={g.id} value={g.id}>
-              {g.name}
+              {"— ".repeat(g.depth)}{g.name}
             </option>
           ))}
           <option value="__new__">+ New group…</option>
@@ -304,7 +307,7 @@ export function ConceptEditorForm({
         <button type="submit" className="begin" disabled={saving}>
           {saving ? "Saving…" : concept ? "Save changes" : "Create concept"}
         </button>
-        {concept && onDelete && model.concepts.length > 1 && (
+        {concept && onDelete && (
           confirmDelete ? (
             <div className="editorConfirm">
               <button
@@ -423,7 +426,10 @@ export function RelationshipEditorForm({
               </option>
             ))}
           </optgroup>
-          {model.groups.map((g) => (
+          {model.concepts.filter(c => !c.groupId).map(c => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+              {model.groups.map((g) => (
             <optgroup key={g.id} label={g.name}>
               {g.concepts.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -470,7 +476,10 @@ export function RelationshipEditorForm({
               </option>
             ))}
           </optgroup>
-          {model.groups.map((g) => (
+          {model.concepts.filter(c => !c.groupId).map(c => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+              {model.groups.map((g) => (
             <optgroup key={g.id} label={g.name}>
               {g.concepts.map((c) => (
                 <option key={c.id} value={c.id}>

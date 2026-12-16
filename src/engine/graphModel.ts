@@ -1,3 +1,4 @@
+import { manualContainers } from "./spatial";
 import { computeAutoLayout } from "./autoLayout";
 import type {
   Chapter,
@@ -251,8 +252,8 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
   });
 
   const concepts: ConceptView[] = conceptsFile.concepts.map((c) => {
-    const groupIndex = groupIndexById.get(c.groupId) ?? 0;
-    const groupName = groupLabels.get(c.groupId) ?? c.groupId;
+    const groupIndex = groupIndexById.get(c.groupId) ?? -1;
+    const groupName = groupLabels.get(c.groupId) ?? "Ungrouped";
     const color = groupColorById.get(c.groupId) ?? DEFAULT_PALETTE[0];
     const sgInfo = c.subgroupId
       ? subgroupPaths.get(c.groupId)?.get(c.subgroupId)
@@ -265,8 +266,8 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
       groupIndex,
       groupName,
       color,
-      groupPathIds: sgInfo ? sgInfo.ids : [c.groupId],
-      groupPathNames: sgInfo ? sgInfo.names : [groupName],
+      groupPathIds: sgInfo ? sgInfo.ids : c.groupId ? [c.groupId] : [],
+      groupPathNames: sgInfo ? sgInfo.names : c.groupId ? [groupName] : [],
     };
   });
 
@@ -348,6 +349,9 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
     };
   });
 
+  concepts.filter(c => !c.groupId).forEach((c, i) => {
+    points.set(c.id, layout?.positions?.[c.id] ?? { x: i * 260, y: rows * 840 });
+  });
   const groupById = new Map(groups.map((g) => [g.id, g]));
 
   // Pre-index relationships by conceptId
@@ -442,7 +446,11 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
   // Learning path view
   const learningPathView: LearningPathView | null = learningPath
     ? (() => {
-        const chapters = learningPath.chapters.map((ch, chapterIndex) => ({
+        // Converted groups retain their original place if converted back.
+        const chapters = learningPath.chapters
+          .map(ch => ({ ...ch, conceptIds: ch.conceptIds.filter(id => conceptById.has(id)) }))
+          .filter(ch => ch.conceptIds.length)
+          .map((ch, chapterIndex) => ({
           ...ch,
           steps: ch.conceptIds.map((conceptId) => ({
             conceptId,
@@ -450,6 +458,7 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
             chapterId: ch.id,
           })),
         }));
+        if (!chapters.length) return null;
         return {
           title: learningPath.title,
           completionPrompt: learningPath.completionPrompt,
@@ -464,15 +473,11 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
       ? subject.defaultConceptId
       : concepts[0]?.id) ?? "";
 
-  const containers: GroupContainer[] = groups.map((g) => ({
-    id: g.id,
-    name: g.name,
-    depth: 0,
-    color: g.color,
-    center: g.center,
-    width: g.width,
-    height: g.height,
-  }));
+  const containers = manualContainers(bundle, points, groupColorById);
+  for (const box of containers) {
+    const group = groupById.get(box.id);
+    if (group) Object.assign(group, { center: box.center, width: box.width, height: box.height });
+  }
 
   const boundsById = new Map<string, NodeBounds>();
   for (const box of containers) {

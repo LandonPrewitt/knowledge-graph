@@ -46,7 +46,7 @@ function collectSubgroups(
 ) {
   if (!subgroups) return;
   for (const sg of subgroups) {
-    if (seen.has(sg.id)) {
+    if (allGroups.has(sg.id)) {
       issues.push({
         severity: "error",
         code: "DUPLICATE_SUBGROUP_ID",
@@ -93,7 +93,7 @@ export function validateDataset(
     { id: string; name: string; parentTags?: string[] }
   >();
   for (const group of subject.groups) {
-    if (groupMap.has(group.id)) {
+    if (allGroupEntities.has(group.id)) {
       issues.push({
         severity: "error",
         code: "DUPLICATE_GROUP_ID",
@@ -148,7 +148,7 @@ export function validateDataset(
       conceptNames.set(lowerName, concept.id);
     }
 
-    if (!groupMap.has(concept.groupId)) {
+    if ((concept.groupId || concept.subgroupId) && !groupMap.has(concept.groupId)) {
       issues.push({
         severity: "error",
         code: "UNKNOWN_GROUP_ID",
@@ -431,7 +431,7 @@ export function validateDataset(
       }
 
       for (const conceptId of chapter.conceptIds) {
-        if (!conceptMap.has(conceptId)) {
+        if (!conceptMap.has(conceptId) && !allGroupEntities.has(conceptId)) {
           issues.push({
             severity: "error",
             code: "UNKNOWN_PATH_CONCEPT",
@@ -497,12 +497,12 @@ export function validateDataset(
     }
     if (layout.positions) {
       for (const conceptId of Object.keys(layout.positions)) {
-        if (!conceptMap.has(conceptId)) {
+        if (!conceptMap.has(conceptId) && !allGroupEntities.has(conceptId)) {
           issues.push({
             severity: "error",
             code: "UNKNOWN_LAYOUT_POSITION",
             file: "layout.json",
-            message: `layout.json positions references unknown concept "${conceptId}".`,
+            message: `layout.json positions references unknown entity "${conceptId}".`,
           });
         }
       }

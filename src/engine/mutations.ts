@@ -7,6 +7,7 @@ import {
   type Source,
   type StudyQuestion,
 } from "../schema";
+import { groupTree, membership } from "./spatial";
 import { DEFAULT_PALETTE } from "./graphModel";
 
 export type ConceptDraft = {
@@ -26,7 +27,7 @@ export function addGroupToBundle(
 ): { bundle: DatasetBundle; groupId: string } {
   const trimmed = groupName.trim() || "New group";
   const existingIds = new Set([
-    ...bundle.subject.groups.map((g) => g.id),
+    ...groupTree(bundle.subject.groups).keys(),
     ...bundle.concepts.concepts.map((c) => c.id),
   ]);
   const baseSlug = toSlug(trimmed) || "group";
@@ -91,7 +92,7 @@ export function addConceptToBundle(
     targetGroupId = added.groupId;
   }
 
-  const existingIds = new Set(working.concepts.concepts.map((c) => c.id));
+  const existingIds = new Set([...groupTree(working.subject.groups).keys(), ...working.concepts.concepts.map(c => c.id)]);
   const baseSlug = toSlug(draft.name) || "concept";
   let id = baseSlug;
   let n = 2;
@@ -102,15 +103,16 @@ export function addConceptToBundle(
   const normalizedTags = [
     ...new Set(draft.parentTags.map(toSlug).filter((t) => t && t !== id)),
   ];
+  const idFallback = id + "-topics";
   const fallbackTag =
-    targetGroupId === id ? `${targetGroupId}-topics` : targetGroupId;
+    targetGroupId === id ? `${targetGroupId}-topics` : targetGroupId || idFallback;
   const parentTags = normalizedTags.length ? normalizedTags : [fallbackTag];
 
   const concept: Concept = {
     id,
     name: draft.name.trim(),
     aliases: draft.aliases.map((a) => a.trim()).filter(Boolean),
-    groupId: targetGroupId,
+    ...membership(working.subject.groups, targetGroupId),
     definition: draft.definition.trim(),
     qa:
       draft.studyQuestion?.prompt.trim() && draft.studyQuestion?.answer.trim()
@@ -168,19 +170,19 @@ export function updateConceptInBundle(
       draft.parentTags.map(toSlug).filter((t) => t && t !== conceptId),
     ),
   ];
+  const idFallback = conceptId + "-topics";
   const fallbackTag =
-    targetGroupId === conceptId ? `${targetGroupId}-topics` : targetGroupId;
+    targetGroupId === conceptId ? `${targetGroupId}-topics` : targetGroupId || idFallback;
   const parentTags = normalizedTags.length ? normalizedTags : [fallbackTag];
 
   const concepts = working.concepts.concepts.map((c) => {
     if (c.id !== conceptId) return c;
-    const sameGroup = c.groupId === targetGroupId;
+    const location = membership(working.subject.groups, targetGroupId);
     return {
       ...c,
       name: draft.name.trim(),
       aliases: draft.aliases.map((a) => a.trim()).filter(Boolean),
-      groupId: targetGroupId,
-      subgroupId: sameGroup ? c.subgroupId : undefined,
+      ...location,
       definition: draft.definition.trim(),
       studyQuestion:
         draft.studyQuestion?.prompt.trim() && draft.studyQuestion?.answer.trim()
@@ -202,7 +204,7 @@ export function updateConceptInBundle(
     const updatedGroups = { ...layout.groups };
     let changed = false;
     for (const [gId, hint] of Object.entries(updatedGroups)) {
-      if (hint.anchorConceptId === conceptId && gId !== targetGroupId) {
+      if (hint.anchorConceptId === conceptId && gId !== membership(working.subject.groups, targetGroupId).groupId) {
         updatedGroups[gId] = { ...hint, anchorConceptId: undefined };
         changed = true;
       }
@@ -229,8 +231,9 @@ export function deleteConceptFromBundle(
     if (!c.parentTags.includes(conceptId)) return c;
     const filtered = c.parentTags.filter((t) => t !== conceptId);
     if (filtered.length === 0) {
-      extraFallbackTags.push(c.groupId);
-      return { ...c, parentTags: [c.groupId] };
+      const fallback = c.groupId || c.id + "-topics";
+      extraFallbackTags.push(fallback);
+      return { ...c, parentTags: [fallback] };
     }
     return { ...c, parentTags: filtered };
   });
@@ -288,7 +291,10 @@ export function deleteConceptFromBundle(
 
   return {
     ...bundle,
-    subject,
+    subject: {
+      ...subject,
+      groups: removeGroupTag(subject.groups, conceptId),
+    },
     concepts: { concepts: cleanedConcepts },
     relationships: { relationships },
     taxonomy,
@@ -597,4 +603,66 @@ export function removeQaOrNoteFromBundle(
       }),
     },
   };
+}
+
+function removeGroupTag(groups: DatasetBundle["subject"]["groups"], id: string): DatasetBundle["subject"]["groups"] {
+  return groups.map(g => ({
+    ...g,
+    parentTags: g.parentTags?.filter(t => t !== id),
+    subgroups: g.subgroups && removeGroupTag(g.subgroups, id),
+  }));
+}
+
+export function conceptToGroup(bundle: DatasetBundle, id: string): DatasetBundle {
+  const next = structuredClone(bundle);
+  const concepts = next.concepts.concepts;
+  const index = concepts.findIndex(c => c.id === id);
+  if (index < 0) return bundle;
+  const [{ groupId, subgroupId, ...group }] = concepts.splice(index, 1);
+  const parent = groupTree(next.subject.groups).get(subgroupId ?? groupId);
+  (parent ? (parent.group.subgroups ??= []) : next.subject.groups).push(group);
+  if (next.subject.defaultConceptId === id) next.subject.defaultConceptId = concepts[0]?.id;
+  const hint = next.layout?.groups?.[groupId];
+  if (hint?.anchorConceptId === id) delete hint.anchorConceptId;
+  // Existing taxonomy references still require a declared category.
+  next.taxonomy = ensureDeclaredTags(next, [], [id]);
+  return next;
+}
+
+// Lift direct children one level while keeping deeper relationships intact.
+export function dissolveGroup(bundle: DatasetBundle, id: string, convert: boolean): DatasetBundle {
+  const next = structuredClone(bundle);
+  const groups = next.subject.groups;
+  const tree = groupTree(groups);
+  const entry = tree.get(id);
+  if (!entry) return bundle;
+  const { parent, group } = entry;
+  const siblings = parent ? tree.get(parent)!.group.subgroups! : groups;
+  siblings.splice(siblings.indexOf(group), 1, ...(group.subgroups ?? []));
+  if (next.layout?.groups) delete next.layout.groups[id];
+  for (const c of next.concepts.concepts) {
+    if (c.groupId !== id && c.subgroupId !== id) continue;
+    const location = c.subgroupId ?? c.groupId;
+    Object.assign(c, membership(groups, location === id ? parent : location));
+  }
+  if (!convert) return deleteConceptFromBundle(next, id);
+
+  const tags = group.parentTags?.length ? group.parentTags : [id + "-topics"];
+  next.taxonomy = ensureDeclaredTags(next, [id], tags);
+  let name = group.name;
+  let suffix = 2;
+  while (next.concepts.concepts.some(c => c.name.toLowerCase() === name.toLowerCase()))
+    name = group.name + " " + suffix++;
+  next.concepts.concepts.push({
+    id, name, ...membership(groups, parent),
+    aliases: group.aliases ?? [],
+    definition: group.definition ?? "Add a definition for this concept.",
+    sources: group.sources?.length ? group.sources : [{ status: "unresolved", note: "Add a reference for this concept." }],
+    qa: group.qa ?? [], notes: group.notes ?? [], studyQuestion: group.studyQuestion,
+    parentTags: tags,
+  });
+  const chapters = next.learningPath?.chapters;
+  if (chapters?.length && !chapters.some(ch => ch.conceptIds.includes(id)))
+    chapters[chapters.length - 1].conceptIds.push(id);
+  return next;
 }

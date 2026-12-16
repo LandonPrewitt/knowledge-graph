@@ -54,7 +54,7 @@ function buildSubgroupNode(
   }));
 
   const children = [...childContainers, ...conceptNodes];
-  if (children.length === 0) return null;
+
 
   const pad = paddingForDepth(depth);
   const elkId = `cluster:${sg.id}`;
@@ -62,6 +62,7 @@ function buildSubgroupNode(
 
   return {
     id: elkId,
+    ...(children.length ? {} : { width: 260, height: 120 }),
     layoutOptions: {
       "elk.algorithm": "rectpacking",
       "elk.aspectRatio": childContainers.length > 0 ? "1.6" : "1.8",
@@ -102,6 +103,7 @@ function buildGroupNode(
 
   return {
     id: elkId,
+    ...(childContainers.length || conceptNodes.length ? {} : { width: 280, height: 150 }),
     layoutOptions: {
       "elk.algorithm": "rectpacking",
       "elk.aspectRatio": "1.55",
@@ -138,8 +140,11 @@ export async function computeAutoLayout(
     buildGroupNode(g, conceptsByContainer, metaByElkId),
   );
 
+  for (const c of conceptsFile.concepts) {
+    if (!c.groupId) children.push({ id: c.id, width: NODE_WIDTH, height: NODE_HEIGHT });
+  }
   const graph: ElkNode = {
-    id: "root",
+    id: "layout:root",
     layoutOptions: {
       "elk.algorithm": "rectpacking",
       "elk.aspectRatio": "1.65",

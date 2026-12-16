@@ -697,3 +697,17 @@
   color: var(--muted);
   font-size: 12px;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mapBox { transition: transform 220ms ease-out; }
+  .mapBox rect {
+    transition: x 220ms ease-out, y 220ms ease-out, width 220ms ease-out, height 220ms ease-out;
+  }
+}
+.mapError {
+  position: absolute;
+  inset: 12px 12px auto;
+  background: var(--plane);
+  color: var(--ink);
+  padding: 12px;
+}
