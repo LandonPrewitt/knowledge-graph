@@ -813,6 +813,7 @@ const DIRECTION_OPTIONS: SegmentOption<Direction>[] = [
 export function RelationshipEditorForm({
   model,
   initialFrom,
+  fixedTo,
   relationship,
   onSave,
   onDelete,
@@ -820,6 +821,7 @@ export function RelationshipEditorForm({
 }: {
   model: GraphModel;
   initialFrom?: string;
+  fixedTo?: string;
   relationship?: Relationship;
   onSave: (rel: Relationship) => Promise<{ ok: boolean; errors?: string[] }>;
   onDelete?: () => Promise<{ ok: boolean; errors?: string[] }>;
@@ -831,7 +833,7 @@ export function RelationshipEditorForm({
     relationship?.from ?? initialFrom ?? model.concepts[0]?.id ?? "",
   );
   const [to, setTo] = useState(
-    relationship?.to ??
+    relationship?.to ?? fixedTo ??
       model.concepts.find((c) => c.id !== (relationship?.from ?? initialFrom))
         ?.id ??
       "",
@@ -895,13 +897,28 @@ export function RelationshipEditorForm({
   return (
     <EditorForm onSubmit={handleSubmit}>
       <FormHeader
-        heading={relationship ? "Edit relationship" : "New relationship"}
+        heading={relationship ? "Edit relationship" : fixedTo ? "New connection" : "New relationship"}
         onCancel={onCancel}
       />
 
-      <Field label="From">
-        <Select className={selectClass} value={from} onChange={setFrom} options={endpoints} />
-      </Field>
+      {fixedTo ? (
+        <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1 text-sm">
+          <span className="text-muted">From</span>
+          <strong>{model.conceptById.get(from)?.name}</strong>
+          <span className="text-muted">To</span>
+          <strong>{model.conceptById.get(to)?.name}</strong>
+          <div className="col-span-2">
+            <Button type="button" size="sm" disabled={saving} onClick={() => {
+              setFrom(to);
+              setTo(from);
+            }}>Swap endpoints</Button>
+          </div>
+        </div>
+      ) : (
+        <Field label="From">
+          <Select className={selectClass} value={from} onChange={setFrom} options={endpoints} />
+        </Field>
+      )}
 
       <TwoCol>
         <Field as="div" label="Direction" labelId={directionLabel}>
@@ -924,9 +941,11 @@ export function RelationshipEditorForm({
         </Field>
       </TwoCol>
 
-      <Field label="To">
-        <Select className={selectClass} value={to} onChange={setTo} options={endpoints} />
-      </Field>
+      {!fixedTo && (
+        <Field label="To">
+          <Select className={selectClass} value={to} onChange={setTo} options={endpoints} />
+        </Field>
+      )}
 
       <Field label="Explanation" extra={<Counter count={explanation.trim().length} min={20} />}>
         <textarea
@@ -954,7 +973,7 @@ export function RelationshipEditorForm({
             ? "Saving…"
             : relationship
               ? "Save relationship"
-              : "Add relationship"}
+              : fixedTo ? "Add connection" : "Add relationship"}
         </Button>
         {relationship && onDelete && (
           <IconButton

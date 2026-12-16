@@ -1,3 +1,4 @@
+import { toggleConcept } from "./engine/selection";
 import { copyNode, pasteNode, type NodeClipboard } from "./engine/clipboard";
 import { CopyIcon } from "./components/icons/copy";
 import { Button } from "./components/ui/Button";
@@ -290,7 +291,7 @@ type EditorMode =
   | { kind: "add-node" }
   | { kind: "edit-concept"; conceptId: string; selectName?: boolean }
   | { kind: "edit-group"; groupId: string }
-  | { kind: "add-rel"; fromId?: string }
+  | { kind: "add-rel"; fromId?: string; fixedTo?: string }
   | { kind: "edit-rel"; rel: Relationship }
   | { kind: "add-qa-note"; entityId: string; entityName: string };
 
@@ -334,6 +335,10 @@ export default function Graph({
   const [pathTo, setPathTo] = useState("");
   const [pathDirectedOnly, setPathDirectedOnly] = useState(false);
   const [editorMode, setEditorMode] = useState<EditorMode>(null);
+  const second = editorMode?.kind === "add-rel" ? editorMode.fixedTo ?? "" : "";
+  function clearPair() {
+    if (second) setEditorMode(null);
+  }
   // Open relationship explanations, valid only for the panel they were opened in.
   const [openRelations, setOpenRelations] = useState<{ panel: string; ids: Set<string> }>(
     () => ({ panel: "", ids: new Set() }),
@@ -458,7 +463,7 @@ export default function Graph({
       return { ok: false, errors: [String(error)] };
     }
   }
-  const gesture = useMapDrag(model, bundle, canEdit && !busy && !pathMode && !focus && !editorMode,
+  const gesture = useMapDrag(model, bundle, canEdit && !busy && !pathMode && !focus && (!editorMode || !!second),
     cam, move, next => onSaveBundle(next, recordMove(moves, bundle)));
   const canModifyMap = canEdit && !busy && !editorMode && !gesture.preview;
   function step(direction: Direction) {
@@ -648,6 +653,7 @@ export default function Graph({
   function back() {
     const prior = history.current.pop();
     if (!prior) return;
+    clearPair();
     restoreScroll.current = prior.scroll;
     setTag(prior.tag);
     choose(prior.chosen);
@@ -661,7 +667,7 @@ export default function Graph({
   }
 
   // The key of what the panel currently shows; content remounts (and fades in) when it changes.
-  const panelKey = editorMode
+  const panelKey = second ? JSON.stringify([chosen, second]) : editorMode
     ? `edit:${editorMode.kind}:${"conceptId" in editorMode ? editorMode.conceptId : "groupId" in editorMode ? editorMode.groupId : ""}`
     : pathMode
       ? `path:${pathFrom}:${pathTo}`
@@ -726,6 +732,7 @@ export default function Graph({
     const switching = !!focus && focus !== chosen;
     const target = switching ? focus : tag || chosen;
     flushSync(() => {
+      clearPair();
       if (switching) {
         remember();
         setEditorMode(null);
@@ -804,6 +811,7 @@ export default function Graph({
     glide(fit(ps, allPoints, sizeRef.current.w, sizeRef.current.h, pad), instant);
 
   function resetOverview(g = -1) {
+    clearPair();
     arm("");
     previousView.current = null;
     setTag("");
@@ -824,6 +832,7 @@ export default function Graph({
   }
 
   function deselect() {
+    clearPair();
     arm("");
     choose("");
     peek("");
@@ -838,7 +847,19 @@ export default function Graph({
     }
   }
 
-  function pick(id: string) {
+  function pick(id: string, shift = false) {
+    if (shift && !pathMode) {
+      if (busy || (editorMode && !second)) return;
+      const [first, next] = toggleConcept(tag ? "" : chosen, second, id);
+      if (second && next === second) return;
+      setTag("");
+      search("");
+      peek("");
+      choose(first);
+      arm(first);
+      setEditorMode(next ? { kind: "add-rel", fromId: first, fixedTo: next } : null);
+      return;
+    }
     setEditorMode(null);
     if (pathMode) {
       if (!pathFrom) {
@@ -861,6 +882,7 @@ export default function Graph({
   }
 
   function togglePathMode() {
+    clearPair();
     if (pathMode) {
       setPathMode(false);
       return;
@@ -904,6 +926,7 @@ export default function Graph({
   }, [initialSelection]);
 
   function leaveFocus() {
+    clearPair();
     const view = previousView.current;
     if (view?.id === chosen) {
       isolate("");
@@ -917,6 +940,7 @@ export default function Graph({
   }
 
   function open(id: string, local = true, record = true) {
+    clearPair();
     if (local && !focus) previousView.current = { cam: camRef.current, id: chosen };
     // Entering, leaving or re-centering the focused view swaps the layout.
     const layoutChanges = local ? focus !== id : !!focus;
@@ -2006,10 +2030,17 @@ export default function Graph({
                 return res;
               }}
             />
+          ) : second && !canEdit ? (
+            <>
+              <h2 className={heading}>{selected?.name} · {model.conceptById.get(second)?.name}</h2>
+              <p className={reading}>This graph is read-only.</p>
+              <Button onClick={clearPair}>Cancel</Button>
+            </>
           ) : editorMode?.kind === "add-rel" ? (
             <RelationshipEditorForm
               model={model}
               initialFrom={editorMode.fromId}
+              fixedTo={editorMode.fixedTo}
               onCancel={() => setEditorMode(null)}
               onSave={async (rel) => {
                 const nextBundle = addRelationshipToBundle(bundle, rel);
@@ -2017,6 +2048,7 @@ export default function Graph({
                 if (res.ok) {
                   setEditorMode(null);
                   choose(rel.from);
+                  if (second) arm(rel.from);
                 }
                 return res;
               }}
@@ -2146,7 +2178,7 @@ export default function Graph({
                 if (node?.hasAttribute("data-link"))
                   explain(node.getAttribute("data-link")!);
                 else if (node?.hasAttribute("data-concept"))
-                  pick(node.getAttribute("data-concept")!);
+                  pick(node.getAttribute("data-concept")!, e.shiftKey);
                 else if (node) {
                   const clusterId = node.getAttribute("data-cluster")!;
                   if (pathMode) pick(clusterId);
@@ -2459,7 +2491,7 @@ export default function Graph({
                   ? isPathEndpoint
                   : tag
                     ? model.matchesTag(tree, c.id, tag)
-                    : c.id === active;
+                    : c.id === active || c.id === second;
                 const words = lines(c.name);
                 return (
                   <g
@@ -2484,11 +2516,12 @@ export default function Graph({
                             ? 1
                             : 0.31
                     }
+                    aria-pressed={!pathMode && !tag && (c.id === chosen || c.id === second)}
                     data-concept={c.id}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
-                        pick(c.id);
+                        pick(c.id, e.shiftKey);
                       }
                     }}
                   >
