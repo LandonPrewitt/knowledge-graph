@@ -15,7 +15,57 @@ const SOURCE_KINDS = [
   "reference",
 ] as const;
 
+type EditorAction = () => Promise<{ ok: boolean; errors?: string[] } | undefined>;
+
+function NodeEditorActions({
+  disabled,
+  onConvert,
+  onDeleteGroup,
+  setErrors,
+}: {
+  disabled: boolean;
+  onConvert: EditorAction;
+  onDeleteGroup?: EditorAction;
+  setErrors: (errors: string[]) => void;
+}) {
+  async function run(action: EditorAction) {
+    if (disabled) return;
+    try {
+      const result = await action();
+      if (result && !result.ok) setErrors(result.errors ?? ["Could not update node."]);
+    } catch (error) {
+      setErrors([String(error)]);
+    }
+  }
+
+  return (
+    <div className="nodeEditorActions">
+      <button
+        type="button"
+        className="inlineEditBtn"
+        disabled={disabled}
+        onClick={() => run(onConvert)}
+      >
+        {onDeleteGroup ? "Convert to concept" : "Convert to group"}
+      </button>
+      {onDeleteGroup && (
+        <button
+          type="button"
+          className="dangerBtn subtle"
+          disabled={disabled}
+          onClick={() => run(onDeleteGroup)}
+        >
+          Delete group
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function NodeEditorForm({
+  busy,
+  canEdit,
+  onConvert,
   model,
   concept,
   initialGroup,
@@ -23,6 +73,9 @@ export function NodeEditorForm({
   onDelete,
   onCancel,
 }: {
+  busy: boolean;
+  canEdit: boolean;
+  onConvert?: EditorAction;
   model: GraphModel;
   concept?: ConceptView;
   initialGroup?: string;
@@ -74,8 +127,11 @@ export function NodeEditorForm({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
 
+  const disabled = saving || busy || !canEdit;
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (disabled) return;
     setErrors([]);
 
     if (!name.trim() || (groupId === "__new__" && !newGroupName.trim())) {
@@ -126,7 +182,7 @@ export function NodeEditorForm({
   }
 
   async function handleDelete() {
-    if (!onDelete) return;
+    if (disabled || !onDelete) return;
     setSaving(true);
     const res = await onDelete();
     setSaving(false);
@@ -263,13 +319,21 @@ export function NodeEditorForm({
   );
 
   return (
-    <form className="editorForm" onSubmit={handleSubmit}>
+    <form className="editorForm" onSubmit={handleSubmit} inert={busy || saving}>
       <div className="row termGroup">
         <small>{concept ? "Edit concept" : "New node"}</small>
         <button type="button" className="editorCancel" onClick={onCancel}>
           Cancel
         </button>
       </div>
+
+      {concept && canEdit && onConvert && (
+        <NodeEditorActions
+          disabled={disabled}
+          onConvert={onConvert}
+          setErrors={setErrors}
+        />
+      )}
 
       {!concept && (
         <fieldset className="nodeType" disabled={saving}>
@@ -343,10 +407,10 @@ export function NodeEditorForm({
       )}
 
       <div className="editorActions">
-        <button type="submit" className="begin" disabled={saving}>
+        <button type="submit" className="begin" disabled={disabled}>
           {saving ? "Saving…" : concept ? "Save changes" : isGroup ? "Create group" : "Create concept"}
         </button>
-        {concept && onDelete && (
+        {concept && canEdit && onDelete && (
           confirmDelete ? (
             <div className="editorConfirm">
               <button
@@ -720,14 +784,16 @@ export function GroupEditorForm({
   group,
   busy,
   canEdit,
-  onGroupAction,
+  onConvert,
+  onDelete,
   onSave,
   onCancel,
 }: {
   group: GraphEntity;
   busy: boolean;
   canEdit: boolean;
-  onGroupAction: (action: "convert" | "delete") => Promise<{ ok: boolean; errors?: string[] } | undefined>;
+  onConvert: EditorAction;
+  onDelete: EditorAction;
   onSave: (draft: GroupDraft) => Promise<{ ok: boolean; errors?: string[] }>;
   onCancel: () => void;
 }) {
@@ -765,16 +831,6 @@ export function GroupEditorForm({
   const [errors, setErrors] = useState<string[]>([]);
 
   const disabled = busy || saving || !canEdit;
-
-  async function handleGroupAction(action: "convert" | "delete") {
-    if (disabled) return;
-    try {
-      const result = await onGroupAction(action);
-      if (result && !result.ok) setErrors(result.errors ?? ["Could not update group."]);
-    } catch (error) {
-      setErrors([String(error)]);
-    }
-  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -832,24 +888,12 @@ export function GroupEditorForm({
       </div>
 
       {canEdit && (
-        <div className="groupEditorActions">
-          <button
-            type="button"
-            className="inlineEditBtn"
-            disabled={disabled}
-            onClick={() => handleGroupAction("convert")}
-          >
-            Convert to concept
-          </button>
-          <button
-            type="button"
-            className="dangerBtn subtle"
-            disabled={disabled}
-            onClick={() => handleGroupAction("delete")}
-          >
-            Delete group
-          </button>
-        </div>
+        <NodeEditorActions
+          disabled={disabled}
+          onConvert={onConvert}
+          onDeleteGroup={onDelete}
+          setErrors={setErrors}
+        />
       )}
 
       <label>

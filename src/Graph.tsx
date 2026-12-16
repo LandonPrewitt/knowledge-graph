@@ -149,7 +149,6 @@ export default function Graph({
   const [surface, bindSurface] = useState<HTMLDivElement | null>(null);
   const [size, resize] = useState({ w: 1200, h: 830 });
   const [cam, move] = useState({ x: 0, y: 0, k: 1 });
-  const conceptPopover = useRef<HTMLDivElement>(null);
   const [chosen, choose] = useState(model.defaultConceptId);
   // Keep the displayed neighborhood independent of the inspected concept.
   const [focus, isolate] = useState("");
@@ -277,8 +276,11 @@ export default function Graph({
     const group = entity.kind === "group";
     const action = remove ? "Delete this group and its links" :
       group ? "Convert this group to a concept" : "Convert this concept to a group";
-    if (!window.confirm(action + " (“" + entity.name + "”)? " + (group ?
-      "Its children will move up one level. Any unsaved edits will be discarded." : "Its learning path step will be hidden while it is a group."))) return;
+    const effect = group
+      ? "Its children will move up one level."
+      : "Its learning path step will be hidden while it is a group.";
+    if (!window.confirm(action + " (“" + entity.name + "”)? " + effect +
+      " Any unsaved edits will be discarded.")) return;
     const pinned = pin(bundle, model);
     let next = group ? dissolveGroup(pinned, id, !remove) : conceptToGroup(pinned, id);
     const b = model.boundsById.get(id)!;
@@ -848,57 +850,15 @@ export default function Graph({
         <div className="row">
           <h2>{selected.name}</h2>
           {canEdit && (
-            <div
-              className="conceptActions"
-              key={selected.id}
-              onBlur={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget)) {
-                  conceptPopover.current?.hidePopover();
-                }
-              }}
+            <button
+              type="button"
+              className="inlineEditBtn"
+              onClick={() =>
+                setEditorMode({ kind: "edit-concept", conceptId: selected.id })
+              }
             >
-              <button
-                type="button"
-                className="inlineEditBtn"
-                onClick={() =>
-                  setEditorMode({ kind: "edit-concept", conceptId: selected.id })
-                }
-              >
-                Edit
-              </button>
-              <button
-                type="button"
-                className="inlineEditBtn"
-                aria-label="More concept actions"
-                title="More concept actions"
-                popoverTarget="concept-actions"
-                disabled={busy}
-              >
-                &bull;&bull;&bull;
-              </button>
-              <div
-                ref={conceptPopover}
-                id="concept-actions"
-                className="conceptPopover"
-                popover="auto"
-                onToggle={(e) => {
-                  if (e.newState === "open") {
-                    e.currentTarget.querySelector("button")?.focus();
-                  }
-                }}
-              >
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={(e) => {
-                    conceptPopover.current?.hidePopover();
-                    changeKind(selected.id);
-                  }}
-                >
-                  Convert to group
-                </button>
-              </div>
-            </div>
+              Edit
+            </button>
           )}
         </div>
         <p className="termDefinition">{selected.definition}</p>
@@ -1766,7 +1726,8 @@ export default function Graph({
               group={model.entityById.get(editorMode.groupId)!}
               busy={busy}
               canEdit={canEdit}
-              onGroupAction={(action) => changeKind(editorMode.groupId, action === "delete")}
+              onConvert={() => changeKind(editorMode.groupId)}
+              onDelete={() => changeKind(editorMode.groupId, true)}
               onCancel={() => setEditorMode(null)}
               onSave={async (draft) => {
                 const nextBundle = updateGroupInBundle(
@@ -1781,6 +1742,8 @@ export default function Graph({
             />
           ) : editorMode?.kind === "add-node" ? (
             <NodeEditorForm
+              busy={busy}
+              canEdit={canEdit}
               model={model}
               initialGroup={selectedGroupId}
               onCancel={() => setEditorMode(null)}
@@ -1795,8 +1758,11 @@ export default function Graph({
             />
           ) : editorMode?.kind === "edit-concept" ? (
             <NodeEditorForm
+              busy={busy}
+              canEdit={canEdit}
               model={model}
               concept={model.conceptById.get(editorMode.conceptId)}
+              onConvert={() => changeKind(editorMode.conceptId)}
               onCancel={() => setEditorMode(null)}
               onSave={async (draft) => {
                 let nextBundle = updateConceptInBundle(
