@@ -1388,7 +1388,7 @@ export default function Graph({
           className={cn(
             reading,
             "p-0 leading-normal",
-            "first-letter:float-left first-letter:pt-1 first-letter:pr-1.5 first-letter:font-serif first-letter:text-[44px] first-letter:leading-[0.84] first-letter:text-accent",
+            "first-letter:float-left first-letter:pt-1 first-letter:pr-1.5 first-letter:font-serif first-letter:text-[44px] first-letter:leading-[0.84] first-letter:text-accent first-letter:uppercase",
           )}
         >
           {selected.definition}
