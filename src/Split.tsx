@@ -34,10 +34,13 @@ export default function Split({
     }));
   useLayoutEffect(() => {
     const el = box.current!;
-    const observer = new ResizeObserver(() => {
+    function measure() {
       const stack = window.matchMedia("(max-width: 880px)").matches;
       setDims({ stack, total: stack ? el.clientHeight : el.clientWidth });
-    });
+    }
+    // Size the map before its first camera fit, including the stacked layout.
+    measure();
+    const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
