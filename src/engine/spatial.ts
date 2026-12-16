@@ -201,7 +201,11 @@ type Obstacle = { x1: number; x2: number; y1: number; y2: number };
 // The closest clear point is on the original column or a rectangle edge.
 // Sweep blocked vertical intervals for each candidate, nearest columns first.
 function nearestClearPoint(origin: Point, obstacles: Obstacle[]) {
-  if (!obstacles.some(b => origin.x > b.x1 && origin.x < b.x2 && origin.y > b.y1 && origin.y < b.y2))
+  // Applying a fractional drag and its packing offset can round a point
+  // just inside an edge. Treat that as touching on subsequent reloads.
+  const epsilon = 1e-7;
+  if (!obstacles.some(b => origin.x > b.x1 + epsilon && origin.x < b.x2 - epsilon &&
+    origin.y > b.y1 + epsilon && origin.y < b.y2 - epsilon))
     return origin;
   const columns = new Set([origin.x, ...obstacles.flatMap(b => [b.x1, b.x2])]);
   const byTop = obstacles.slice().sort((a, b) => a.y1 - b.y1);

@@ -301,6 +301,15 @@ test("ML demo separates every unrelated pair in radial, pinned and automatic lay
   const pinned = reload(pin(demo, model));
   assertGroupSpacing(pinned);
   assert.deepEqual(pinned.boundsById, model.boundsById);
+  const moved = moveEntity(demo, model, "temperature", "model-architecture", {
+    x: 1075.9916167738809, y: -321.1207074202228,
+  });
+  const reloaded = reload(moved);
+  assertGroupSpacing(reloaded);
+  for (const [id, { center }] of reloaded.boundsById) {
+    const saved = moved.layout!.positions![id];
+    assert.ok(Math.hypot(center.x - saved.x, center.y - saved.y) < 1e-7, id);
+  }
   const automatic = await buildGraphModelWithLayout({ ...demo, layout: undefined });
   assertGroupSpacing(automatic);
   assertGroupSpacing(reload(pin(demo, automatic)));
