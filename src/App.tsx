@@ -1,3 +1,4 @@
+import type { NodeClipboard } from "./engine/clipboard";
 import { noMoves, type Moves } from "./engine/moves";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -158,6 +159,7 @@ type LoadedGraphState = {
 };
 
 export default function App() {
+  const [clipboard, setClipboard] = useState<NodeClipboard | null>(null);
   const [graphs, setGraphs] = useState<GraphSummary[]>([]);
   const [storageMode, setStorageMode] = useState<StorageMode>("disk");
   const [prefs, setPrefs] = useState<Preferences>(defaultPreferences);
@@ -397,6 +399,8 @@ export default function App() {
     view = (
       <Graph
         key={loaded.slug}
+        clipboard={clipboard}
+        onCopyNode={setClipboard}
         model={loaded.model}
         bundle={loaded.bundle}
         canEdit={storageMode === "disk" && loaded.source === "local"}

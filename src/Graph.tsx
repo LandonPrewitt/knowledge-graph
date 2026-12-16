@@ -1,3 +1,6 @@
+import { copyNode, pasteNode, type NodeClipboard } from "./engine/clipboard";
+import { CopyIcon } from "./components/icons/copy";
+import { Button } from "./components/ui/Button";
 import { noMoves, recordMove, restoreMove, type Moves, type Direction } from "./engine/moves";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -255,6 +258,8 @@ function DirectionGlyph({ mode, color, label }: { mode: "none" | "one" | "both";
 export type GraphProps = {
   model: GraphModel;
   bundle: DatasetBundle;
+  clipboard: NodeClipboard | null;
+  onCopyNode: (clip: NodeClipboard) => void;
   canEdit: boolean;
   busy: boolean;
   moves: Moves;
@@ -292,6 +297,8 @@ type EditorMode =
 export default function Graph({
   model,
   bundle,
+  clipboard,
+  onCopyNode,
   canEdit,
   busy,
   moves,
@@ -453,22 +460,74 @@ export default function Graph({
   }
   const gesture = useMapDrag(model, bundle, canEdit && !busy && !pathMode && !focus && !editorMode,
     cam, move, next => onSaveBundle(next, recordMove(moves, bundle)));
-  const historyEnabled = canEdit && !busy && !editorMode && !gesture.preview;
+  const canModifyMap = canEdit && !busy && !editorMode && !gesture.preview;
   function step(direction: Direction) {
-    if (!historyEnabled || gesture.drag.current) return;
+    if (!canModifyMap || gesture.drag.current) return;
     const restored = restoreMove(moves, direction, bundle);
     if (restored) void onSaveBundle(restored.bundle, restored.moves);
   }
 
+  const [notice, setNotice] = useState<{ message: string } | null>(null);
   useEffect(() => {
-    if (!historyEnabled) return;
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 3500);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  const selectedGroupId = tag.startsWith("@") ? tag.slice(1) : "";
+  const copyId = tag ? selectedGroupId : chosen;
+  const canCopy = !!copyId && !pathMode && !editorMode && !busy && !gesture.preview;
+  function copySelection() {
+    if (!canCopy || gesture.drag.current) return;
+    try {
+      const clip = copyNode(bundle, model, copyId);
+      onCopyNode(clip);
+      setSaveError("");
+      setNotice({ message: "Copied “" + clip.name + "”. Paste it into any editable graph." });
+    } catch (error) {
+      setSaveError(String(error));
+    }
+  }
+
+  async function pasteSelection() {
+    if (!clipboard || !canModifyMap || gesture.drag.current) return;
+    setNotice(null);
+    const { w, h } = sizeRef.current;
+    const { x, y, k } = (focus && previousView.current?.cam) || camRef.current;
+    try {
+      const pasted = pasteNode(bundle, model, clipboard, { x: (w / 2 - x) / k, y: (h / 2 - y) / k });
+      if (!(await onSaveBundle(pasted.bundle, noMoves)).ok) return;
+      search("");
+      setGroup(-1);
+      selectEdited(pasted.id, clipboard.isGroup, pasted.center);
+      setNotice({ message: "Pasted “" + clipboard.name + "”." });
+    } catch (error) {
+      setSaveError(String(error));
+    }
+  }
+
+  useEffect(() => {
+    if (!canModifyMap && !canCopy) return;
     function shortcut(e: KeyboardEvent) {
       if (e.defaultPrevented || e.isComposing || e.altKey || !(e.ctrlKey || e.metaKey) ||
           gesture.drag.current || document.querySelector('[aria-modal="true"]')) return;
       const target = e.target;
-      if (target instanceof Element && (target.closest('input,textarea,select,[role="textbox"]') ||
+      if (target instanceof Element && (target.closest('input,textarea,select,form,[role="textbox"],[role="dialog"],[role="combobox"][aria-expanded="true"]') ||
           (target instanceof HTMLElement && target.isContentEditable))) return;
       const key = e.key.toLowerCase();
+      if (!e.shiftKey && !e.repeat && !window.getSelection()?.toString()) {
+        if (key === "c" && canCopy) {
+          e.preventDefault();
+          copySelection();
+          return;
+        }
+        if (key === "v" && clipboard && canModifyMap) {
+          e.preventDefault();
+          void pasteSelection();
+          return;
+        }
+      }
+      if (!canModifyMap) return;
       const direction = key === "z" ? (e.shiftKey ? "redo" : "undo")
         : key === "y" && e.ctrlKey && !e.shiftKey ? "redo" : null;
       if (!direction || !moves[direction].length) return;
@@ -688,7 +747,6 @@ export default function Graph({
     });
   }
 
-  const selectedGroupId = tag.startsWith("@") ? tag.slice(1) : "";
   const selectedGroup = selectedGroupId
     ? model.entityById.get(selectedGroupId)
     : undefined;
@@ -1107,6 +1165,26 @@ export default function Graph({
     ));
   }
 
+  function nodeActions(isGroup: boolean) {
+    const kind = isGroup ? "group" : "concept";
+    return (
+      <div className="flex shrink-0 items-center gap-1">
+        <IconButton
+          icon={CopyIcon}
+          label={"Copy " + kind}
+          aria-keyshortcuts="Control+C Meta+C"
+          variant="ghost"
+          size="sm"
+          disabled={!canCopy}
+          onClick={copySelection}
+        />
+        {canEdit && editButton("Edit " + kind, () => setEditorMode(isGroup
+          ? { kind: "edit-group", groupId: copyId }
+          : { kind: "edit-concept", conceptId: copyId }))}
+      </div>
+    );
+  }
+
   function editButton(label: string, onClick: () => void) {
     return (
       <IconButton
@@ -1304,8 +1382,7 @@ export default function Graph({
         {panelTop(selected.groupName, selected.groupId)}
         <div className="flex items-center justify-between gap-4">
           <h2 className={heading}>{selected.name}</h2>
-          {canEdit &&
-            editButton("Edit concept", () => setEditorMode({ kind: "edit-concept", conceptId: selected.id }))}
+          {nodeActions(false)}
         </div>
         <p
           className={cn(
@@ -1508,8 +1585,7 @@ export default function Graph({
         {panelTop((selectedGroup ? "Group" : "Matching concepts") + " · " + tagged.length)}
         <div className="flex items-center justify-between gap-4">
           <h2 className={cn(heading, categoryHeading)}>{formatTag(tag, model)}</h2>
-          {canEdit && selectedGroup &&
-            editButton("Edit group", () => setEditorMode({ kind: "edit-group", groupId: selectedGroup.id }))}
+          {selectedGroup && nodeActions(true)}
         </div>
         {selectedGroup?.definition && (
           <p className={cn(reading, "leading-normal")}>{selectedGroup.definition}</p>
@@ -1604,7 +1680,7 @@ export default function Graph({
   // Panning and zooming re-render Graph on every frame. These parts of the page do not
   // depend on the camera, the viewport size or the hovered concept, so they are built once
   // per change of everything else. Handlers inside read the camera and size through refs.
-  const stillDeps = [model, bundle, canEdit, busy, moves, persist, userState, onUpdateUserState, saved, storageMode, autoFocus, onChangeAutoFocus, expanded, onChangeExpanded, extensionLessonFor, chosen, focus, group, query, tag, armed, pathMode, pathFrom, pathTo, pathDirectedOnly, editorMode, openRelations, onlySelected, preview, tree, confirm, panelKey, accent, last];
+  const stillDeps = [clipboard, onCopyNode, model, bundle, canEdit, busy, moves, persist, userState, onUpdateUserState, saved, storageMode, autoFocus, onChangeAutoFocus, expanded, onChangeExpanded, extensionLessonFor, chosen, focus, group, query, tag, armed, pathMode, pathFrom, pathTo, pathDirectedOnly, editorMode, openRelations, onlySelected, preview, tree, confirm, panelKey, accent, last];
   const headerStart = useMemo(() => (
     <>
         <div className="mr-auto min-w-0 max-[880px]:w-full">
@@ -1629,6 +1705,17 @@ export default function Graph({
           />
           {canEdit && (
             <>
+              {clipboard && (
+                <Button
+                  size="lg"
+                  title={editorMode ? "Save or cancel your edits before pasting" : "Paste “" + clipboard.name + "”"}
+                  aria-keyshortcuts="Control+V Meta+V"
+                  disabled={!canModifyMap}
+                  onClick={pasteSelection}
+                >
+                  Paste
+                </Button>
+              )}
               <IconButton
                 icon={PlusIcon}
                 label="Add node"
@@ -2001,6 +2088,11 @@ export default function Graph({
         {journey.start}
         {headerEnd}
       </div>
+      {notice && !saveError && (
+        <div role="status" className="pointer-events-none fixed bottom-5 left-1/2 z-50 max-w-[90vw] -translate-x-1/2 rounded-card border border-line bg-surface px-4 py-3 text-sm wrap-anywhere text-ink shadow-popover">
+          {notice.message}
+        </div>
+      )}
       {journey.nav}
       {pathBar}
       <Split guide={journey.on || pathMode}>
@@ -2480,7 +2572,7 @@ export default function Graph({
                 tooltip="Undo move (Ctrl or ⌘ + Z)"
                 tooltipSide="bottom"
                 variant="ghost"
-                disabled={!historyEnabled || !moves.undo.length}
+                disabled={!canModifyMap || !moves.undo.length}
                 aria-keyshortcuts="Control+Z Meta+Z"
                 onClick={() => step("undo")}
               />
@@ -2490,7 +2582,7 @@ export default function Graph({
                 tooltip="Redo move (Ctrl or ⌘ + Shift + Z, or Ctrl + Y)"
                 tooltipSide="bottom"
                 variant="ghost"
-                disabled={!historyEnabled || !moves.redo.length}
+                disabled={!canModifyMap || !moves.redo.length}
                 aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
                 onClick={() => step("redo")}
               />
