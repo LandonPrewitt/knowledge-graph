@@ -370,6 +370,8 @@ export default function App() {
               onUpdateUserState={handleUpdateUserState}
               saved={saved}
               storageMode={storageMode}
+              autoFocus={prefs.mapAutoFocus}
+              onChangeAutoFocus={(mapAutoFocus) => setPrefs(prev => ({ ...prev, mapAutoFocus }))}
               expanded={prefs.expandedSections}
               onChangeExpanded={handleChangeExpanded}
               initialSelection={pendingJump}

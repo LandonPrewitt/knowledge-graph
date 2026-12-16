@@ -102,6 +102,8 @@ export type GraphProps = {
   ) => void;
   saved: boolean;
   storageMode: StorageMode;
+  autoFocus: boolean;
+  onChangeAutoFocus: (enabled: boolean) => void;
   expanded: Record<string, boolean>;
   onChangeExpanded: (
     updater: (prev: Record<string, boolean>) => Record<string, boolean>,
@@ -132,6 +134,8 @@ export default function Graph({
   onUpdateUserState,
   saved,
   storageMode,
+  autoFocus,
+  onChangeAutoFocus,
   expanded,
   onChangeExpanded,
   initialSelection,
@@ -146,7 +150,8 @@ export default function Graph({
   const [cam, move] = useState({ x: 0, y: 0, k: 1 });
   const conceptPopover = useRef<HTMLDivElement>(null);
   const [chosen, choose] = useState(model.defaultConceptId);
-  const [focus, isolate] = useState(false);
+  // Keep the displayed neighborhood independent of the inspected concept.
+  const [focus, isolate] = useState("");
   const [group, setGroup] = useState(-1);
   const [query, search] = useState("");
   const [tag, setTag] = useState("");
@@ -256,7 +261,7 @@ export default function Graph({
   function selectEdited(id: string, isGroup: boolean, center?: Point) {
     history.current = [];
     setEditorMode(null);
-    isolate(false);
+    isolate("");
     setPathMode(false);
     peek("");
     choose(isGroup ? "" : id);
@@ -377,7 +382,7 @@ export default function Graph({
     : chosen
       ? model.related(chosen)
       : [];
-  const coords = focus && chosen ? neighborhood(model, chosen) : model.points;
+  const coords = focus ? neighborhood(model, focus) : model.points;
 
   const filterKey = `kg:${model.subject.slug}:selected-links`;
   const [onlySelected, restrict] = useState(() => {
@@ -389,7 +394,7 @@ export default function Graph({
   });
 
   const visible = focus
-    ? links
+    ? model.related(focus)
     : pathMode
       ? onlySelected
         ? pathResult.kind === "found"
@@ -424,7 +429,7 @@ export default function Graph({
   const frame = (ps: Point[], pad = 0) =>
     move(fit(ps, allPoints, size.w, size.h, pad));
 
-  function overview(g = -1) {
+  function resetOverview(g = -1) {
     arm("");
     previousView.current = null;
     setTag("");
@@ -433,22 +438,28 @@ export default function Graph({
       const anchor = model.groups[g]?.anchorConceptId;
       if (anchor) choose(anchor);
     }
-    isolate(false);
+    isolate("");
     setGroup(g);
     search("");
+  }
+
+  function overview(g = -1) {
+    resetOverview(g);
     frame(subset(g), g < 0 ? 110 : 48);
   }
 
   function deselect() {
-    previousView.current = null;
     arm("");
     choose("");
     peek("");
-    isolate(false);
     setTag("");
     setGroup(-1);
     search("");
-    frame(subset(-1), 110);
+    if (autoFocus) {
+      previousView.current = null;
+      isolate("");
+      frame(subset(-1), 110);
+    }
   }
 
   function pick(id: string) {
@@ -461,7 +472,7 @@ export default function Graph({
       }
       return;
     }
-    if (focus || armed === id) {
+    if (autoFocus && (focus || armed === id)) {
       open(id);
       return;
     }
@@ -479,7 +490,7 @@ export default function Graph({
       return;
     }
     const startId = selectedGroupId || chosen || model.defaultConceptId;
-    isolate(false);
+    isolate("");
     setTag("");
     arm("");
     setGroup(-1);
@@ -506,11 +517,11 @@ export default function Graph({
     setEditorMode(null);
     if (entity.kind === "group") {
       setTag("@" + entity.id);
-      isolate(false);
+      isolate("");
       choose("");
     } else {
       setTag("");
-      isolate(false);
+      isolate("");
       choose(entity.id);
       arm(entity.id);
     }
@@ -519,7 +530,7 @@ export default function Graph({
   function leaveFocus() {
     const view = previousView.current;
     if (view?.id === chosen) {
-      isolate(false);
+      isolate("");
       move(view.cam);
       arm(chosen);
       peek("");
@@ -536,7 +547,7 @@ export default function Graph({
     if (record && (tag || chosen !== id)) remember();
     peek("");
     choose(id);
-    isolate(local);
+    isolate(local ? id : "");
     setGroup(-1);
     search("");
     if (local) frame([...neighborhood(model, id).values()]);
@@ -560,8 +571,8 @@ export default function Graph({
   }
 
   const priorSize = useRef<typeof size | undefined>(undefined);
-  const view = useRef({ focus, chosen, group, tag, tree });
-  view.current = { focus, chosen, group, tag, tree };
+  const view = useRef({ focus, autoFocus, group, tag, tree });
+  view.current = { focus, autoFocus, group, tag, tree };
 
   useEffect(() => {
     const el = surface;
@@ -572,10 +583,13 @@ export default function Graph({
       const h = el.clientHeight;
       if (w < 80 || h < 80) return;
       resize({ w, h });
-      const { focus, chosen, group, tag, tree } = view.current;
+      const { focus, autoFocus, group, tag, tree } = view.current;
+      const old = priorSize.current;
+      priorSize.current = { w, h };
+      if (old && !autoFocus) return;
       const ps =
-        focus && chosen
-          ? [...neighborhood(model, chosen).values()]
+        focus
+          ? [...neighborhood(model, focus).values()]
           : tag
             ? model.concepts
                 .filter((c) => model.matchesTag(tree, c.id, tag))
@@ -583,7 +597,6 @@ export default function Graph({
             : subset(group);
       const pad = focus ? 0 : tag ? 120 : group < 0 ? 110 : 48;
       const next = fit(ps, allPoints, w, h, pad);
-      const old = priorSize.current;
       if (!old) move(next);
       else {
         const before = fit(ps, allPoints, old.w, old.h, pad);
@@ -606,7 +619,6 @@ export default function Graph({
           }
         }
       }
-      priorSize.current = { w, h };
     });
     observer.observe(el);
     const wheel = (e: WheelEvent) => {
@@ -667,8 +679,9 @@ export default function Graph({
 
   function filterBy(t: string) {
     remember();
-    overview();
+    resetOverview();
     setTag(t);
+    if (!autoFocus) return;
     if (t.startsWith("@")) {
       const box = model.boundsById.get(t.slice(1));
       if (box) {
@@ -1114,6 +1127,16 @@ export default function Graph({
         >
           <i aria-hidden="true" />
           Selected links only
+        </button>
+        <button
+          className="mapBtn linkSwitch"
+          role="switch"
+          aria-checked={autoFocus}
+          title="Automatically pan and zoom when selecting groups, selecting a concept again, or clearing the selection"
+          onClick={() => onChangeAutoFocus(!autoFocus)}
+        >
+          <i aria-hidden="true" />
+          Auto-focus
         </button>
         <button className="mapBtn" onClick={() => overview()}>
           Fit all
@@ -1671,8 +1694,8 @@ export default function Graph({
                         tagged.map((c) => model.points.get(c.id)!),
                         120,
                       )
-                    : focus && chosen
-                      ? open(chosen)
+                    : focus
+                      ? frame([...coords.values()])
                       : overview(group)
               }
               aria-label="Fit view"
@@ -1694,7 +1717,7 @@ export default function Graph({
                 ? (model.conceptById.get(hover)?.name ?? hover) +
                   " · " +
                   (model.conceptById.get(hover)?.groupName ?? "")
-                : canEdit && !focus && !editorMode ? "Drag items to move · Shift-drop to ungroup" : "Click to select · Click again to focus · Scroll to zoom"}
+                : canEdit && !focus && !editorMode ? "Drag items to move · Shift-drop to ungroup" : autoFocus ? "Click to select · Click again to focus · Scroll to zoom" : "Click to select · Scroll to zoom"}
           </div>
         </div>
         <div
@@ -1797,7 +1820,7 @@ export default function Graph({
                 if (res.ok) {
                   setEditorMode(null);
                   choose(nextBundle.concepts.concepts[0]?.id ?? "");
-                  isolate(false);
+                  isolate("");
                 }
                 return res;
               }}
@@ -2041,8 +2064,8 @@ export default function Graph({
               <small>Map overview</small>
               <h2>Explore a term</h2>
               <p>
-                Choose a term to see its definition and links. Select it again
-                to focus on its neighbors.
+                Choose a term to see its definition and links.
+                {autoFocus && " Select it again to focus on its neighbors."}
               </p>
               <div className="byTag">
                 {model.groups.map((grp) => (
