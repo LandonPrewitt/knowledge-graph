@@ -1,6 +1,6 @@
 ﻿# Knowledge graphs for learning
 
-Living design document · Version 0.17 · 13 December 2026 · Architecture phase
+Living design document · Version 0.18 · 16 December 2026 · Architecture phase
 
 A learner should be able to name a subject and get an interactive map they can explore from first principles. The long-term goal is mastery. A useful test is whether the learner can explain a concept independently, place it in a broader category, describe how it connects to another concept and apply it to an unfamiliar example.
 
@@ -42,13 +42,13 @@ Keep the graph label brief. Selecting a relationship or expanding it in the side
 
 Example — Tokenization → produces → Tokens. A tokenizer applies splitting rules to text. The word “playing” might become one unit or two pieces, depending on those rules. That explains both the output and why it can differ between systems.
 
-### D06 · Use tags only for broader categories (14, 16, 18, 25, 27, 31, 41)
+### D06 · Use tags only for broader categories (14, 16, 18, 25, 27, 31, 41; D15)
 
 Show one or more clickable hashtags as a single wrapping group below the definition. Use as many as the concept warrants. Include immediate parents, higher ancestors or both. Favor the most informative parent first. A tag should complete “This is a kind of …” or “This belongs within the broader field of …”.
 
 Exclude the term itself, narrower concepts, components, peers, applications, outcomes and merely associated words. Put those relationships in the graph where the verb makes their meaning clear. The original four labeled slots for what, where, why and how were retired. Those questions can guide the explanation without defining the tags.
 
-Selecting a tag clears the single-term highlight and all incident link emphasis. Highlight every matching concept equally and show the matching set in the side panel. Selecting a result returns to individual selection. Use a named Back button in both directions. From a term opened from tag results, restore the tag, its highlighted set and list position. Back again restores the originating term and map view. Keep this history separate from progress through the course.
+Selecting a tag clears the single-term highlight and all incident link emphasis. Highlight every matching concept equally and show the matching set in the side panel. Selecting a result returns to individual selection. Use a Back control in both directions. It is an icon-only button showing a back arrow; its accessible name and custom tooltip name the destination, for example “Back to #caches”. (This replaces the earlier named Back button that spelled the destination out as visible text; D15 favors icons over button labels.) From a term opened from tag results, restore the tag, its highlighted set and list position. Back again restores the originating term and map view. Keep this history separate from progress through the course.
 
 Example — A KV cache belongs to #attention-caches, #caches and #data-structures. Keys and values are things it stores. Faster inference is a possible result. Neither is a parent category.
 
@@ -64,13 +64,13 @@ Build a standalone, local-first multi-subject application rather than a skill th
 
 Store user-created datasets and learner state locally outside the git repository. The repository persists only a single built-in demo dataset (`demo/ml-llm/`). (Refines the earlier direction that treated the skill itself as the primary product; the reusable interface and learning rules now live in the app while the skill focuses on dataset scaffolding and validation.)
 
-### D09 · Select first, focus second (23, 25, 49, 51)
+### D09 · Select first, focus second (23, 25, 49, 51; D15)
 
 On the full map, the first click on a term moves selection to it and updates the side panel in place. Preserve zoom, pan and surrounding concepts. A second click on the same term opens its immediate connections. Selecting another term starts the sequence again. Hovering is a preview and does not count as the first click. Clicking blank canvas space outside groups clears the selection and restores normal node visibility; clicking inside a group or nested subgroup opens the deepest group layer under the cursor. Panning never deselects. Group titles remain interactive.
 
 Keep the selection and its direct neighbors at full contrast. Dim other nodes without moving them or preventing selection. A hovered or keyboard-focused term remains readable. Category views use their own matching set.
 
-Use the highlighted concept’s color for all of its active links, including arrowheads. Keep direction legible at overview and detail scales, with small, distinct arrowheads and a text key. Keep the connecting strokes thin and quiet. Heavy lines competed with the concepts in the overview. The goal is to trace a relationship without losing the surrounding map.
+Use the highlighted concept’s color for all of its active links, including arrowheads. Keep direction legible at overview and detail scales, with small, distinct arrowheads and a visual key. The key shows each direction mode as its own drawn glyph (a plain line, a single arrow, arrows at both ends) in the link color, with the words only in its accessible name and tooltip. (This replaces the earlier text key; D15 favors visual cues over written instructions.) Keep the connecting strokes thin and quiet. Heavy lines competed with the concepts in the overview. The goal is to trace a relationship without losing the surrounding map.
 
 ### D10 · Resize the graph and details together (29)
 
@@ -82,9 +82,9 @@ Always show the term heading, its tags and the full definition without collapse 
 
 When the learner explicitly follows a relationship label, reveal the relevant explanation. Individual relationship explanations belong to that connection. The surrounding section preference belongs to the learner.
 
-### D12 · Folio reading panel (37, 39, 41, 43)
+### D12 · Folio reading panel (37, 39, 41, 43; D15)
 
-Adopt option B from the second comparison, Folio. Share a compact top row between the back destination and group name. Follow it with an italic heading, a 15px Georgia definition with a drop cap, compact rounded tags and numbered expandable sections. Use the term group color from the map for panel accents and subtle tinting. Keep the color readable on both light and dark backgrounds.
+Adopt option B from the second comparison, Folio. Share a compact top row between the icon-only Back control and the group name. Follow it with an italic heading, a 15px Georgia definition with a drop cap, compact rounded tags and numbered expandable sections. Use the term group color from the map for panel accents and subtle tinting. Keep the color readable on both light and dark backgrounds.
 
 ### D13 · Personal classification and nested groups (45)
 
@@ -95,6 +95,18 @@ Support subgroups within groups and narrower tags within broader tags. A categor
 ### D14 · Hide unrelated connections independently (47)
 
 Provide a reversible switch on the overview that keeps all terms in position but shows only edges incident to the selection. Follow the selected term as it changes. Preserve framing and distinguish this from the focused view that removes unrelated terms too. While viewing a category with no individual selection, the switch hides all lines.
+
+### D15 · Custom, icon-first, quiet and fluid interface (UX rules, 16 December 2026)
+
+Apply the learner’s personal interface rules everywhere in the app. Where an earlier decision conflicts with them, these rules win and that decision is revised to agree (D06, D09 and D12 were updated).
+
+Replace built-in browser and operating-system controls with custom ones that match the app: tooltips instead of `title` text, dropdowns instead of native selects, suggestion lists instead of datalists, dialogs instead of `window.confirm`, animated sections instead of native disclosure triangles, and themed scrollbars. Custom controls must stay keyboard accessible and readable in light and dark themes.
+
+Make buttons icon-only by default, using animated icons from Lucide Animated, or UseAnimations when Lucide Animated has no fitting icon. Choose icons whose meaning is obvious. Every icon-only button still carries an accessible name and a custom tooltip. Keep visible words only where they are genuinely needed for clarity, such as confirming a destructive action or submitting a form.
+
+Prefer layouts, hierarchy and visual cues that explain themselves over helper text and written instructions. Remove copy that an icon, affordance or arrangement already communicates.
+
+Never let the interface change abruptly. Animate elements smoothly when they move, expand, collapse, appear or disappear, and respect the system’s reduced-motion setting. Style with Tailwind CSS using the shared theme tokens, so spacing, color and motion stay consistent across the app.
 
 ## 2. Prototype choices we can change
 
