@@ -53,6 +53,18 @@ export function addGroupToBundle(
   };
 }
 
+function freshTag(bundle: DatasetBundle, id: string) {
+  const reserved = new Set([
+    ...groupTree(bundle.subject.groups).keys(),
+    ...bundle.concepts.concepts.map(c => c.id),
+    ...bundle.taxonomy.categories.map(c => c.id),
+  ]);
+  let tag = id + "-topics";
+  let n = 2;
+  while (reserved.has(tag)) tag = id + "-topics-" + n++;
+  return tag;
+}
+
 function ensureDeclaredTags(
   bundle: DatasetBundle,
   extraConceptIds: string[],
@@ -170,7 +182,7 @@ export function updateConceptInBundle(
       draft.parentTags.map(toSlug).filter((t) => t && t !== conceptId),
     ),
   ];
-  const idFallback = conceptId + "-topics";
+  const idFallback = freshTag(working, conceptId);
   const fallbackTag =
     targetGroupId === conceptId ? `${targetGroupId}-topics` : targetGroupId || idFallback;
   const parentTags = normalizedTags.length ? normalizedTags : [fallbackTag];
@@ -224,14 +236,15 @@ export function deleteConceptFromBundle(
   bundle: DatasetBundle,
   conceptId: string,
 ): DatasetBundle {
+  const retainTag = bundle.taxonomy.categories.some(c => c.id === conceptId);
   const remaining = bundle.concepts.concepts.filter((c) => c.id !== conceptId);
   const extraFallbackTags: string[] = [];
 
   const cleanedConcepts = remaining.map((c) => {
-    if (!c.parentTags.includes(conceptId)) return c;
+    if (retainTag || !c.parentTags.includes(conceptId)) return c;
     const filtered = c.parentTags.filter((t) => t !== conceptId);
     if (filtered.length === 0) {
-      const fallback = c.groupId || c.id + "-topics";
+      const fallback = freshTag(bundle, c.id);
       extraFallbackTags.push(fallback);
       return { ...c, parentTags: [fallback] };
     }
@@ -245,7 +258,7 @@ export function deleteConceptFromBundle(
   let taxonomy = {
     categories: bundle.taxonomy.categories.map((cat) => ({
       ...cat,
-      parents: cat.parents.filter((p) => p !== conceptId),
+      parents: retainTag ? cat.parents : cat.parents.filter((p) => p !== conceptId),
     })),
   };
   if (extraFallbackTags.length > 0) {
@@ -293,7 +306,7 @@ export function deleteConceptFromBundle(
     ...bundle,
     subject: {
       ...subject,
-      groups: removeGroupTag(subject.groups, conceptId),
+      groups: retainTag ? subject.groups : removeGroupTag(subject.groups, conceptId),
     },
     concepts: { concepts: cleanedConcepts },
     relationships: { relationships },
@@ -647,7 +660,7 @@ export function dissolveGroup(bundle: DatasetBundle, id: string, convert: boolea
   }
   if (!convert) return deleteConceptFromBundle(next, id);
 
-  const tags = group.parentTags?.length ? group.parentTags : [id + "-topics"];
+  const tags = group.parentTags?.length ? group.parentTags : [freshTag(next, id)];
   next.taxonomy = ensureDeclaredTags(next, [id], tags);
   let name = group.name;
   let suffix = 2;

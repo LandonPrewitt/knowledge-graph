@@ -208,7 +208,7 @@ export default function Graph({
       setBusy(false);
     }
   }
-  const gesture = useMapDrag(model, bundle, canEdit && !busy && !pathMode && !focus,
+  const gesture = useMapDrag(model, bundle, canEdit && !busy && !pathMode && !focus && !editorMode,
     cam, move, onSaveBundle);
   const { preview } = gesture;
   function bounds(id: string) {
@@ -1628,7 +1628,7 @@ export default function Graph({
                 ? (model.conceptById.get(hover)?.name ?? hover) +
                   " · " +
                   (model.conceptById.get(hover)?.groupName ?? "")
-                : canEdit && !focus ? "Drag items to move · Shift-drop to ungroup" : "Click to select · Click again to focus · Scroll to zoom"}
+                : canEdit && !focus && !editorMode ? "Drag items to move · Shift-drop to ungroup" : "Click to select · Click again to focus · Scroll to zoom"}
           </div>
         </div>
         <div

@@ -91,3 +91,20 @@ test("automatic layout retains empty groups and can be pinned", async () => {
   });
   assert.deepEqual(reload(bundle).concepts[0].groupPathIds, ["outer", "middle", "inner"]);
 });
+
+test("deleting an entity retains shared categories and avoids fallback cycles", () => {
+  const shared = structuredClone(fixture);
+  shared.taxonomy.categories.push({ id: "outer", parents: [] });
+  shared.concepts.concepts[0].parentTags = ["outer"];
+  assert.deepEqual(reload(dissolveGroup(shared, "outer", false)).concepts[0].parentTags, ["outer"]);
+
+  const cycle = structuredClone(fixture);
+  cycle.subject.groups[0].parentTags = ["leaf"];
+  const added = addConceptToBundle(cycle, {
+    name: "Other", aliases: [], parentTags: ["tag"], groupId: "outer",
+    definition: "Another example definition.", sources: fixture.concepts.concepts[0].sources,
+  });
+  added.bundle.concepts.concepts[0].parentTags = ["other"];
+  reload(added.bundle);
+  reload(deleteConceptFromBundle(added.bundle, "other"));
+});
