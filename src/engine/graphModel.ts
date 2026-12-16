@@ -319,8 +319,8 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
     }
 
     const unplaced = groupConcepts.filter((c) => !points.has(c.id));
-    if (layout?.mode === "radial-groups" && g.subgroups?.length) {
-      // Nested rows are positioned from local origins in manualContainers.
+    if (layout?.mode === "radial-groups") {
+      // Group contents are packed from local origins in manualContainers.
       for (const c of unplaced) points.set(c.id, { x: 0, y: 0 });
     } else if (unplaced.length > 0) {
       const hasAnchor = anchorId && unplaced.some((c) => c.id === anchorId);

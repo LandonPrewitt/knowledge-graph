@@ -3,8 +3,8 @@ import { noMoves, recordMove, restoreMove } from "../src/engine/moves";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { buildGraphModel, buildGraphModelWithLayout } from "../src/engine/graphModel";
-import { addConceptToBundle, addGroupToBundle, addNodeToBundle, conceptToGroup, deleteConceptFromBundle, dissolveGroup } from "../src/engine/mutations";
-import { dropTarget, groupTree, members, moveEntity, pin, placeNewNode } from "../src/engine/spatial";
+import { addConceptToBundle, addGroupToBundle, addNodeToBundle, conceptToGroup, deleteConceptFromBundle, dissolveGroup, updateConceptInBundle } from "../src/engine/mutations";
+import { dropTarget, groupTree, members, moveEntity, pin, placeNewNode, settleEdit } from "../src/engine/spatial";
 import { ConceptsFileSchema, LayoutFileSchema, SubjectSchema, validateDataset, type DatasetBundle } from "../src/schema";
 
 const fixture: DatasetBundle = {
@@ -141,9 +141,10 @@ test("dropping onto a concept arranges a deep group and preserves manual moves",
   const model = reload(moved);
   assertSeparate(model, "leaf", "second", "incoming");
   const [a, b, c] = model.concepts.map(node => model.points.get(node.id)!);
-  assert.equal(a.y, b.y);
-  assert.equal((a.x + b.x) / 2, c.x);
-  assert.ok(c.y > a.y);
+  assert.equal(a.x, b.x);
+  assert.equal(b.x, c.x);
+  assert.equal(b.y - a.y, 90);
+  assert.equal(c.y - b.y, 90);
   assert.deepEqual(model.points.get("incoming"), moved.layout!.positions!.incoming);
   assert.deepEqual(model.boundsById.get("empty"), reload(before).boundsById.get("empty"));
   const manual = reload(moveEntity(moved, model, "leaf", "inner", { x: 4, y: 3 }));
@@ -288,6 +289,13 @@ test("ML demo separates every unrelated pair in radial, pinned and automatic lay
   };
   assert.equal(demo.layout?.mode, "radial-groups");
   const model = await buildGraphModelWithLayout(demo);
+  // Baseline from the same 86 cards in the former centered rows.
+  const occupied = model.points.size * 222 * 68;
+  const area = model.groups.reduce((sum, g) => sum + g.width * g.height, 0);
+  assert.ok(area - occupied < (5301120 - occupied) * 0.7);
+  const evaluation = model.groupById.get("evaluation-group")!;
+  assert.ok(evaluation.width * evaluation.height < 1062 * 628 * 0.8);
+  assertSeparate(model, ...model.points.keys());
   assertSeparate(model, "data-essentials", "learning-from-structure", "prediction-tasks");
   assertGroupSpacing(model);
   const pinned = reload(pin(demo, model));
@@ -327,4 +335,66 @@ test("manual group collisions, ancestor growth, reparenting and history keep nei
   const wider = moveEntity(start, before, "partner", "inner", { x: 800, y: 0 });
   assertGroupSpacing(reload(wider));
   assertGroupSpacing(reload(moveEntity(wider, reload(wider), "inner", "empty", { x: 0, y: 0 })));
+});
+
+function footprint(model: ReturnType<typeof reload>, id: string) {
+  const b = model.boundsById.get(id)!;
+  return 4 * b.halfW * b.halfH;
+}
+
+function checkSaved(bundle: DatasetBundle) {
+  const model = reload(bundle);
+  assertGroupSpacing(model);
+  assertSeparate(model, ...model.points.keys());
+  for (const [id, box] of model.boundsById)
+    assert.deepEqual(box.center, bundle.layout!.positions![id], id);
+  return model;
+}
+
+test("creation, conversion and deletion close gaps through mixed ancestors", () => {
+  let start = addLeaf(fixture, "Distant", "inner", 12, 600);
+  start = addLeaf(start, "Direct", "middle", -900, 50);
+  start = addLeaf(start, "Top", "outer", -900, -800);
+  const before = reload(start);
+  const added = addGroupToBundle(pin(start, before), "New branch", "inner");
+  const saved = placeNewNode(added.bundle, before, added.groupId, "inner", { x: 0, y: 900 });
+  const after = checkSaved(saved);
+  for (const id of ["inner", "middle", "outer"])
+    assert.ok(footprint(after, id) < footprint(before, id) * 0.7, id);
+  assert.deepEqual(after.boundsById.get("empty"), before.boundsById.get("empty"));
+  const deleted = settleEdit(dissolveGroup(saved, added.groupId, false), after, added.groupId);
+  const smaller = checkSaved(deleted);
+  assert.ok(footprint(smaller, "inner") < footprint(after, "inner"));
+  const converted = settleEdit(conceptToGroup(deleted, "distant"), smaller, "distant");
+  const group = checkSaved(converted);
+  const restored = settleEdit(dissolveGroup(converted, "distant", true), group, "distant");
+  assert.equal(footprint(checkSaved(restored), "inner"), footprint(smaller, "inner"));
+  const removed = settleEdit(deleteConceptFromBundle(restored, "distant"), reload(restored), "distant");
+  assert.ok(footprint(checkSaved(removed), "inner") < footprint(smaller, "inner"));
+});
+
+test("drag and form moves compact both paths, preserve unrelated roots and replay exactly", () => {
+  let start = addLeaf(fixture, "Middle leaf", "inner", 12, 350);
+  start = addLeaf(start, "Last", "inner", 12, 680);
+  start = addLeaf(start, "Resident", "empty", 700, 20);
+  start = addLeaf(start, "Other", "empty", 700, 640);
+  start = addLeaf(start, "Neighbor", "", 1600, 20);
+  const before = reload(start);
+  const edited = updateConceptInBundle(pin(start, before), "middle-leaf", {
+    name: "Moved", aliases: [], definition: "Moved through the editor.", groupId: "empty",
+    parentTags: ["tag"], sources: fixture.concepts.concepts[0].sources,
+  });
+  for (const moved of [
+    settleEdit(edited, before, "middle-leaf"),
+    moveEntity(start, before, "middle-leaf", "empty", { x: 688, y: 0 }),
+  ]) {
+    const after = checkSaved(moved);
+    for (const id of ["inner", "middle", "outer", "empty"])
+      assert.ok(footprint(after, id) < footprint(before, id) / 2, id);
+    assert.deepEqual(after.points.get("neighbor"), before.points.get("neighbor"));
+    const undo = restoreMove(recordMove(noMoves, start), "undo", moved)!;
+    assert.deepEqual(reload(undo.bundle).boundsById, before.boundsById);
+    const redo = restoreMove(undo.moves, "redo", undo.bundle)!;
+    assert.deepEqual(checkSaved(redo.bundle).boundsById, after.boundsById);
+  }
 });

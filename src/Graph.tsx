@@ -1,7 +1,7 @@
 import { noMoves, recordMove, restoreMove, type Moves, type Direction } from "./engine/moves";
 ﻿import { useEffect, useMemo, useRef, useState } from "react";
 import { useMapDrag } from "./useMapDrag";
-import { groupTree, pin, place, placeNewNode } from "./engine/spatial";
+import { groupTree, pin, place, placeNewNode, settleEdit } from "./engine/spatial";
 import { Branches, EditTags, useCategories } from "./Categories";
 import {
   AddQaNoteForm,
@@ -277,7 +277,7 @@ export default function Graph({
     const b = model.boundsById.get(id)!;
     if (group && !remove && hasChildren(id))
       next = place(next, id, { x: b.center.x, y: b.center.y - b.halfH - 46 });
-    if ((await onSaveBundle(next, noMoves)).ok) selectEdited(remove ? "" : id, !group);
+    if ((await onSaveBundle(settleEdit(next, model, id), noMoves)).ok) selectEdited(remove ? "" : id, !group);
   }
 
   const library = useCategories(
@@ -1775,7 +1775,7 @@ export default function Graph({
                 let nextMoves = moves;
                 if (draft.newGroupName || draft.groupId !== (old.subgroupId ?? old.groupId)) {
                   const point = insertionPoint(draft.newGroupName ? "" : draft.groupId);
-                  nextBundle = place(nextBundle, old.id, point);
+                  nextBundle = settleEdit(place(nextBundle, old.id, point), model, old.id);
                   // Creating a destination is a structural edit. Undo only the
                   // move, leaving the new group available at the same spot.
                   if (draft.newGroupName) {
@@ -1793,7 +1793,7 @@ export default function Graph({
                   pin(bundle, model),
                   editorMode.conceptId,
                 );
-                const res = await onSaveBundle(nextBundle, noMoves);
+                const res = await onSaveBundle(settleEdit(nextBundle, model, editorMode.conceptId), noMoves);
                 if (res.ok) {
                   setEditorMode(null);
                   choose(nextBundle.concepts.concepts[0]?.id ?? "");

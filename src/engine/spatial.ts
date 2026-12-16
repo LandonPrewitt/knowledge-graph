@@ -49,9 +49,12 @@ export function place(bundle: DatasetBundle, id: string, point: Point): DatasetB
 }
 
 export function placeNewNode(bundle: DatasetBundle, model: GraphModel, id: string, parent: string, point: Point) {
-  const next = place(bundle, id, point);
-  if (parent) arrangeDestination(next, model, parent, id);
-  return settleEdit(next, id);
+  // A first child uses the empty group's existing space.
+  const box = model.containers.find(b => b.id === parent);
+  const center = box && members(model, parent).size === 1
+    ? { x: box.center.x, y: box.center.y + box.height / 2 - 34 - padding(box.depth).pad }
+    : point;
+  return settleEdit(place(bundle, id, center), model, id);
 }
 
 export function moveEntity(bundle: DatasetBundle, model: GraphModel, id: string, target: string, delta: Point) {
@@ -83,21 +86,31 @@ export function moveEntity(bundle: DatasetBundle, model: GraphModel, id: string,
     const p = model.boundsById.get(key)!.center;
     next.layout!.positions![key] = { x: p.x + delta.x, y: p.y + delta.y };
   }
-  const concept = model.conceptById.get(id);
-  const previous = concept ? concept.subgroupId ?? concept.groupId : entry?.parent;
-  if (target && previous !== target) arrangeDestination(next, model, target, id);
-  return settleEdit(next, id);
+  return settleEdit(next, model, id);
 }
 
 // Edited layouts are pinned. Save the resolved coordinates so the next
 // move, reload and history replay start with the same geometry.
-function settleEdit(bundle: DatasetBundle, id: string) {
-  const positions = bundle.layout!.positions!;
+export function settleEdit(bundle: DatasetBundle, model: GraphModel, id: string) {
+  const positions = { ...bundle.layout!.positions };
+  const tree = groupTree(bundle.subject.groups);
+  const previousGroup = groupTree(model.subject.groups).get(id);
+  const old = model.conceptById.get(id);
+  const current = bundle.concepts.concepts.find(c => c.id === id);
+  const from = old ? old.subgroupId ?? old.groupId : previousGroup?.parent;
+  const to = current ? current.subgroupId ?? current.groupId : tree.get(id)?.parent;
+  const compact = new Set<string>();
+  if (from !== to || !!old !== !!current) {
+    for (const parent of [from, to]) {
+      for (let key = parent; key; key = tree.get(key)?.parent) compact.add(key);
+    }
+  }
   const points = new Map(Object.entries(positions));
-  const boxes = manualContainers(bundle, points, new Map(), { edited: id });
+  const lifted = previousGroup && !tree.has(id) ? previousGroup.group.subgroups?.map(g => g.id) : undefined;
+  const boxes = manualContainers(bundle, points, new Map(), { edited: id, compact, lifted });
   for (const c of bundle.concepts.concepts) positions[c.id] = points.get(c.id)!;
   for (const box of boxes) positions[box.id] = box.center;
-  return bundle;
+  return { ...bundle, layout: { ...bundle.layout!, positions } };
 }
 
 function padding(depth: number) {
@@ -110,125 +123,77 @@ function padding(depth: number) {
 type Item = { id: string; center: Point; width: number; height: number };
 const gap = 22;
 
-function centeredRows(items: Item[], depth: number, columns: number) {
-  const rows: { children: Item[]; width: number; height: number }[] = [];
-  for (let i = 0; i < items.length; i += columns) {
-    const children = items.slice(i, i + columns);
-    rows.push({
-      children,
-      width: children.reduce((sum, b) => sum + b.width, 0) + (children.length - 1) * gap,
-      height: Math.max(...children.map(b => b.height)),
-    });
-  }
+// Compare actual padded footprints. Penalize long strips, but allow a
+// narrower arrangement when that eliminates an otherwise empty row.
+function pack(items: Item[], depth: number) {
   const { top, pad } = padding(depth);
-  const width = Math.max(...rows.map(r => r.width)) + pad * 2;
-  const height = rows.reduce((sum, r) => sum + r.height, 0) + gap * (rows.length - 1) + top + pad;
+  let best = { score: Infinity, width: 0, height: 0, centers: new Map<string, Point>() };
+  function consider(w: number, h: number, centers: Map<string, Point>) {
+    const width = w + pad * 2, height = h + top + pad;
+    const aspect = Math.log(width / height / 1.45);
+    const score = width * height * (1 + 0.34 * aspect ** 2);
+    if (score < best.score) best = { score, width, height, centers };
+  }
 
-  function offsets(center: Point) {
-    const shifts = new Map<string, Point>();
-    let y = center.y - height / 2 + top;
-    for (const row of rows) {
-      let x = center.x - row.width / 2;
-      for (const item of row.children) {
-        shifts.set(item.id, {
-          x: x + item.width / 2 - item.center.x,
-          y: y + row.height / 2 - item.center.y,
-        });
-        x += item.width + gap;
+  // Equal cards need only a column count. Center a short final row.
+  const first = items[0];
+  if (items.every(b => b.width === first.width && b.height === first.height)) {
+    const dx = first.width + gap, dy = first.height + gap;
+    for (let n = 1; n <= items.length; n++) {
+      consider(n * dx - gap, Math.ceil(items.length / n) * dy - gap, new Map());
+    }
+    const columns = Math.round((best.width - 2 * pad + gap) / dx);
+    items.forEach((item, i) => {
+      const row = Math.floor(i / columns);
+      const count = Math.min(columns, items.length - row * columns);
+      best.centers.set(item.id, {
+        x: (i % columns + (columns - count) / 2) * dx + item.width / 2,
+        y: row * dy + item.height / 2,
+      });
+    });
+    return best;
+  }
+
+  // Try shelves of different widths in both directions. Each free rectangle
+  // can take smaller cards left beside or below a previously placed group.
+  for (const transpose of [false, true]) {
+    const blocks = items.map(b => ({
+      id: b.id, w: (transpose ? b.height : b.width) + gap,
+      h: (transpose ? b.width : b.height) + gap,
+    }));
+    const area = blocks.reduce((sum, b) => sum + b.w * b.h, 0);
+    const widest = Math.max(...blocks.map(b => b.w));
+    const ideal = Math.sqrt(area * (transpose ? 1 / 1.45 : 1.45));
+    const widths = new Set([widest]);
+    for (let i = 6; i <= 18; i++) widths.add(Math.max(widest, ideal * i / 10));
+    for (const axis of ["h", "w"] as const) {
+      blocks.sort((a, b) => b[axis] - a[axis]);
+      let sum = 0;
+      for (const b of blocks.slice(0, 12)) {
+        sum += b.w;
+        widths.add(Math.max(widest, sum));
       }
-      y += row.height + gap;
+      for (const limit of widths) {
+        const free = [{ x: 0, y: 0, w: limit, h: Infinity }];
+        const centers = new Map<string, Point>();
+        let width = 0, height = 0;
+        for (const { id, w, h } of blocks) {
+          let index = free.length - 1;
+          while (free[index].w < w || free[index].h < h) index--;
+          const r = free[index];
+          free.splice(index, 1);
+          if (r.h > h) free.push({ x: r.x, y: r.y + h, w: r.w, h: r.h - h });
+          if (r.w > w) free.push({ x: r.x + w, y: r.y, w: r.w - w, h });
+          const x = r.x + (w - gap) / 2, y = r.y + (h - gap) / 2;
+          centers.set(id, transpose ? { x: y, y: x } : { x, y });
+          width = Math.max(width, r.x + w - gap);
+          height = Math.max(height, r.y + h - gap);
+        }
+        consider(transpose ? height : width, transpose ? width : height, centers);
+      }
     }
-    return shifts;
   }
-  return { width, height, offsets };
-}
-
-// Wrap direct children in centered rows. A subgroup occupies one slot and
-// translates as a unit, so any manual arrangement inside it survives.
-function arrangeDestination(bundle: DatasetBundle, model: GraphModel, target: string, incoming: string) {
-  const positions = bundle.layout!.positions!;
-  const tree = groupTree(bundle.subject.groups);
-  const parent = new Map<string, string>();
-  for (const [id, entry] of tree) parent.set(id, entry.parent);
-  for (const c of bundle.concepts.concepts) parent.set(c.id, c.subgroupId ?? c.groupId);
-  const ids = [...parent.keys()].filter(id => parent.get(id) === target);
-  if (ids.length < 2) return;
-
-  // Measure after reparenting: a subgroup might have gained a new depth
-  // or just lost its last concept.
-  const boxes = manualContainers(bundle, new Map(Object.entries(positions)), new Map());
-  const byId = new Map(boxes.map(box => [box.id, box]));
-  const items = ids.map(id => byId.get(id) ?? { id, center: positions[id], width: 222, height: 68 });
-  items.sort((a, b) => Number(a.id === incoming) - Number(b.id === incoming) ||
-    a.center.y - b.center.y || a.center.x - b.center.x);
-
-  const columns = Math.ceil(Math.sqrt(items.length / 2));
-  const { width, height, offsets } = centeredRows(items, byId.get(target)!.depth, columns);
-  const origin = model.boundsById.get(target)!.center;
-
-  // Keep the existing center if possible. If expansion would cover a sibling,
-  // slide just the destination clear of it, leaving other branches untouched.
-  const obstacles: Obstacle[] = [];
-  const directObstacles: Obstacle[] = [];
-  // An ancestor also spans the fixed siblings along the path to the target.
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  let left = width / 2, right = left, above = height / 2, below = above;
-  for (let child = target; child; child = parent.get(child)!) {
-    const container = parent.get(child)!;
-    const siblings = [];
-    for (const [id, p] of parent) {
-      if (p !== container || id === child) continue;
-      const b = byId.get(id) ?? { center: positions[id], width: 222, height: 68 };
-      const x1 = b.center.x - b.width / 2, x2 = b.center.x + b.width / 2;
-      const y1 = b.center.y - b.height / 2, y2 = b.center.y + b.height / 2;
-      siblings.push({ x1, x2, y1, y2 });
-      const obstacle = {
-        x1: x1 - right - gap, x2: x2 + left + gap,
-        y1: y1 - below - gap, y2: y2 + above + gap,
-      };
-      directObstacles.push({ ...obstacle });
-      // Moving the destination cannot clear an edge already spanned by
-      // stationary siblings. Leave a smaller gap for tightly packed maps.
-      if (maxX > x1) obstacle.x1 = -Infinity;
-      if (minX < x2) obstacle.x2 = Infinity;
-      if (maxY > y1) obstacle.y1 = -Infinity;
-      if (minY < y2) obstacle.y2 = Infinity;
-      obstacles.push(obstacle);
-    }
-    if (!container) break;
-    const inset = padding(byId.get(container)!.depth);
-    for (const b of siblings) {
-      minX = Math.min(minX, b.x1);
-      maxX = Math.max(maxX, b.x2);
-      minY = Math.min(minY, b.y1);
-      maxY = Math.max(maxY, b.y2);
-    }
-    minX -= inset.pad;
-    maxX += inset.pad;
-    minY -= inset.top;
-    maxY += inset.pad;
-    left += inset.pad;
-    right += inset.pad;
-    above += inset.top;
-    below += inset.pad;
-  }
-  // Existing overlaps can make clearing every ancestor impossible.
-  const center = nearestClearPoint(origin, obstacles)
-    ?? nearestClearPoint(origin, obstacles.map(b => ({
-      x1: b.x1 + gap - 1, x2: b.x2 - gap + 1,
-      y1: b.y1 + gap - 1, y2: b.y2 - gap + 1,
-    })))
-    ?? nearestClearPoint(origin, directObstacles)!;
-  const shifts = offsets(center);
-  // groupTree visits parents first, then parent lists all the concepts.
-  for (const [id, p] of parent) {
-    const shift = shifts.get(id) ?? shifts.get(p);
-    if (!shift) continue;
-    shifts.set(id, shift);
-    const old = byId.get(id)?.center ?? positions[id];
-    positions[id] = { x: old.x + shift.x, y: old.y + shift.y };
-  }
-  positions[target] = center;
+  return best;
 }
 
 type Obstacle = { x1: number; x2: number; y1: number; y2: number };
@@ -263,13 +228,13 @@ function nearestClearPoint(origin: Point, obstacles: Obstacle[]) {
 
 // Resolve siblings before measuring their parent. Once each parent encloses
 // its children, separating the roots also separates every pair of branches.
-// Omit placement to measure only (while arranging a new destination).
 export function manualContainers(
   bundle: DatasetBundle, points: Map<string, Point>, colors: Map<string, string>,
-  placement?: { radialCenters?: Map<string, Point>; edited?: string },
+  placement?: { radialCenters?: Map<string, Point>; edited?: string; compact?: Set<string>; lifted?: string[] },
 ) {
   const shifts = new Map<string, Point>();
-  const edited = new Set<string>();
+  const edited = new Set(placement?.compact);
+  for (const id of placement?.lifted ?? []) edited.add(id);
   if (placement?.edited) {
     const tree = groupTree(bundle.subject.groups);
     const c = bundle.concepts.concepts.find(c => c.id === placement.edited);
@@ -279,11 +244,13 @@ export function manualContainers(
 
   function separate(groups: GroupContainer[], concepts: Item[]) {
     // Keep direct concept positions and unaffected siblings fixed first.
-    const placed = [...concepts];
-    for (const box of groups.slice().sort((a, b) => Number(edited.has(a.id)) - Number(edited.has(b.id)))) {
+    const placed = concepts.filter(b => b.id !== placement?.edited);
+    const moving = groups.slice().sort((a, b) => Number(edited.has(a.id)) - Number(edited.has(b.id)));
+    for (const box of [...moving, ...concepts.filter(b => b.id === placement?.edited)]) {
       const obstacles = placed.map(b => {
-        const x = (b.width + box.width) / 2 + gap;
-        const y = (b.height + box.height) / 2 + gap;
+        const space = "depth" in b || "depth" in box ? gap : 0;
+        const x = (b.width + box.width) / 2 + space;
+        const y = (b.height + box.height) / 2 + space;
         return { x1: b.center.x - x, x2: b.center.x + x, y1: b.center.y - y, y2: b.center.y + y };
       });
       const center = nearestClearPoint(box.center, obstacles)!;
@@ -311,13 +278,34 @@ export function manualContainers(
     const concepts = chips(group.id);
     let parts = [...children, ...concepts];
     const radial = placement?.radialCenters;
-    if (radial && parts.length && (depth > 0 || children.length)) {
-      // A single ring would interleave the contents of unrelated subgroups.
-      // Pack each level locally, retaining the root's requested grid center.
-      const columns = Math.ceil(Math.sqrt(parts.length / (children.length ? 1 : 2)));
-      const layout = centeredRows(parts, depth, columns);
-      const center = radial.get(group.id) ?? { x: 0, y: 0 };
-      for (const [id, shift] of layout.offsets(center)) shifts.set(id, shift);
+    if (parts.length && (radial || (placement?.compact?.has(group.id) && parts.length > 1))) {
+      const layout = pack(parts, depth);
+      const origin = radial?.get(group.id) ?? points.get(group.id) ?? { x: 0, y: 0 };
+      const { top, pad } = padding(depth);
+      let left = origin.x - layout.width / 2 + pad;
+      let upper = origin.y - layout.height / 2 + top;
+      // At an ancestor, anchor a stationary sibling while fitting the
+      // changed branch alongside it. All subtrees translate as units.
+      const anchor = !radial && parts.some(b => edited.has(b.id) && b.id !== placement?.edited)
+        ? parts.find(b => !edited.has(b.id) && b.id !== placement?.edited) : undefined;
+      if (anchor) {
+        const local = layout.centers.get(anchor.id)!;
+        // Reflect the packing to keep the anchor on its original side.
+        const w = layout.width - 2 * pad, h = layout.height - top - pad;
+        const flipX = (anchor.center.x - origin.x) * (local.x - w / 2) < 0;
+        const flipY = (anchor.center.y - origin.y) * (local.y - h / 2) < 0;
+        for (const point of layout.centers.values()) {
+          if (flipX) point.x = w - point.x;
+          if (flipY) point.y = h - point.y;
+        }
+        left = anchor.center.x - local.x;
+        upper = anchor.center.y - local.y;
+      }
+      for (const part of parts) {
+        const local = layout.centers.get(part.id)!;
+        shifts.set(part.id, { x: left + local.x - part.center.x, y: upper + local.y - part.center.y });
+      }
+      const center = { x: left - pad + layout.width / 2, y: upper - top + layout.height / 2 };
       const box = { id: group.id, name: group.name, depth, color, center,
         width: layout.width, height: layout.height };
       boxes.push(box);
