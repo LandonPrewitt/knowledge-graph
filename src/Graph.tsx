@@ -401,9 +401,9 @@ export default function Graph({
   const filterKey = `kg:${model.subject.slug}:selected-links`;
   const [onlySelected, restrict] = useState(() => {
     try {
-      return localStorage.getItem(filterKey) === "true";
+      return localStorage.getItem(filterKey) !== "false";
     } catch {
-      return false;
+      return true;
     }
   });
 
