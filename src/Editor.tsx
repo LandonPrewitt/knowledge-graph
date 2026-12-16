@@ -718,10 +718,16 @@ export function NewGraphModal({
 
 export function GroupEditorForm({
   group,
+  busy,
+  canEdit,
+  onGroupAction,
   onSave,
   onCancel,
 }: {
   group: GraphEntity;
+  busy: boolean;
+  canEdit: boolean;
+  onGroupAction: (action: "convert" | "delete") => Promise<{ ok: boolean; errors?: string[] } | undefined>;
   onSave: (draft: GroupDraft) => Promise<{ ok: boolean; errors?: string[] }>;
   onCancel: () => void;
 }) {
@@ -758,8 +764,21 @@ export function GroupEditorForm({
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
 
+  const disabled = busy || saving || !canEdit;
+
+  async function handleGroupAction(action: "convert" | "delete") {
+    if (disabled) return;
+    try {
+      const result = await onGroupAction(action);
+      if (result && !result.ok) setErrors(result.errors ?? ["Could not update group."]);
+    } catch (error) {
+      setErrors([String(error)]);
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (disabled) return;
     setErrors([]);
     const sources: Source[] = hasSource
       ? [
@@ -804,13 +823,34 @@ export function GroupEditorForm({
   }
 
   return (
-    <form className="editorForm" onSubmit={handleSubmit}>
+    <form className="editorForm" onSubmit={handleSubmit} inert={busy || saving}>
       <div className="row termGroup">
         <small>Edit group</small>
         <button type="button" className="editorCancel" onClick={onCancel}>
           Cancel
         </button>
       </div>
+
+      {canEdit && (
+        <div className="groupEditorActions">
+          <button
+            type="button"
+            className="inlineEditBtn"
+            disabled={disabled}
+            onClick={() => handleGroupAction("convert")}
+          >
+            Convert to concept
+          </button>
+          <button
+            type="button"
+            className="dangerBtn subtle"
+            disabled={disabled}
+            onClick={() => handleGroupAction("delete")}
+          >
+            Delete group
+          </button>
+        </div>
+      )}
 
       <label>
         <span>Group name</span>
@@ -957,7 +997,7 @@ export function GroupEditorForm({
       )}
 
       <div className="editorActions">
-        <button type="submit" className="begin" disabled={saving}>
+        <button type="submit" className="begin" disabled={disabled}>
           {saving ? "Saving…" : "Save group"}
         </button>
       </div>

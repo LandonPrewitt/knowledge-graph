@@ -196,32 +196,20 @@ export function Branches({
   visit: (key: string) => void;
   pick: (conceptId: string) => void;
 }) {
-  const isGroup = tag.startsWith("@");
-  const up = new Set<string>();
-  const down = new Set<string>();
+  if (tag.startsWith("@")) return null;
 
-  if (isGroup) {
-    const targetId = tag.slice(1);
-    for (const concept of model.concepts) {
-      const i = concept.groupPathIds.indexOf(targetId);
-      if (i < 0) continue;
-      if (i > 0) up.add("@" + concept.groupPathIds[i - 1]);
-      if (i < concept.groupPathIds.length - 1)
-        down.add("@" + concept.groupPathIds[i + 1]);
-    }
-  } else {
-    for (const p of tree.graph.get(tag) ?? []) up.add(p);
-    for (const k of tree.options) {
-      if (
-        tree.graph.get(k)?.includes(tag) &&
-        model.concepts.some((c) => (tree.tags[c.id] ?? []).includes(k))
-      ) {
-        down.add(k);
-      }
+  const up = new Set(tree.graph.get(tag) ?? []);
+  const down = new Set<string>();
+  for (const k of tree.options) {
+    if (
+      tree.graph.get(k)?.includes(tag) &&
+      model.concepts.some((c) => (tree.tags[c.id] ?? []).includes(k))
+    ) {
+      down.add(k);
     }
   }
 
-  const termName = !isGroup ? tree.terms.get(tag) : undefined;
+  const termName = tree.terms.get(tag);
 
   function links(title: string, set: Set<string>) {
     return (
@@ -248,8 +236,8 @@ export function Branches({
           Open {termName} as a term →
         </button>
       )}
-      {links(isGroup ? "Parent group" : "Broader tags", up)}
-      {links(isGroup ? "Subgroups" : "Narrower tags", down)}
+      {links("Broader tags", up)}
+      {links("Narrower tags", down)}
     </div>
   );
 }

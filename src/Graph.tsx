@@ -272,18 +272,21 @@ export default function Graph({
   }
 
   async function changeKind(id: string, remove = false) {
+    if (!canEdit || busy) return;
     const entity = model.entityById.get(id)!;
     const group = entity.kind === "group";
     const action = remove ? "Delete this group and its links" :
       group ? "Convert this group to a concept" : "Convert this concept to a group";
     if (!window.confirm(action + " (“" + entity.name + "”)? " + (group ?
-      "Its children will move up one level." : "Its learning path step will be hidden while it is a group."))) return;
+      "Its children will move up one level. Any unsaved edits will be discarded." : "Its learning path step will be hidden while it is a group."))) return;
     const pinned = pin(bundle, model);
     let next = group ? dissolveGroup(pinned, id, !remove) : conceptToGroup(pinned, id);
     const b = model.boundsById.get(id)!;
     if (group && !remove && hasChildren(id))
       next = place(next, id, { x: b.center.x, y: b.center.y - b.halfH - 46 });
-    if ((await onSaveBundle(settleEdit(next, model, id), noMoves)).ok) selectEdited(remove ? "" : id, !group);
+    const result = await onSaveBundle(settleEdit(next, model, id), noMoves);
+    if (result.ok) selectEdited(remove ? "" : id, !group);
+    return result;
   }
 
   const library = useCategories(
@@ -1761,6 +1764,9 @@ export default function Graph({
           model.entityById.get(editorMode.groupId) ? (
             <GroupEditorForm
               group={model.entityById.get(editorMode.groupId)!}
+              busy={busy}
+              canEdit={canEdit}
+              onGroupAction={(action) => changeKind(editorMode.groupId, action === "delete")}
               onCancel={() => setEditorMode(null)}
               onSave={async (draft) => {
                 const nextBundle = updateGroupInBundle(
@@ -2107,17 +2113,11 @@ export default function Graph({
                   </button>
                 )}
               </div>
-              {canEdit && selectedGroup && (
-                <div className="row">
-                  <button className="inlineEditBtn" disabled={busy} onClick={() => changeKind(selectedGroup.id)}>Convert to concept</button>
-                  <button className="inlineEditBtn" disabled={busy} onClick={() => changeKind(selectedGroup.id, true)}>Delete group</button>
-                </div>
-              )}
               {selectedGroup?.definition && (
                 <p className="termDefinition">{selectedGroup.definition}</p>
               )}
               {selectedGroup &&
-                ((tags[selectedGroup.id] ?? []).length > 0 || canEdit) && (
+                (tags[selectedGroup.id] ?? []).length > 0 && (
                   <div className="tagGrid" role="group" aria-label="Tags">
                     {(tags[selectedGroup.id] ?? []).map((t) => (
                       <button
