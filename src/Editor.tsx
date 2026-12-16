@@ -7,7 +7,9 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import type { ConceptView, GraphEntity, GraphModel } from "./engine/graphModel";
+import { parseParentTags } from "./engine/tagLookup";
+import { ParentTagsInput } from "./ParentTagsInput";
+import type { ConceptView, GraphEntity, GraphModel, TaxonomyTree } from "./engine/graphModel";
 import type { ConceptDraft, GroupDraft } from "./engine/mutations";
 import { toSlug, type Direction, type Relationship, type Source } from "./schema";
 import type { CreateGraphInput } from "./storage/api";
@@ -433,6 +435,7 @@ function useRunAction(disabled: boolean, setErrors: (errors: string[]) => void) 
 type SourceStatus = "verified" | "unresolved";
 
 export function NodeEditorForm({
+  tree,
   busy,
   canEdit,
   onConvert,
@@ -446,6 +449,7 @@ export function NodeEditorForm({
 }: {
   busy: boolean;
   canEdit: boolean;
+  tree: TaxonomyTree;
   onConvert?: EditorAction;
   model: GraphModel;
   concept?: ConceptView;
@@ -555,10 +559,7 @@ export function NodeEditorForm({
           ? { prompt: questionPrompt, answer: questionAnswer }
           : undefined,
       sources: needsSource || sourceStatus === "unresolved" ? [source, ...extraSources] : [],
-      parentTags: parentTags
-        .split(/[,\s]+/)
-        .map((s) => s.replace(/^#/, "").trim())
-        .filter(Boolean),
+      parentTags: parseParentTags(parentTags),
     };
 
     setSaving(true);
@@ -604,10 +605,12 @@ export function NodeEditorForm({
       </Field>
 
       <Field label="Parent tags">
-        <input
+        <ParentTagsInput
+          tree={tree}
+          entityId={concept?.id}
           className={fieldClass}
           value={parentTags}
-          onChange={(e) => setParentTags(e.target.value)}
+          onChange={setParentTags}
           placeholder="e.g. neural-network-components, …"
         />
       </Field>
@@ -1148,6 +1151,7 @@ export function NewGraphModal({
 type GroupSource = "none" | SourceStatus;
 
 export function GroupEditorForm({
+  tree,
   group,
   busy,
   canEdit,
@@ -1159,6 +1163,7 @@ export function GroupEditorForm({
   group: GraphEntity;
   busy: boolean;
   canEdit: boolean;
+  tree: TaxonomyTree;
   onConvert: EditorAction;
   onDelete: EditorAction;
   onSave: (draft: GroupDraft) => Promise<{ ok: boolean; errors?: string[] }>;
@@ -1241,10 +1246,7 @@ export function GroupEditorForm({
           ? { prompt: questionPrompt, answer: questionAnswer }
           : undefined,
       sources,
-      parentTags: parentTags
-        .split(/[,\s]+/)
-        .map((s) => s.replace(/^#/, "").trim())
-        .filter(Boolean),
+      parentTags: parseParentTags(parentTags),
     });
     setSaving(false);
     if (!res.ok) {
@@ -1289,10 +1291,12 @@ export function GroupEditorForm({
       </Field>
 
       <Field label="Parent tags">
-        <input
+        <ParentTagsInput
+          tree={tree}
+          entityId={group.id}
           className={fieldClass}
           value={parentTags}
-          onChange={(e) => setParentTags(e.target.value)}
+          onChange={setParentTags}
           placeholder="e.g. machine-learning, …"
         />
       </Field>

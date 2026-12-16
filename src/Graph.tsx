@@ -1951,6 +1951,7 @@ export default function Graph({
           ) : editorMode?.kind === "edit-group" &&
           model.entityById.get(editorMode.groupId) ? (
             <GroupEditorForm
+              tree={tree}
               group={model.entityById.get(editorMode.groupId)!}
               busy={busy}
               canEdit={canEdit}
@@ -1970,6 +1971,7 @@ export default function Graph({
             />
           ) : editorMode?.kind === "add-node" ? (
             <NodeEditorForm
+              tree={tree}
               busy={busy}
               canEdit={canEdit}
               model={model}
@@ -1986,6 +1988,7 @@ export default function Graph({
             />
           ) : editorMode?.kind === "edit-concept" ? (
             <NodeEditorForm
+              tree={tree}
               busy={busy}
               canEdit={canEdit}
               model={model}

@@ -62,6 +62,7 @@ export type TaxonomyTree = {
   graph: Map<string, string[]>;
   /** All known category/concept tag IDs sorted */
   options: string[];
+  suggestionIds: string[];
   ancestors: (root: string) => string[];
 };
 
@@ -434,7 +435,16 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
       ]),
     ].sort();
 
-    return { tags, terms, graph, options, ancestors };
+    // The hierarchy also contains every concept and automatic fallback tags.
+    const assigned = new Set(Object.values(tags).flat());
+    const suggestionIds = options.filter((id) => {
+      if (Object.hasOwn(tagEdits.extraCategories, id)) return true;
+      if (!baseCategories.has(id) && !assigned.has(id)) return false;
+      const fallback = /^(.*)-topics(?:-\d+)?$/.exec(id);
+      return id !== subject.slug && entityById.get(id)?.kind !== "group" &&
+        !(fallback && entityById.has(fallback[1]));
+    });
+    return { tags, terms, graph, options, suggestionIds, ancestors };
   }
 
   function matchesTag(tree: TaxonomyTree, conceptId: string, tag: string): boolean {

@@ -96,12 +96,12 @@ export function EditTags({
         ? "Choose a broader category to avoid a cycle."
         : "";
 
-  const suggestions = tree.options
+  const suggestions = tree.suggestionIds
     .filter((k) => !current.includes(k) && !invalid(k))
     .map((k) => formatTag(k, model));
   const parentOptions = [
     { value: "", label: "Top level" },
-    ...tree.options
+    ...tree.suggestionIds
       .filter((k) => !invalid(k))
       .map((k) => ({ value: k, label: formatTag(k, model) })),
   ];
@@ -256,6 +256,7 @@ export function EditTags({
         <div className="flex items-center gap-2">
           <Combobox
             autoFocus
+            openOnFocus
             aria-label="Category"
             placeholder="Find or create a tag"
             value={draft}
