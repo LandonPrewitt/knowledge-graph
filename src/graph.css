@@ -119,6 +119,17 @@
   padding: 3px;
   gap: 0;
 }
+.tools.moveTools {
+  top: 14px;
+  bottom: auto;
+}
+.moveTools button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.moveTools button + button {
+  border-left: 1px solid var(--line);
+}
 .tools button {
   padding: 4px 12px;
   font-variant-numeric: tabular-nums;

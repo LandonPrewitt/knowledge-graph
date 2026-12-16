@@ -1,3 +1,4 @@
+import { noMoves, type Moves } from "./engine/moves";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NewGraphModal } from "./Editor";
 import { buildGraphModelWithLayout, type GraphModel } from "./engine/graphModel";
@@ -24,6 +25,7 @@ import {
 import "./lab.css";
 
 type LoadedGraphState = {
+  moves: Moves;
   slug: string;
   source: "demo" | "local";
   bundle: DatasetBundle;
@@ -112,7 +114,7 @@ export default function App() {
       .then(async ([{ source, bundle }, userState]) => {
         const model = await buildGraphModelWithLayout(bundle);
         if (cancelled) return;
-        setLoaded({ slug: activeSlug, source, bundle, model, userState });
+        setLoaded({ moves: noMoves, slug: activeSlug, source, bundle, model, userState });
         setSaved(true);
         setLoading(false);
       })
@@ -156,28 +158,39 @@ export default function App() {
     [],
   );
 
+  const pending = useRef(false);
+  const [busy, setBusy] = useState(false);
   const handleSaveBundle = useCallback(
     async (
       nextBundle: DatasetBundle,
+      moves: Moves,
     ): Promise<{ ok: boolean; errors?: string[] }> => {
       if (!loaded) return { ok: false, errors: ["No active graph loaded."] };
-      const res = await saveGraphBundle(loaded.slug, nextBundle);
-      if (!res.ok) {
-        return {
-          ok: false,
-          errors: res.issues.length ? res.issues : [res.error],
-        };
+      if (pending.current) return { ok: false, errors: ["Please wait for the previous save."] };
+      pending.current = true;
+      setBusy(true);
+      try {
+        const nextModel = await buildGraphModelWithLayout(nextBundle);
+        const res = await saveGraphBundle(loaded.slug, nextBundle);
+        if (!res.ok) {
+          return {
+            ok: false,
+            errors: res.issues.length ? res.issues : [res.error],
+          };
+        }
+        setLoaded((prev) =>
+          prev && prev.bundle === loaded.bundle
+            ? { ...prev, moves, bundle: nextBundle, model: nextModel }
+            : prev,
+        );
+        listGraphs()
+          .then((listing) => setGraphs(listing.graphs))
+          .catch(() => {});
+        return { ok: true };
+      } finally {
+        pending.current = false;
+        setBusy(false);
       }
-      const nextModel = await buildGraphModelWithLayout(nextBundle);
-      setLoaded((prev) =>
-        prev && prev.slug === loaded.slug
-          ? { ...prev, bundle: nextBundle, model: nextModel }
-          : prev,
-      );
-      listGraphs()
-        .then((listing) => setGraphs(listing.graphs))
-        .catch(() => {});
-      return { ok: true };
     },
     [loaded],
   );
@@ -242,7 +255,7 @@ export default function App() {
               id="graph-select"
               value={activeSlug}
               onChange={(e) => handleSelectGraph(e.target.value)}
-              disabled={graphs.length === 0}
+              disabled={busy || graphs.length === 0}
             >
               {graphs.map((g) => (
                 <option key={g.slug} value={g.slug}>
@@ -350,6 +363,8 @@ export default function App() {
               model={loaded.model}
               bundle={loaded.bundle}
               canEdit={storageMode === "disk" && loaded.source === "local"}
+              busy={busy}
+              moves={loaded.moves}
               onSaveBundle={handleSaveBundle}
               userState={loaded.userState ?? defaultSubjectState()}
               onUpdateUserState={handleUpdateUserState}

@@ -1,3 +1,4 @@
+import { noMoves, recordMove, restoreMove } from "../src/engine/moves";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { buildGraphModel, buildGraphModelWithLayout } from "../src/engine/graphModel";
@@ -218,4 +219,38 @@ test("creating a group retains shared fields and supports a new parent", () => {
   assert.equal(group.id, added.id);
   for (const key of ["definition", "aliases", "parentTags", "sources", "studyQuestion"] as const)
     assert.deepEqual(group[key], draft[key]);
+});
+
+test("undo and redo restore subtree order, anchors and rearranged neighbors across multiple moves", () => {
+  const start = addLeaf(fixture, "Resident", "empty", 700, 20);
+  const first = moveEntity(start, reload(start), "middle", "empty", { x: 688, y: 0 });
+  const last = moveEntity(first, reload(first), "leaf", "", { x: 300, y: 200 });
+  const history = recordMove(recordMove(noMoves, start), first);
+  const one = restoreMove(history, "undo", last)!;
+  const two = restoreMove(one.moves, "undo", one.bundle)!;
+  assert.equal(restoreMove(two.moves, "undo", two.bundle), undefined);
+  const three = restoreMove(two.moves, "redo", two.bundle)!;
+  const four = restoreMove(three.moves, "redo", three.bundle)!;
+  for (const [actual, expected] of [[one.bundle, first], [two.bundle, start], [three.bundle, first], [four.bundle, last]]) {
+    assert.deepEqual(reload(actual).boundsById, reload(expected).boundsById);
+    assert.deepEqual(JSON.parse(JSON.stringify(actual)), JSON.parse(JSON.stringify(expected)));
+  }
+  assert.equal(recordMove(one.moves, one.bundle).redo.length, 0);
+  assert.equal(history.undo.length, 2);
+  assert.equal(history.redo.length, 0);
+});
+
+test("undo restores automatic layout without overwriting edited content", async () => {
+  const start = { ...fixture, layout: undefined };
+  const model = await buildGraphModelWithLayout(start);
+  const moved = moveEntity(start, model, "leaf", "", { x: 250, y: 20 });
+  moved.subject.groups[0].name = "Renamed";
+  moved.concepts.concepts[0].notes = [{ text: "Added later" }];
+  const undo = restoreMove(recordMove(noMoves, start), "undo", moved)!;
+  assert.equal(undo.bundle.layout, undefined);
+  assert.deepEqual((await buildGraphModelWithLayout(undo.bundle)).boundsById, model.boundsById);
+  assert.equal(undo.bundle.subject.groups[0].name, "Renamed");
+  assert.deepEqual(undo.bundle.concepts.concepts[0].notes, [{ text: "Added later" }]);
+  const redo = restoreMove(undo.moves, "redo", undo.bundle)!;
+  assert.deepEqual(reload(redo.bundle).boundsById, reload(moved).boundsById);
 });

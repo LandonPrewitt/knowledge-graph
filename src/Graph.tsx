@@ -1,3 +1,4 @@
+import { noMoves, recordMove, restoreMove, type Moves, type Direction } from "./engine/moves";
 ﻿import { useEffect, useMemo, useRef, useState } from "react";
 import { useMapDrag } from "./useMapDrag";
 import { groupTree, pin, place, placeNewNode } from "./engine/spatial";
@@ -89,8 +90,11 @@ export type GraphProps = {
   model: GraphModel;
   bundle: DatasetBundle;
   canEdit: boolean;
+  busy: boolean;
+  moves: Moves;
   onSaveBundle: (
     nextBundle: DatasetBundle,
+    moves: Moves,
   ) => Promise<{ ok: boolean; errors?: string[] }>;
   userState: SubjectUserState;
   onUpdateUserState: (
@@ -121,6 +125,8 @@ export default function Graph({
   model,
   bundle,
   canEdit,
+  busy,
+  moves,
   onSaveBundle: persist,
   userState,
   onUpdateUserState,
@@ -188,28 +194,45 @@ export default function Graph({
   const history = useRef<ReturnType<typeof snapshot>[]>([]);
   const restoreScroll = useRef<number | null>(null);
   const inspector = useRef<HTMLDivElement>(null);
-  const pending = useRef(false);
-  const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState("");
-  async function onSaveBundle(next: DatasetBundle) {
-    if (pending.current) return { ok: false, errors: ["Please wait for the previous save."] };
-    pending.current = true;
-    setBusy(true);
+  async function onSaveBundle(next: DatasetBundle, nextMoves = moves) {
     setSaveError("");
     try {
-      const result = await persist(next);
+      const result = await persist(next, nextMoves);
       if (!result.ok) setSaveError(result.errors?.join(" ") || "Could not save changes.");
       return result;
     } catch (error) {
       setSaveError(String(error));
       return { ok: false, errors: [String(error)] };
-    } finally {
-      pending.current = false;
-      setBusy(false);
     }
   }
   const gesture = useMapDrag(model, bundle, canEdit && !busy && !pathMode && !focus && !editorMode,
-    cam, move, onSaveBundle);
+    cam, move, next => onSaveBundle(next, recordMove(moves, bundle)));
+  const historyEnabled = canEdit && !busy && !editorMode && !gesture.preview;
+  function step(direction: Direction) {
+    if (!historyEnabled || gesture.drag.current) return;
+    const restored = restoreMove(moves, direction, bundle);
+    if (restored) void onSaveBundle(restored.bundle, restored.moves);
+  }
+
+  useEffect(() => {
+    if (!historyEnabled) return;
+    function shortcut(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.isComposing || e.altKey || !(e.ctrlKey || e.metaKey) ||
+          gesture.drag.current || document.querySelector('[aria-modal="true"]')) return;
+      const target = e.target;
+      if (target instanceof Element && (target.closest('input,textarea,select,[role="textbox"]') ||
+          (target instanceof HTMLElement && target.isContentEditable))) return;
+      const key = e.key.toLowerCase();
+      const direction = key === "z" ? (e.shiftKey ? "redo" : "undo")
+        : key === "y" && e.ctrlKey && !e.shiftKey ? "redo" : null;
+      if (!direction || !moves[direction].length) return;
+      e.preventDefault();
+      step(direction);
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  });
   const { preview } = gesture;
   function bounds(id: string) {
     const b = model.boundsById.get(id);
@@ -254,7 +277,7 @@ export default function Graph({
     const b = model.boundsById.get(id)!;
     if (group && !remove && hasChildren(id))
       next = place(next, id, { x: b.center.x, y: b.center.y - b.halfH - 46 });
-    if ((await onSaveBundle(next)).ok) selectEdited(remove ? "" : id, !group);
+    if ((await onSaveBundle(next, noMoves)).ok) selectEdited(remove ? "" : id, !group);
   }
 
   const library = useCategories(
@@ -1620,6 +1643,16 @@ export default function Graph({
               })}
             </g>
           </svg>
+          {canEdit && (
+            <div className="tools moveTools" role="group" aria-label="Move history">
+              <button disabled={!historyEnabled || !moves.undo.length}
+                aria-label="Undo move" aria-keyshortcuts="Control+Z Meta+Z"
+                title="Undo move (Ctrl or ⌘ + Z)" onClick={() => step("undo")}>↶ Undo</button>
+              <button disabled={!historyEnabled || !moves.redo.length}
+                aria-label="Redo move" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
+                title="Redo move (Ctrl or ⌘ + Shift + Z, or Ctrl + Y)" onClick={() => step("redo")}>↷ Redo</button>
+            </div>
+          )}
           <div className="tools">
             <button onClick={() => zoom(0.78)} aria-label="Zoom out">
               −
@@ -1722,7 +1755,7 @@ export default function Graph({
                 const { bundle: next, id } = addNodeToBundle(pin(bundle, model), draft, kind);
                 const parent = draft.newGroupName ? "" : draft.groupId;
                 const placed = placeNewNode(next, model, id, parent, insertionPoint(parent));
-                const res = await onSaveBundle(placed);
+                const res = await onSaveBundle(placed, noMoves);
                 if (res.ok) selectEdited(id, kind === "group", placed.layout?.positions?.[id]);
                 return res;
               }}
@@ -1739,9 +1772,19 @@ export default function Graph({
                   draft,
                 );
                 const old = model.conceptById.get(editorMode.conceptId)!;
-                if (draft.newGroupName || draft.groupId !== (old.subgroupId ?? old.groupId))
-                  nextBundle = place(nextBundle, old.id, insertionPoint(draft.newGroupName ? "" : draft.groupId));
-                const res = await onSaveBundle(nextBundle);
+                let nextMoves = moves;
+                if (draft.newGroupName || draft.groupId !== (old.subgroupId ?? old.groupId)) {
+                  const point = insertionPoint(draft.newGroupName ? "" : draft.groupId);
+                  nextBundle = place(nextBundle, old.id, point);
+                  // Creating a destination is a structural edit. Undo only the
+                  // move, leaving the new group available at the same spot.
+                  if (draft.newGroupName) {
+                    const newGroup = nextBundle.subject.groups.at(-1)!;
+                    const before = place({ ...pin(bundle, model), subject: nextBundle.subject }, newGroup.id, point);
+                    nextMoves = recordMove(noMoves, before);
+                  } else nextMoves = recordMove(moves, bundle);
+                }
+                const res = await onSaveBundle(nextBundle, nextMoves);
                 if (res.ok) setEditorMode(null);
                 return res;
               }}
@@ -1750,7 +1793,7 @@ export default function Graph({
                   pin(bundle, model),
                   editorMode.conceptId,
                 );
-                const res = await onSaveBundle(nextBundle);
+                const res = await onSaveBundle(nextBundle, noMoves);
                 if (res.ok) {
                   setEditorMode(null);
                   choose(nextBundle.concepts.concepts[0]?.id ?? "");
