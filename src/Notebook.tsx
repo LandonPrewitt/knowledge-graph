@@ -1,6 +1,17 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import type { GraphEntity, GraphModel } from "./engine/graphModel";
-import "./notebook.css";
+import { ArrowRightIcon } from "./components/icons/arrow-right";
+import { CircleHelpIcon } from "./components/icons/circle-help";
+import { FileTextIcon } from "./components/icons/file-text";
+import { LayersIcon } from "./components/icons/layers";
+import { SearchIcon } from "./components/icons/search";
+import { XIcon } from "./components/icons/x";
+import type { AnimatedIcon, AnimatedIconHandle } from "./components/icons/types";
+import { IconButton } from "./components/ui/IconButton";
+import { Select } from "./components/ui/Select";
+import { Tooltip } from "./components/ui/Tooltip";
+import { cn } from "./lib/cn";
 
 export type NotebookEntry =
   | {
@@ -21,6 +32,11 @@ export type NotebookEntry =
       timeMs: number;
     };
 
+type Filter = "all" | "qa" | "note";
+type Sort = "newest" | "oldest" | "name";
+
+const fluid = [0.22, 1, 0.36, 1] as const;
+
 function formatDateTime(iso?: string): string {
   if (!iso) return "";
   const d = new Date(iso);
@@ -34,6 +50,55 @@ function formatDateTime(iso?: string): string {
   });
 }
 
+// One segment of the type filter: an animated icon and its count, named by a tooltip.
+function FilterPill({
+  active,
+  onSelect,
+  icon: Icon,
+  label,
+  count,
+}: {
+  active: boolean;
+  onSelect: () => void;
+  icon: AnimatedIcon;
+  label: string;
+  count: number;
+}) {
+  const iconRef = useRef<AnimatedIconHandle>(null);
+  return (
+    <Tooltip content={label} describe={false}>
+      <button
+        type="button"
+        aria-pressed={active}
+        aria-label={`${label} (${count})`}
+        onClick={onSelect}
+        onPointerEnter={() => iconRef.current?.startAnimation()}
+        onPointerLeave={() => iconRef.current?.stopAnimation()}
+        onFocus={(e) => {
+          if (e.currentTarget.matches(":focus-visible")) iconRef.current?.startAnimation();
+        }}
+        onBlur={() => iconRef.current?.stopAnimation()}
+        className={cn(
+          "relative flex h-[30px] cursor-pointer items-center gap-1.5 rounded-[7px] bg-transparent px-2.5 font-sans text-sm text-muted tabular-nums transition",
+          "hover:bg-transparent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+          active && "font-semibold text-on-accent hover:text-on-accent",
+        )}
+      >
+        {active && (
+          <motion.span
+            layoutId="notebook-filter"
+            aria-hidden="true"
+            transition={{ duration: 0.25, ease: fluid }}
+            className="absolute inset-0 rounded-[7px] bg-accent"
+          />
+        )}
+        <Icon ref={iconRef} size={16} aria-hidden="true" className="pointer-events-none relative" />
+        <span className="relative">{count}</span>
+      </button>
+    </Tooltip>
+  );
+}
+
 export function Notebook({
   model,
   onJumpToEntity,
@@ -42,8 +107,8 @@ export function Notebook({
   onJumpToEntity: (entityId: string) => void;
 }) {
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<"all" | "qa" | "note">("all");
-  const [sortBy, setSortBy] = useState<"newest" | "oldest" | "name">("newest");
+  const [filter, setFilter] = useState<Filter>("all");
+  const [sortBy, setSortBy] = useState<Sort>("newest");
 
   const entries = useMemo(() => {
     const all: NotebookEntry[] = [];
@@ -108,118 +173,184 @@ export function Notebook({
     });
   }, [entries, filter, query, sortBy]);
 
+  const searchIcon = useRef<AnimatedIconHandle>(null);
+
+  let empty: ReactNode = null;
+  if (visible.length === 0) {
+    empty = entries.length === 0 ? "No Q&As or notes yet." : "No matches.";
+  }
+
   return (
-    <section className="notebook">
-      <div className="notebookHead">
+    <section className="mx-auto max-w-[1120px]">
+      <div className="mb-6 flex flex-col gap-4">
         <div>
-          <h1>Q&amp;A + Notes</h1>
-          <span>
-            {counts.qa} {counts.qa === 1 ? "Q&A" : "Q&As"} · {counts.note}{" "}
-            {counts.note === 1 ? "note" : "notes"} across {model.subject.title}
-          </span>
+          <h1 className="mb-1 text-[34px] leading-[1.1] font-semibold tracking-[-0.035em]">
+            Q&amp;A + Notes
+          </h1>
+          <span className="text-sm text-muted">{model.subject.title}</span>
         </div>
-        <div className="notebookControls">
-          <input
-            type="search"
-            className="notebookSearch"
-            aria-label="Filter Q&As and notes"
-            placeholder="Search questions, answers, notes, or nodes…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <div className="notebookPills" role="group" aria-label="Filter type">
-            <button
-              type="button"
-              aria-pressed={filter === "all"}
-              onClick={() => setFilter("all")}
-            >
-              All ({counts.total})
-            </button>
-            <button
-              type="button"
-              aria-pressed={filter === "qa"}
-              onClick={() => setFilter("qa")}
-            >
-              Q&amp;As ({counts.qa})
-            </button>
-            <button
-              type="button"
-              aria-pressed={filter === "note"}
-              onClick={() => setFilter("note")}
-            >
-              Notes ({counts.note})
-            </button>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
+          <label
+            className="group flex min-w-[200px] flex-[1_1_260px] cursor-text items-center gap-2 rounded-card border border-line bg-surface px-3.5 text-muted transition focus-within:border-[color-mix(in_srgb,var(--mint)_45%,var(--line))] focus-within:text-accent hover:border-[color-mix(in_srgb,var(--mint)_45%,var(--line))]"
+            onPointerEnter={() => searchIcon.current?.startAnimation()}
+            onPointerLeave={() => searchIcon.current?.stopAnimation()}
+          >
+            <SearchIcon ref={searchIcon} size={17} aria-hidden="true" />
+            <input
+              type="search"
+              aria-label="Filter Q&As and notes"
+              placeholder="Search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape" && query) setQuery("");
+              }}
+              className="m-0 w-full min-w-0 cursor-text border-0 bg-transparent py-2.5 font-sans text-[15px] text-ink outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:appearance-none"
+            />
+            <AnimatePresence initial={false}>
+              {query && (
+                <motion.span
+                  key="clear"
+                  className="-mr-2 flex"
+                  initial={{ opacity: 0, scale: 0.6 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.6 }}
+                  transition={{ duration: 0.16, ease: fluid }}
+                >
+                  <IconButton
+                    icon={XIcon}
+                    label="Clear search"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setQuery("")}
+                  />
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </label>
+          <div
+            className="flex gap-1 rounded-card border border-line bg-surface p-[3px]"
+            role="group"
+            aria-label="Filter type"
+          >
+            <FilterPill
+              active={filter === "all"}
+              onSelect={() => setFilter("all")}
+              icon={LayersIcon}
+              label="All"
+              count={counts.total}
+            />
+            <FilterPill
+              active={filter === "qa"}
+              onSelect={() => setFilter("qa")}
+              icon={CircleHelpIcon}
+              label="Q&As"
+              count={counts.qa}
+            />
+            <FilterPill
+              active={filter === "note"}
+              onSelect={() => setFilter("note")}
+              icon={FileTextIcon}
+              label="Notes"
+              count={counts.note}
+            />
           </div>
-          <select
-            className="notebookSort"
+          <Select<Sort>
             aria-label="Sort order"
             value={sortBy}
-            onChange={(e) =>
-              setSortBy(e.target.value as "newest" | "oldest" | "name")
-            }
-          >
-            <option value="newest">Newest first</option>
-            <option value="oldest">Oldest first</option>
-            <option value="name">Node A → Z</option>
-          </select>
+            onChange={setSortBy}
+            size="lg"
+            className="w-44 text-sm"
+            options={[
+              { value: "newest", label: "Newest first" },
+              { value: "oldest", label: "Oldest first" },
+              { value: "name", label: "Node A → Z" },
+            ]}
+          />
         </div>
       </div>
 
-      {visible.length === 0 ? (
-        <div className="emptyState">
-          <p>
-            {entries.length === 0
-              ? "No Q&As or notes yet in this knowledge graph."
-              : "No items match your current filter."}
-          </p>
-        </div>
-      ) : (
-        <div className="notebookList">
-          {visible.map((entry, idx) => (
-            <div
-              key={`${entry.entity.id}:${entry.kind}:${entry.index}:${idx}`}
-              className="notebookCard"
-              style={
-                { "--card-accent": entry.entity.color } as React.CSSProperties
-              }
+      <AnimatePresence initial={false} mode="popLayout">
+        {empty ? (
+          <motion.p
+            key="empty"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2, ease: fluid }}
+            className="m-0 max-w-none px-4 py-12 text-center text-[17px] text-muted"
+          >
+            {empty}
+          </motion.p>
+        ) : (
+          visible.map((entry) => (
+            <motion.div
+              key={`${entry.entity.id}:${entry.kind}:${entry.index}`}
+              layout="position"
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.98 }}
+              transition={{ duration: 0.22, ease: fluid }}
+              className="mb-3.5 rounded-[14px] border border-l-[3px] border-line border-l-(--card-accent) bg-surface px-5 py-4"
+              style={{ "--card-accent": entry.entity.color } as React.CSSProperties}
             >
-              <div className="notebookCardTop">
-                <button
-                  type="button"
-                  className="notebookNodeBtn"
-                  onClick={() => onJumpToEntity(entry.entity.id)}
-                >
-                  <i aria-hidden="true" />
-                  <span>{entry.entity.name}</span>
-                  <small>
-                    {entry.entity.kind === "group"
-                      ? "Group"
-                      : entry.entity.groupName}
-                  </small>
-                </button>
-                <div className="notebookMeta">
-                  <span className="notebookKind">
-                    {entry.kind === "qa" ? "Q&A" : "Note"}
-                  </span>
+              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-x-3.5 gap-y-2">
+                <Tooltip content="Open in map" describe={false}>
+                  <button
+                    type="button"
+                    onClick={() => onJumpToEntity(entry.entity.id)}
+                    className="group inline-flex cursor-pointer items-center gap-2 rounded-lg bg-transparent py-[3px] pr-2 pl-1 font-sans text-sm font-semibold text-ink transition hover:bg-accent/7 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  >
+                    <i aria-hidden="true" className="size-[9px] flex-none rounded-full bg-(--card-accent)" />
+                    <span>{entry.entity.name}</span>
+                    <span className="text-xs font-normal text-muted">
+                      {entry.entity.kind === "group" ? "Group" : entry.entity.groupName}
+                    </span>
+                    <ArrowRightIcon
+                      size={14}
+                      aria-hidden="true"
+                      className="-ml-1 opacity-0 transition group-hover:ml-0 group-hover:opacity-100 group-focus-visible:ml-0 group-focus-visible:opacity-100"
+                    />
+                  </button>
+                </Tooltip>
+                <div className="flex items-center gap-2.5 font-mono text-xs leading-[1.2] text-muted">
+                  <Tooltip content={entry.kind === "qa" ? "Q&A" : "Note"} describe={false}>
+                    <span
+                      role="img"
+                      tabIndex={0}
+                      aria-label={entry.kind === "qa" ? "Q&A" : "Note"}
+                      className="inline-grid size-6 place-items-center rounded-full border border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    >
+                      {entry.kind === "qa" ? (
+                        <CircleHelpIcon size={13} aria-hidden="true" />
+                      ) : (
+                        <FileTextIcon size={13} aria-hidden="true" />
+                      )}
+                    </span>
+                  </Tooltip>
                   {entry.createdAt && (
-                    <time dateTime={entry.createdAt}>
-                      {formatDateTime(entry.createdAt)}
-                    </time>
+                    <time dateTime={entry.createdAt}>{formatDateTime(entry.createdAt)}</time>
                   )}
                 </div>
               </div>
               {entry.kind === "qa" ? (
                 <>
-                  <h3>{entry.prompt}</h3>
-                  <p>{entry.answer}</p>
+                  <h3 className="m-0 mb-1.5 font-serif text-[17px] leading-[1.4] font-semibold text-ink">
+                    {entry.prompt}
+                  </h3>
+                  <p className="m-0 max-w-none font-serif text-[15px] leading-[1.62] text-ink">
+                    {entry.answer}
+                  </p>
                 </>
               ) : (
-                <p>{entry.text}</p>
+                <p className="m-0 max-w-none font-serif text-[15px] leading-[1.62] text-ink">
+                  {entry.text}
+                </p>
               )}
-            </div>
-          ))}
-        </div>
-      )}
+            </motion.div>
+          ))
+        )}
+      </AnimatePresence>
     </section>
   );
 }

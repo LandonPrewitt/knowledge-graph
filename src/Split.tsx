@@ -1,4 +1,6 @@
-﻿import { useState, useRef, useLayoutEffect, type ReactNode } from "react";
+﻿import { useEffect, useState, useRef, useLayoutEffect, type ReactNode } from "react";
+import { Tooltip } from "./components/ui/Tooltip";
+import { cn } from "./lib/cn";
 const clamp = (n: number, min: number, max: number) =>
   Math.min(max, Math.max(min, n));
 export default function Split({
@@ -11,6 +13,13 @@ export default function Split({
   const box = useRef<HTMLDivElement>(null);
   const [dims, setDims] = useState({ stack: false, total: 1400 });
   const [ratios, setRatios] = useState<{ wide?: number; tall?: number }>({});
+  const [dragging, setDragging] = useState(false);
+  // Animate size changes only once the first layout has settled, so the map's first camera fit sees its final size.
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setSettled(true), 600);
+    return () => window.clearTimeout(t);
+  }, []);
   const { stack, total } = dims;
   const axis = stack ? "tall" : "wide",
     min = stack ? 195 : 275,
@@ -46,50 +55,78 @@ export default function Split({
   }, []);
   return (
     <div
-      className="graphbody"
+      // "graphbody" stays as a hook for graph.css rules that place the map and the panel.
+      className={cn(
+        "graphbody grid overflow-hidden rounded-[18px] border border-line bg-surface",
+        "grid-cols-[minmax(0,1fr)_12px_var(--panel)]",
+        "max-[880px]:h-[max(540px,84dvh)] max-[880px]:grid-cols-[minmax(0,1fr)] max-[880px]:grid-rows-[var(--panel)_12px_minmax(0,1fr)]",
+        // Glide to a new width when the guide opens or the size is reset; follow the pointer exactly while dragging.
+        settled &&
+          !dragging &&
+          "transition-[grid-template-columns,grid-template-rows] duration-300 motion-reduce:transition-none",
+        dragging && "select-none",
+      )}
       ref={box}
       style={{ "--panel": extent + "px" } as React.CSSProperties}
     >
       {children[0]}
-      <div
-        role="separator"
-        className="divider"
-        tabIndex={0}
-        aria-label="Resize details panel"
-        title="Drag to resize · Double-click to reset"
-        aria-orientation={stack ? "horizontal" : "vertical"}
-        aria-valuenow={extent}
-        aria-valuemin={min}
-        aria-valuemax={Math.round(max)}
-        aria-valuetext={extent + " pixels"}
-        onPointerDown={(e) => {
-          if (e.button === 0) {
+      <Tooltip content="Drag to resize · double-click to reset">
+        <div
+          role="separator"
+          // "divider" stays as a hook for graph.css (it stops text selection in the panel mid-drag).
+          className={cn(
+            "divider group relative row-start-1 col-start-2 grid cursor-col-resize touch-none place-items-center bg-canvas select-none",
+            "after:absolute after:inset-y-0 after:-inset-x-1 after:content-['']",
+            "focus-visible:outline-none",
+            "max-[880px]:row-start-2 max-[880px]:col-start-1 max-[880px]:cursor-row-resize max-[880px]:after:inset-x-0 max-[880px]:after:-inset-y-1.5",
+          )}
+          tabIndex={0}
+          aria-label="Resize details panel"
+          aria-orientation={stack ? "horizontal" : "vertical"}
+          aria-valuenow={extent}
+          aria-valuemin={min}
+          aria-valuemax={Math.round(max)}
+          aria-valuetext={extent + " pixels"}
+          onPointerDown={(e) => {
+            if (e.button === 0) {
+              e.preventDefault();
+              e.currentTarget.setPointerCapture(e.pointerId);
+              setDragging(true);
+            }
+          }}
+          onPointerMove={(e) => {
+            if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+            const r = box.current!.getBoundingClientRect();
+            change((stack ? e.clientY - r.top : r.right - e.clientX) - 7);
+          }}
+          onLostPointerCapture={() => setDragging(false)}
+          onDoubleClick={() => change()}
+          onKeyDown={(e) => {
+            const delta = e.shiftKey ? 64 : 20;
+            const key = e.key;
+            if (key === "Home") change(min);
+            else if (key === "End") change(max);
+            else if (key === "Enter") change();
+            else if (key === (stack ? "ArrowDown" : "ArrowLeft"))
+              change(extent + delta);
+            else if (key === (stack ? "ArrowUp" : "ArrowRight"))
+              change(extent - delta);
+            else return;
             e.preventDefault();
-            e.currentTarget.setPointerCapture(e.pointerId);
-          }
-        }}
-        onPointerMove={(e) => {
-          if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-          const r = box.current!.getBoundingClientRect();
-          change((stack ? e.clientY - r.top : r.right - e.clientX) - 7);
-        }}
-        onDoubleClick={() => change()}
-        onKeyDown={(e) => {
-          const delta = e.shiftKey ? 64 : 20;
-          const key = e.key;
-          if (key === "Home") change(min);
-          else if (key === "End") change(max);
-          else if (key === "Enter") change();
-          else if (key === (stack ? "ArrowDown" : "ArrowLeft"))
-            change(extent + delta);
-          else if (key === (stack ? "ArrowUp" : "ArrowRight"))
-            change(extent - delta);
-          else return;
-          e.preventDefault();
-        }}
-      >
-        <i />
-      </div>
+          }}
+        >
+          <i
+            className={cn(
+              "block h-[52px] w-1 rounded-[4px] bg-muted opacity-64 transition-all duration-300",
+              "group-hover:h-[76px] group-hover:bg-accent group-hover:opacity-100",
+              "group-focus-visible:h-[76px] group-focus-visible:bg-accent group-focus-visible:opacity-100",
+              "group-active:bg-accent group-active:opacity-100",
+              "max-[880px]:h-1 max-[880px]:w-[52px] max-[880px]:group-hover:h-1 max-[880px]:group-hover:w-[76px] max-[880px]:group-focus-visible:h-1 max-[880px]:group-focus-visible:w-[76px]",
+              dragging && "bg-accent opacity-100",
+            )}
+          />
+        </div>
+      </Tooltip>
       {children[1]}
     </div>
   );
