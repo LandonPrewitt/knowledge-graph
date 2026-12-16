@@ -1,23 +1,11 @@
 /* Legacy stylesheet: kept in the low-priority `legacy` cascade layer (see src/index.css) until it is migrated to Tailwind. */
+/*
+ * The Graph reading panel itself is styled with Tailwind utilities in Graph.tsx. These
+ * remaining rules style elements that Editor.tsx (form header row), Categories.tsx (the
+ * "Edit tags" chip and tag editor) and Journey.tsx (chapter check) render inside that
+ * panel. Delete them when those components carry their own utilities.
+ */
 @layer legacy {
-.inspector.variant1 {
-  --ink: #322622;
-  --muted: #78614f;
-  --plane: color-mix(in srgb, var(--group-color) 6%, #fffcf7);
-  --mint: color-mix(in srgb, var(--group-color) 46%, #18130f);
-  --line: color-mix(in srgb, var(--mint) 25%, var(--plane));
-  background: var(--plane);
-  color: var(--ink);
-  counter-reset: item;
-  padding: clamp(18px, calc(var(--panel) * 0.055), 32px);
-}
-.dark .inspector.variant1 {
-  --ink: #f7eddb;
-  --muted: #c5b5a1;
-  --plane: color-mix(in srgb, var(--group-color) 6%, #141516);
-  --mint: var(--group-color);
-  --line: color-mix(in srgb, var(--mint) 22%, var(--plane));
-}
 .inspector.variant1 .termGroup {
   border-block: 1px solid var(--mint);
   padding: 9px 0;
@@ -36,44 +24,6 @@
   text-transform: uppercase;
   color: var(--mint);
 }
-.inspector .termGroup:has(.tagBack) small {
-  text-align: right;
-  flex: 0 1 auto;
-}
-.inspector .tagBack {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  max-width: 51%;
-  color: var(--mint);
-  font:
-    600 13px/1.2 "Segoe UI",
-    sans-serif;
-  text-align: left;
-  white-space: nowrap;
-}
-.inspector .tagBack span:first-child {
-  font-size: 18px;
-  line-height: 1;
-}
-.inspector .tagBack span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.inspector .tagBack:hover span:last-child {
-  text-decoration: underline;
-}
-.inspector .termGroup:has(.tagBack) {
-  justify-content: space-between;
-}
-.inspector.variant1 h2 {
-  font:
-    italic clamp(30px, 10cqi, 44px)/1.1 Georgia,
-    serif;
-  letter-spacing: -0.03em;
-  margin: 17px 0 12px;
-}
 .inspector .tagGrid {
   gap: 4px 5px;
   margin: 13px 0 18px;
@@ -90,88 +40,10 @@
   background: var(--mint);
   color: var(--plane);
 }
-.inspector.variant1
-  :is(.termDefinition, .fold > div > p, .relation p, .pathNote p) {
+.inspector.variant1 .pathNote p {
   font:
     15px/1.62 Georgia,
     serif;
   color: var(--ink);
-}
-.inspector.variant1 .termDefinition {
-  margin: 0;
-  line-height: 1.5;
-  padding: 0;
-}
-.variant1 .termDefinition:first-letter {
-  font: 44px/0.84 Georgia;
-  float: left;
-  color: var(--mint);
-  padding: 4px 6px 0 0;
-}
-.inspector.variant1 .fold {
-  counter-increment: item;
-}
-.inspector.variant1 .fold > summary {
-  font:
-    15px/1.4 Georgia,
-    serif;
-  padding: 12px 0;
-  gap: 11px;
-}
-.inspector.variant1 .fold > summary:before {
-  content: "";
-  order: 3;
-  width: 8px;
-  height: 8px;
-  flex: none;
-  border: 0;
-  border-right: 1.8px solid var(--mint);
-  border-bottom: 1.8px solid var(--mint);
-  transform: rotate(45deg) translateY(-2px);
-  transition: transform 0.15s ease;
-  margin: 0 3px 0 auto;
-}
-.inspector.variant1 .fold[open] > summary:before {
-  content: "";
-  transform: rotate(-135deg) translateY(-2px);
-}
-.inspector.variant1 .fold > summary:has(.foldAction):before {
-  margin-left: 0;
-}
-.inspector.variant1 .foldAction {
-  order: 2;
-  margin-left: auto;
-  width: 24px;
-  height: 24px;
-  display: grid;
-  place-items: center;
-  border-radius: 6px;
-  border: 1px solid var(--line);
-  color: var(--mint);
-  font: 600 16px/1 "Segoe UI", sans-serif;
-  flex: none;
-}
-.inspector.variant1 .foldAction:hover {
-  background: var(--mint);
-  color: var(--plane);
-  border-color: var(--mint);
-}
-.inspector.variant1 .fold > summary:after {
-  content: counter(item, decimal-leading-zero);
-  order: -1;
-  flex: none;
-  white-space: nowrap;
-  font: 12px Consolas;
-  color: var(--mint);
-}
-.inspector.variant1 .fold > summary small {
-  margin: 0;
-  color: var(--mint);
-  font-size: 13px;
-}
-.inspector .relation summary {
-  font:
-    15px/1.5 Georgia,
-    serif;
 }
 }
