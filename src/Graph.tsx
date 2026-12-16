@@ -1511,7 +1511,8 @@ export default function Graph({
                 return (
                   <g
                     key={c.id}
-                    transform={`translate(${p.x} ${p.y})`}
+                    className={focus || preview?.moving.has(c.id) ? undefined : "mapConcept"}
+                    style={{ transform: `translate(${p.x}px, ${p.y}px)` }}
                     onPointerEnter={() => peek(c.id)}
                     onPointerLeave={() => peek("")}
                     role="button"

@@ -60,8 +60,8 @@ test("move individual concepts, retain empty containers, and resize ancestors", 
   assert.deepEqual(after.concepts[0].groupPathIds, []);
   assert.equal(after.containers.length, 4);
   const nested = moveEntity(moved, after, "leaf", "middle", { x: 0, y: 0 });
-  assert.ok(reload(nested).groups[0].width > after.groups[0].width);
-  assert.equal(reload(moveEntity(nested, reload(nested), "leaf", "empty", { x: 0, y: 0 })).groups[0].width, after.groups[0].width);
+  assert.ok(reload(nested).groups[0].height > after.groups[0].height);
+  assert.equal(reload(moveEntity(nested, reload(nested), "leaf", "empty", { x: 0, y: 0 })).groups[0].height, after.groups[0].height);
 });
 
 test("conversion preserves content, links and learning order, deletion lifts children", () => {
@@ -107,4 +107,66 @@ test("deleting an entity retains shared categories and avoids fallback cycles", 
   added.bundle.concepts.concepts[0].parentTags = ["other"];
   reload(added.bundle);
   reload(deleteConceptFromBundle(added.bundle, "other"));
+});
+
+function addLeaf(bundle: DatasetBundle, name: string, groupId: string, x: number, y: number) {
+  const added = addConceptToBundle(bundle, {
+    name, groupId, aliases: [], definition: "A concept used for arranging the map.",
+    sources: fixture.concepts.concepts[0].sources, parentTags: ["tag"],
+  });
+  added.bundle.layout = { ...bundle.layout!, positions: {
+    ...bundle.layout?.positions, [added.conceptId]: { x, y },
+  } };
+  return added.bundle;
+}
+
+function assertSeparate(model: ReturnType<typeof reload>, ...ids: string[]) {
+  for (const id of ids) {
+    for (const other of ids) {
+      if (id === other) continue;
+      const a = model.boundsById.get(id)!;
+      const b = model.boundsById.get(other)!;
+      assert.ok(Math.abs(a.center.x - b.center.x) > a.halfW + b.halfW ||
+        Math.abs(a.center.y - b.center.y) > a.halfH + b.halfH, id + " overlaps " + other);
+    }
+  }
+}
+
+test("dropping onto a concept arranges a deep group and preserves manual moves", () => {
+  const pair = addLeaf(fixture, "Second", "inner", 25, 112);
+  const before = addLeaf(pair, "Incoming", "", 900, 20);
+  const moved = moveEntity(before, reload(before), "incoming", "inner", { x: -888, y: 0 });
+  const model = reload(moved);
+  assertSeparate(model, "leaf", "second", "incoming");
+  const [a, b, c] = model.concepts.map(node => model.points.get(node.id)!);
+  assert.equal(a.y, b.y);
+  assert.equal((a.x + b.x) / 2, c.x);
+  assert.ok(c.y > a.y);
+  assert.deepEqual(model.points.get("incoming"), moved.layout!.positions!.incoming);
+  assert.deepEqual(model.boundsById.get("empty"), reload(before).boundsById.get("empty"));
+  const manual = reload(moveEntity(moved, model, "leaf", "inner", { x: 4, y: 3 }));
+  assert.deepEqual(manual.points.get("leaf"), { x: a.x + 4, y: a.y + 3 });
+  assert.deepEqual(manual.points.get("second"), b);
+  assert.deepEqual(manual.points.get("incoming"), c);
+});
+
+test("subgroups move as single items and nearby siblings stay fixed", () => {
+  let before = addLeaf(fixture, "Partner", "inner", 12, 115);
+  before = addLeaf(before, "Neighbor", "outer", 340, 20);
+  before = addLeaf(before, "Direct", "middle", 12, 250);
+  before = addLeaf(before, "Incoming", "", 900, 20);
+  const model = reload(before);
+  const moved = reload(moveEntity(before, model, "incoming", "middle", { x: -888, y: 230 }));
+  assertSeparate(moved, "inner", "direct", "incoming");
+  assertSeparate(moved, "middle", "neighbor");
+  assert.deepEqual(moved.points.get("neighbor"), model.points.get("neighbor"));
+  assert.equal(moved.points.get("partner")!.y - moved.points.get("leaf")!.y, 95);
+  assert.equal(moved.points.get("partner")!.x, moved.points.get("leaf")!.x);
+});
+
+test("moving a group into a populated group keeps the subtree clear of concepts", () => {
+  const before = addLeaf(fixture, "Resident", "empty", 700, 20);
+  const moved = reload(moveEntity(before, reload(before), "middle", "empty", { x: 688, y: 0 }));
+  assertSeparate(moved, "middle", "resident");
+  assert.deepEqual(moved.conceptById.get("leaf")!.groupPathIds, ["empty", "middle", "inner"]);
 });

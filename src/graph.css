@@ -699,6 +699,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .mapConcept,
   .mapBox { transition: transform 220ms ease-out; }
   .mapBox rect {
     transition: x 220ms ease-out, y 220ms ease-out, width 220ms ease-out, height 220ms ease-out;
