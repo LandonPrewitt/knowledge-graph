@@ -13,7 +13,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { NewGraphModal } from "./Editor";
+import { renameGraph } from "./engine/renameGraph";
+import { SquarePenIcon } from "./components/icons/square-pen";
+import { NewGraphModal, RenameGraphModal } from "./Editor";
 import { buildGraphModelWithLayout, type GraphModel } from "./engine/graphModel";
 import { getExtension } from "./extensions/registry";
 import Graph from "./Graph";
@@ -171,6 +173,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [saved, setSaved] = useState(true);
   const [cloning, setCloning] = useState(false);
+  const [renamingGraph, setRenamingGraph] = useState(false);
   const [creatingGraph, setCreatingGraph] = useState(false);
   const [pendingJump, setPendingJump] = useState<{
     id: string;
@@ -309,6 +312,11 @@ export default function App() {
             ? { ...prev, moves, bundle: nextBundle, model: nextModel }
             : prev,
         );
+        if (nextBundle.subject.title !== loaded.bundle.subject.title) {
+          setGraphs((prev) => prev.map((g) =>
+            g.slug === loaded.slug ? { ...g, title: nextBundle.subject.title } : g,
+          ));
+        }
         listGraphs()
           .then((listing) => setGraphs(listing.graphs))
           .catch(() => {});
@@ -374,6 +382,8 @@ export default function App() {
 
   let view: ReactNode;
   let viewKey: string;
+  const canEdit = storageMode === "disk" && loaded?.source === "local" &&
+    loaded.slug === activeSlug && !loading && !error;
   if (error) {
     viewKey = "error";
     view = (
@@ -403,7 +413,7 @@ export default function App() {
         onCopyNode={setClipboard}
         model={loaded.model}
         bundle={loaded.bundle}
-        canEdit={storageMode === "disk" && loaded.source === "local"}
+        canEdit={canEdit}
         busy={busy}
         moves={loaded.moves}
         onSaveBundle={handleSaveBundle}
@@ -487,6 +497,14 @@ export default function App() {
                 hint: g.source === "demo" ? "Demo" : undefined,
               }))}
             />
+            {canEdit && (
+              <IconButton
+                icon={SquarePenIcon}
+                label="Rename graph"
+                disabled={busy}
+                onClick={() => setRenamingGraph(true)}
+              />
+            )}
             <IconButton
               icon={RefreshCwIcon}
               label="Rescan local graphs"
@@ -585,6 +603,17 @@ export default function App() {
           </motion.div>
         </AnimatePresence>
       </div>
+      {renamingGraph && canEdit && loaded && (
+        <RenameGraphModal
+          title={loaded.bundle.subject.title}
+          onClose={() => setRenamingGraph(false)}
+          onRename={async (title) => {
+            const next = renameGraph(loaded.bundle, title);
+            const result = await handleSaveBundle(next, loaded.moves);
+            if (!result.ok) throw new Error(result.errors?.join(" ") || "Could not rename graph.");
+          }}
+        />
+      )}
       {creatingGraph && (
         <NewGraphModal
           onCreate={handleCreateGraph}

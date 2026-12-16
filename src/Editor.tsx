@@ -1486,3 +1486,59 @@ export function AddQaNoteForm({
     </EditorForm>
   );
 }
+
+export function RenameGraphModal({
+  title,
+  onClose,
+  onRename,
+}: {
+  title: string;
+  onClose: () => void;
+  onRename: (title: string) => Promise<void>;
+}) {
+  const [draft, setDraft] = useState(title);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const disabled = saving || !draft.trim() || draft.trim() === title;
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (disabled) return;
+    setSaving(true);
+    setError("");
+    try {
+      await onRename(draft);
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Dialog open title="Rename graph" closeLabel={saving ? false : "Close"} onClose={onClose} dismissable={!saving} className="max-w-[440px]">
+      <form className="flex flex-col gap-3 font-sans text-sm" onSubmit={submit}>
+        <Field label="Graph title">
+          <input
+            className={fieldClass}
+            required
+            readOnly={saving}
+            value={draft}
+            onFocus={(event) => event.currentTarget.select()}
+            onChange={(event) => {
+              setDraft(event.target.value);
+              setError("");
+            }}
+          />
+        </Field>
+        <ErrorList errors={error ? [error] : []} />
+        <FormActions>
+          <Button type="button" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button type="submit" variant="solid" icon={CheckIcon} disabled={disabled}>
+            {saving ? "Saving..." : "Rename"}
+          </Button>
+        </FormActions>
+      </form>
+    </Dialog>
+  );
+}
