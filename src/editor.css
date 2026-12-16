@@ -229,3 +229,39 @@
   gap: 12px;
   margin-top: 12px;
 }
+
+.conceptActions {
+  display: flex;
+  flex: none;
+  gap: 5px;
+}
+
+.conceptActions button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.conceptPopover {
+  position: fixed;
+  inset: auto 12px 12px auto;
+  margin: 0;
+  padding: 4px;
+  max-width: calc(100vw - 24px);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--plane);
+  box-shadow: 0 4px 16px #0002;
+}
+
+@supports (top: anchor(bottom)) {
+  .conceptPopover {
+    inset: anchor(bottom) anchor(right) auto auto;
+    margin-top: 5px;
+    position-try-fallbacks: flip-block, flip-inline;
+  }
+}
+
+.conceptPopover button {
+  padding: 7px 10px;
+  border-radius: 5px;
+}

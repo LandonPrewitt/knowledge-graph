@@ -138,6 +138,7 @@ export default function Graph({
   const [surface, bindSurface] = useState<HTMLDivElement | null>(null);
   const [size, resize] = useState({ w: 1200, h: 830 });
   const [cam, move] = useState({ x: 0, y: 0, k: 1 });
+  const conceptPopover = useRef<HTMLDivElement>(null);
   const [chosen, choose] = useState(model.defaultConceptId);
   const [focus, isolate] = useState(false);
   const [group, setGroup] = useState(-1);
@@ -799,18 +800,59 @@ export default function Graph({
         <div className="row">
           <h2>{selected.name}</h2>
           {canEdit && (
-            <button
-              type="button"
-              className="inlineEditBtn"
-              onClick={() =>
-                setEditorMode({ kind: "edit-concept", conceptId: selected.id })
-              }
+            <div
+              className="conceptActions"
+              key={selected.id}
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget)) {
+                  conceptPopover.current?.hidePopover();
+                }
+              }}
             >
-              Edit
-            </button>
+              <button
+                type="button"
+                className="inlineEditBtn"
+                onClick={() =>
+                  setEditorMode({ kind: "edit-concept", conceptId: selected.id })
+                }
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                className="inlineEditBtn"
+                aria-label="More concept actions"
+                title="More concept actions"
+                popoverTarget="concept-actions"
+                disabled={busy}
+              >
+                &bull;&bull;&bull;
+              </button>
+              <div
+                ref={conceptPopover}
+                id="concept-actions"
+                className="conceptPopover"
+                popover="auto"
+                onToggle={(e) => {
+                  if (e.newState === "open") {
+                    e.currentTarget.querySelector("button")?.focus();
+                  }
+                }}
+              >
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={(e) => {
+                    conceptPopover.current?.hidePopover();
+                    changeKind(selected.id);
+                  }}
+                >
+                  Convert to group
+                </button>
+              </div>
+            </div>
           )}
         </div>
-        {canEdit && <button className="inlineEditBtn" disabled={busy} onClick={() => changeKind(selected.id)}>Convert to group</button>}
         <p className="termDefinition">{selected.definition}</p>
         <div className="tagGrid" role="group" aria-label="Tags">
           {(tags[selected.id] ?? []).map((t) => (
