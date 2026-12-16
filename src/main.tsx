@@ -1,10 +1,16 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { MotionConfig } from "motion/react";
 import "./index.css";
 import App from "./App";
+import { ConfirmProvider } from "./components/ui/ConfirmDialog";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <MotionConfig reducedMotion="user">
+      <ConfirmProvider>
+        <App />
+      </ConfirmProvider>
+    </MotionConfig>
   </StrictMode>,
 );
