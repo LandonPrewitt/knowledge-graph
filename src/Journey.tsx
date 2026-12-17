@@ -68,22 +68,16 @@ export function useJourney(
     if (destination >= 0) open(steps[i].conceptId);
   }
 
-  const pathName = path.title.toLowerCase();
+  const tourAction = on ? "Exit" : complete ? "Review" : safePosition || done.length ? "Resume" : "Start";
   const start = (
     <IconButton
       icon={on ? XIcon : GraduationCapIcon}
       label={path.title}
+      caption={tourAction + " tour"}
+      size="lg"
       pressed={on}
       variant={on ? "outline" : "solid"}
-      tooltip={
-        on
-          ? "Exit " + pathName
-          : complete
-            ? "Review " + pathName
-            : safePosition || done.length
-              ? "Resume " + pathName
-              : "Start " + pathName
-      }
+      tooltip={tourAction + " " + path.title.toLowerCase()}
       onClick={() => (on ? toggle(false) : visit(safePosition))}
       // graph.css tints every span in the map header muted; keep the icon in the button's color.
       className="*:text-inherit"

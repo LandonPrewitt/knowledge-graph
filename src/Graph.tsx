@@ -1726,10 +1726,11 @@ export default function Graph({
             {model.entityById.size} nodes · {model.relationships.length} relationships
           </span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <IconButton
             icon={RouteIcon}
             label="Find path"
+            caption
             tooltip="Find the shortest chain of relationships between two nodes"
             size="lg"
             pressed={pathMode}
@@ -1754,6 +1755,7 @@ export default function Graph({
               <IconButton
                 icon={PlusIcon}
                 label="Add node"
+                caption
                 size="lg"
                 pressed={editorMode?.kind === "add-node"}
                 onClick={() => {
@@ -1764,6 +1766,7 @@ export default function Graph({
               <IconButton
                 icon={LinkIcon}
                 label="Add relationship"
+                caption
                 size="lg"
                 pressed={editorMode?.kind === "add-rel"}
                 onClick={() => {
@@ -1820,7 +1823,7 @@ export default function Graph({
             listClassName="max-h-[55vh]"
           />
         </div>
-        <div className="flex items-center gap-2" role="group" aria-label="Map view">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Map view">
           <select
             aria-label="Filter connections"
             className="h-10 cursor-pointer rounded-control border border-line bg-surface px-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent"
@@ -1839,6 +1842,7 @@ export default function Graph({
           <IconButton
             icon={onlySelected ? EyeOffIcon : EyeIcon}
             label="Selected links only"
+            caption
             tooltip="Show only links touching the selected term"
             size="lg"
             pressed={onlySelected}
@@ -1855,12 +1859,13 @@ export default function Graph({
           <IconButton
             icon={FrameIcon}
             label="Auto-focus"
+            caption
             tooltip="Auto-focus: pan and zoom when selecting groups, selecting a node again, or clearing the selection"
             size="lg"
             pressed={autoFocus}
             onClick={() => onChangeAutoFocus(!autoFocus)}
           />
-          <IconButton icon={EarthIcon} label="Show the whole map" size="lg" onClick={() => overview()} />
+          <IconButton icon={EarthIcon} label="Show the whole map" caption="Whole map" size="lg" onClick={() => overview()} />
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span
               key={contextAction.key}
@@ -1873,6 +1878,7 @@ export default function Graph({
               <IconButton
                 icon={contextAction.icon}
                 label={contextAction.label}
+                caption={tag ? true : focus ? "Locate" : "Focus"}
                 size="lg"
                 disabled={!chosen && !tag}
                 onClick={() => (tag ? deselect() : focus ? leaveFocus() : open(chosen))}

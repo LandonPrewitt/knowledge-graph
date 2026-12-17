@@ -1,5 +1,5 @@
 /**
- * IconButton: the default button of the app, an animated icon with no visible text.
+ * IconButton: the default button of the app, an animated icon with an optional caption.
  *
  * `label` is required: it becomes the button's accessible name (aria-label) and the
  * text of its custom Tooltip. The icon animates while the button is hovered or has
@@ -45,6 +45,8 @@ export interface IconButtonProps
   icon: AnimatedIcon;
   /** Accessible name and tooltip text. Keep it short and specific: "Delete concept". */
   label: string;
+  /** Show the label below the icon, or supply a shorter caption. */
+  caption?: true | string;
   /** Tooltip content when it should differ from `label` (e.g. add a shortcut), or false for none. */
   tooltip?: ReactNode | false;
   tooltipSide?: Placement;
@@ -77,6 +79,7 @@ const pressedLook = "border-accent/60 bg-accent/12 text-accent";
 export function IconButton({
   icon: Icon,
   label,
+  caption,
   tooltip,
   tooltipSide,
   variant = "outline",
@@ -112,6 +115,7 @@ export function IconButton({
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         "active:scale-92 disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100",
         sizes[size].box,
+        caption && "size-auto min-h-14 min-w-14 flex-col gap-1 px-2 py-1.5 text-xs font-medium whitespace-nowrap",
         variants[variant],
         pressed && variant !== "solid" && pressedLook,
         className,
@@ -135,6 +139,7 @@ export function IconButton({
       {...rest}
     >
       <Icon ref={iconRef} size={iconSize ?? sizes[size].icon} aria-hidden="true" className="pointer-events-none" />
+      {caption && <span aria-hidden="true">{caption === true ? label : caption}</span>}
     </button>
   );
 
