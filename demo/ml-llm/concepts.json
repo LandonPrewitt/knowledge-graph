@@ -26,7 +26,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "features",
@@ -54,7 +55,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "labels",
@@ -82,7 +84,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "supervised-learning",
@@ -110,7 +113,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "classification",
@@ -138,7 +142,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "regression",
@@ -166,7 +171,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "unsupervised-learning",
@@ -194,7 +200,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "clustering",
@@ -222,7 +229,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "self-supervision",
@@ -250,7 +258,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "data-cleaning",
@@ -278,7 +287,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "machine-learning",
@@ -306,7 +316,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "neural-network",
@@ -334,7 +345,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "weights",
@@ -362,7 +374,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "loss",
@@ -390,7 +403,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "cross-entropy",
@@ -419,7 +433,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "backpropagation",
@@ -447,7 +462,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "gradient",
@@ -475,7 +491,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "gradient-descent",
@@ -503,7 +520,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "learning-rate",
@@ -531,7 +549,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "adamw",
@@ -559,7 +578,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "batch",
@@ -588,7 +608,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "epoch",
@@ -616,7 +637,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "tokenization",
@@ -644,7 +666,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "tokens",
@@ -672,7 +695,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "vocabulary",
@@ -700,7 +724,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "embeddings",
@@ -728,7 +753,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "vector",
@@ -756,7 +782,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "cosine-similarity",
@@ -784,7 +811,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "semantic-search",
@@ -812,7 +840,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "position-encoding",
@@ -840,7 +869,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "context-window",
@@ -868,7 +898,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "transformer",
@@ -896,7 +927,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "attention",
@@ -924,7 +956,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "query",
@@ -952,7 +985,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "key",
@@ -980,7 +1014,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "value",
@@ -1008,7 +1043,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "causal-mask",
@@ -1036,7 +1072,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "feed-forward-layer",
@@ -1064,7 +1101,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "residual-connection",
@@ -1092,7 +1130,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "mixture-of-experts",
@@ -1125,7 +1164,8 @@
           "createdAt": "2026-12-14T07:55:52.061Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "router",
@@ -1153,7 +1193,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "grouped-query-attention",
@@ -1181,7 +1222,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "llm",
@@ -1210,7 +1252,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "pretraining",
@@ -1238,7 +1281,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "next-token-prediction",
@@ -1266,7 +1310,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "logits",
@@ -1294,7 +1339,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "softmax",
@@ -1323,7 +1369,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "temperature",
@@ -1351,7 +1398,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "sampling",
@@ -1379,7 +1427,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "top-p-sampling",
@@ -1407,7 +1456,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "greedy-decoding",
@@ -1435,7 +1485,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "inference",
@@ -1463,7 +1514,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "fine-tuning",
@@ -1491,7 +1543,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "instruction-tuning",
@@ -1519,7 +1572,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "lora",
@@ -1547,7 +1601,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "qlora",
@@ -1575,7 +1630,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "distillation",
@@ -1604,7 +1660,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "preference-data",
@@ -1632,7 +1689,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "reward-model",
@@ -1660,7 +1718,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "reinforcement-learning",
@@ -1688,7 +1747,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "rlhf",
@@ -1717,7 +1777,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "dpo",
@@ -1746,7 +1807,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "grpo",
@@ -1774,7 +1836,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "verifier",
@@ -1802,7 +1865,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "quantization",
@@ -1830,7 +1894,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "pruning",
@@ -1858,7 +1923,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "model-size",
@@ -1886,7 +1952,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "kv-cache",
@@ -1914,7 +1981,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "cache-quantization",
@@ -1943,7 +2011,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "flashattention",
@@ -1971,7 +2040,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "speculative-decoding",
@@ -2000,7 +2070,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "batching",
@@ -2028,7 +2099,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "throughput",
@@ -2056,7 +2128,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "latency",
@@ -2084,7 +2157,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "gpu-memory",
@@ -2112,7 +2186,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "evaluation",
@@ -2140,7 +2215,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "validation-set",
@@ -2168,7 +2244,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "test-set",
@@ -2196,7 +2273,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "generalization",
@@ -2224,7 +2302,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "overfitting",
@@ -2252,7 +2331,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "regularization",
@@ -2280,7 +2360,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "dropout",
@@ -2308,7 +2389,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "accuracy",
@@ -2336,7 +2418,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "perplexity",
@@ -2364,7 +2447,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "hallucination",
@@ -2392,7 +2476,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "benchmark",
@@ -2420,7 +2505,629 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "meaning": "thing",
+      "definition": "The AI research organization whose InstructGPT team collected demonstrations and ranked responses to teach GPT-3 models to follow requests.",
+      "sources": [
+        {
+          "status": "verified",
+          "title": "Training language models to follow instructions with human feedback",
+          "publisher": "arXiv",
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2203.02155"
+        }
+      ],
+      "parentTags": [
+        "research-organizations"
+      ],
+      "qa": [
+        {
+          "prompt": "Who supplied the desired behavior?",
+          "answer": "Human labelers wrote examples and compared candidate responses.",
+          "createdAt": "2026-12-17T12:00:00.000Z"
+        }
+      ],
+      "notes": [],
+      "aliases": [],
+      "groupId": "model-research",
+      "subgroupId": "ai-labs"
+    },
+    {
+      "id": "meta-ai",
+      "name": "Meta AI",
+      "meaning": "thing",
+      "definition": "The research team at Meta behind Llama 2. Its release paired pretrained models with versions tuned for conversation.",
+      "sources": [
+        {
+          "status": "verified",
+          "title": "Llama 2: Open Foundation and Fine-Tuned Chat Models",
+          "publisher": "arXiv",
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2307.09288"
+        }
+      ],
+      "parentTags": [
+        "research-organizations"
+      ],
+      "qa": [
+        {
+          "prompt": "Why distinguish the two versions?",
+          "answer": "Only the chat version underwent the additional dialogue alignment process.",
+          "createdAt": "2026-12-17T12:00:00.000Z"
+        }
+      ],
+      "notes": [],
+      "aliases": [],
+      "groupId": "model-research",
+      "subgroupId": "ai-labs"
+    },
+    {
+      "id": "deepmind",
+      "name": "Google DeepMind",
+      "meaning": "thing",
+      "definition": "The Google AI organization behind Gemini 1.5 Pro. Its team tested whether models could find information deep inside long recordings and documents.",
+      "sources": [
+        {
+          "status": "verified",
+          "title": "Gemini 1.5: Unlocking multimodal understanding across millions of tokens of context",
+          "publisher": "arXiv",
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2403.05530"
+        }
+      ],
+      "parentTags": [
+        "research-organizations"
+      ],
+      "qa": [
+        {
+          "prompt": "Why hide a detail in a long document?",
+          "answer": "Retrieving it tests whether the system can use distant input.",
+          "createdAt": "2026-12-17T12:00:00.000Z"
+        }
+      ],
+      "notes": [],
+      "aliases": [
+        "DeepMind"
+      ],
+      "groupId": "model-research",
+      "subgroupId": "ai-labs"
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "meaning": "thing",
+      "definition": "The AI research company that studied using written principles to guide a model as it critiques and revises its own responses.",
+      "sources": [
+        {
+          "status": "verified",
+          "title": "Constitutional AI: Harmlessness from AI Feedback",
+          "publisher": "arXiv",
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2212.08073"
+        }
+      ],
+      "parentTags": [
+        "research-organizations"
+      ],
+      "qa": [
+        {
+          "prompt": "Where do people still shape the experiment?",
+          "answer": "People choose the principles that guide critiques and comparisons.",
+          "createdAt": "2026-12-17T12:00:00.000Z"
+        }
+      ],
+      "notes": [],
+      "aliases": [],
+      "groupId": "model-research",
+      "subgroupId": "ai-labs"
+    },
+    {
+      "id": "ai2",
+      "name": "Allen Institute for AI",
+      "meaning": "thing",
+      "definition": "The research institute behind OLMo and Dolma. It published training materials so other teams could examine how its models learned.",
+      "sources": [
+        {
+          "status": "verified",
+          "title": "OLMo: Accelerating the Science of Language Models",
+          "publisher": "arXiv",
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2402.00838"
+        }
+      ],
+      "parentTags": [
+        "research-organizations"
+      ],
+      "qa": [
+        {
+          "prompt": "How can another lab study the training trajectory?",
+          "answer": "Compare model snapshots saved at different steps.",
+          "createdAt": "2026-12-17T12:00:00.000Z"
+        }
+      ],
+      "notes": [],
+      "aliases": [
+        "Ai2"
+      ],
+      "groupId": "model-research",
+      "subgroupId": "ai-labs"
+    },
+    {
+      "id": "instructgpt-175b",
+      "name": "InstructGPT 175B",
+      "meaning": "thing",
+      "definition": "The 175-billion-parameter instruction-following model studied by OpenAI. Training started from GPT-3 and used human demonstrations and preference rankings.",
+      "sources": [
+        {
+          "status": "verified",
+          "title": "Training language models to follow instructions with human feedback",
+          "publisher": "arXiv",
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2203.02155"
+        }
+      ],
+      "parentTags": [
+        "language-models"
+      ],
+      "qa": [
+        {
+          "prompt": "What did the rankings teach?",
+          "answer": "They trained a reward model to score candidate responses.",
+          "createdAt": "2026-12-17T12:00:00.000Z"
+        }
+      ],
+      "notes": [],
+      "aliases": [],
+      "groupId": "model-research",
+      "subgroupId": "released-models"
+    },
+    {
+      "id": "llama-2-chat",
+      "name": "Llama 2 Chat 7B",
+      "meaning": "thing",
+      "definition": "The seven-billion-parameter chat release of Llama 2. Meta adapted the base model with examples of dialogue and feedback on responses.",
+      "sources": [
+        {
+          "status": "verified",
+          "title": "Llama 2: Open Foundation and Fine-Tuned Chat Models",
+          "publisher": "arXiv",
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2307.09288"
+        }
+      ],
+      "parentTags": [
+        "language-models"
+      ],
+      "qa": [
+        {
+          "prompt": "Which version would you compare it against to study tuning?",
+          "answer": "Use the pretrained Llama 2 7B model to keep model size fixed.",
+          "createdAt": "2026-12-17T12:00:00.000Z"
+        }
+      ],
+      "notes": [],
+      "aliases": [],
+      "groupId": "model-research",
+      "subgroupId": "released-models"
+    },
+    {
+      "id": "gemini-pro",
+      "name": "Gemini 1.5 Pro",
+      "meaning": "thing",
+      "definition": "A multimodal mixture-of-experts model described in 2024. Its long context lets a prompt include video, audio or large collections of text.",
+      "sources": [
+        {
+          "status": "verified",
+          "title": "Gemini 1.5: Unlocking multimodal understanding across millions of tokens of context",
+          "publisher": "arXiv",
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2403.05530"
+        }
+      ],
+      "parentTags": [
+        "language-models"
+      ],
+      "qa": [
+        {
+          "prompt": "Does a large context guarantee correct answers?",
+          "answer": "Capacity sets how much input fits. Retrieval and reasoning still need separate tests.",
+          "createdAt": "2026-12-17T12:00:00.000Z"
+        }
+      ],
+      "notes": [],
+      "aliases": [],
+      "groupId": "model-research",
+      "subgroupId": "released-models"
+    },
+    {
+      "id": "olmo-7b",
+      "name": "OLMo 7B",
+      "meaning": "thing",
+      "definition": "The original seven-billion-parameter OLMo model from 2024. Its release includes intermediate checkpoints, so a researcher can compare predictions before and after further pretraining.",
+      "sources": [
+        {
+          "status": "verified",
+          "title": "OLMo: Accelerating the Science of Language Models",
+          "publisher": "arXiv",
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2402.00838"
+        }
+      ],
+      "parentTags": [
+        "language-models"
+      ],
+      "qa": [
+        {
+          "prompt": "How could you track a new skill?",
+          "answer": "Evaluate the same held-out tasks at successive checkpoints.",
+          "createdAt": "2026-12-17T12:00:00.000Z"
+        }
+      ],
+      "notes": [],
+      "aliases": [],
+      "groupId": "model-research",
+      "subgroupId": "released-models"
+    },
+    {
+      "id": "bloom",
+      "name": "BLOOM 176B",
+      "meaning": "thing",
+      "definition": "The multilingual decoder-only model trained by BigScience on the ROOTS corpus. Its 176 billion parameters support text generation in natural and programming languages.",
+      "sources": [
+        {
+          "status": "verified",
+          "title": "BLOOM: A 176B-Parameter Open-Access Multilingual Language Model",
+          "publisher": "arXiv",
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2211.05100"
+        }
+      ],
+      "parentTags": [
+        "language-models"
+      ],
+      "qa": [
+        {
+          "prompt": "Why evaluate several languages separately?",
+          "answer": "An aggregate score can hide large differences across languages.",
+          "createdAt": "2026-12-17T12:00:00.000Z"
+        }
+      ],
+      "notes": [],
+      "aliases": [
+        "BLOOM"
+      ],
+      "groupId": "model-research",
+      "subgroupId": "released-models"
+    },
+    {
+      "id": "bigscience",
+      "name": "BigScience Workshop",
+      "meaning": "thing",
+      "definition": "The international collaboration that assembled ROOTS and trained BLOOM on the Jean Zay supercomputer in France.",
+      "sources": [
+        {
+          "status": "verified",
+          "title": "BLOOM: A 176B-Parameter Open-Access Multilingual Language Model",
+          "publisher": "arXiv",
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2211.05100"
+        }
+      ],
+      "parentTags": [
+        "research-projects"
+      ],
+      "qa": [
+        {
+          "prompt": "Which two outputs let you separate data from weights?",
+          "answer": "ROOTS contains text and BLOOM contains learned parameters.",
+          "createdAt": "2026-12-17T12:00:00.000Z"
+        }
+      ],
+      "notes": [],
+      "aliases": [
+        "BigScience"
+      ],
+      "groupId": "research-practice",
+      "subgroupId": "training-projects"
+    },
+    {
+      "id": "cai-study",
+      "name": "Constitutional AI study",
+      "meaning": "thing",
+      "definition": "Anthropic’s 2022 experiment trained assistants to revise harmful answers, then used AI comparisons guided by principles to train a preference model.",
+      "sources": [
+        {
+          "status": "verified",
+          "title": "Constitutional AI: Harmlessness from AI Feedback",
+          "publisher": "arXiv",
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2212.08073"
+        }
+      ],
+      "parentTags": [
+        "research-projects"
+      ],
+      "qa": [
+        {
+          "prompt": "How did supervision change between stages?",
+          "answer": "Revised examples supplied targets first. Comparisons later supplied a reward signal.",
+          "createdAt": "2026-12-17T12:00:00.000Z"
+        }
+      ],
+      "notes": [],
+      "aliases": [],
+      "groupId": "research-practice",
+      "subgroupId": "training-projects"
+    },
+    {
+      "id": "roots",
+      "name": "ROOTS",
+      "meaning": "thing",
+      "definition": "The multilingual corpus assembled for BLOOM. It combines material in 46 natural languages and 13 programming languages.",
+      "sources": [
+        {
+          "status": "verified",
+          "title": "BLOOM: A 176B-Parameter Open-Access Multilingual Language Model",
+          "publisher": "arXiv",
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2211.05100"
+        }
+      ],
+      "parentTags": [
+        "training-data"
+      ],
+      "qa": [
+        {
+          "prompt": "What does counting languages leave out?",
+          "answer": "It does not tell you how much text each language contributes.",
+          "createdAt": "2026-12-17T12:00:00.000Z"
+        }
+      ],
+      "notes": [],
+      "aliases": [],
+      "groupId": "research-practice",
+      "subgroupId": "corpora"
+    },
+    {
+      "id": "dolma",
+      "name": "Dolma",
+      "meaning": "thing",
+      "definition": "Ai2’s open pretraining corpus combines web pages, scientific papers, code and other sources into roughly three trillion tokens.",
+      "sources": [
+        {
+          "status": "verified",
+          "title": "Dolma: an Open Corpus of Three Trillion Tokens for Language Model Pretraining Research",
+          "publisher": "arXiv",
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2402.00159"
+        }
+      ],
+      "parentTags": [
+        "training-data"
+      ],
+      "qa": [
+        {
+          "prompt": "How could you test the value of code in the mix?",
+          "answer": "Compare runs with and without code at the same total token budget.",
+          "createdAt": "2026-12-17T12:00:00.000Z"
+        }
+      ],
+      "notes": [],
+      "aliases": [],
+      "groupId": "research-practice",
+      "subgroupId": "corpora"
+    },
+    {
+      "id": "c4",
+      "name": "C4",
+      "meaning": "thing",
+      "definition": "The Colossal Clean Crawled Corpus used in the original T5 experiments. Filtering English web pages from Common Crawl produced a large source of pretraining text.",
+      "sources": [
+        {
+          "status": "verified",
+          "title": "Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer",
+          "publisher": "arXiv",
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/1910.10683"
+        }
+      ],
+      "parentTags": [
+        "training-data"
+      ],
+      "qa": [
+        {
+          "prompt": "Why might filtering change model behavior?",
+          "answer": "Rules that reject pages change which writing styles survive.",
+          "createdAt": "2026-12-17T12:00:00.000Z"
+        }
+      ],
+      "notes": [],
+      "aliases": [
+        "Colossal Clean Crawled Corpus"
+      ],
+      "groupId": "research-practice",
+      "subgroupId": "corpora"
+    },
+    {
+      "id": "masked-lm",
+      "name": "Masked language modeling",
+      "meaning": "concept",
+      "definition": "Select token positions and train a model to recover the originals from a corrupted sequence. BERT can use context on both sides of a missing word.",
+      "sources": [
+        {
+          "status": "verified",
+          "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+          "publisher": "arXiv",
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/1810.04805"
+        }
+      ],
+      "parentTags": [
+        "training-methods"
+      ],
+      "qa": [
+        {
+          "prompt": "How does this differ from causal prediction?",
+          "answer": "A causal model cannot consult later words when predicting the next one.",
+          "createdAt": "2026-12-17T12:00:00.000Z"
+        }
+      ],
+      "notes": [],
+      "aliases": [],
+      "groupId": "research-practice",
+      "subgroupId": "training-strategies"
+    },
+    {
+      "id": "span-corruption",
+      "name": "Span corruption",
+      "meaning": "concept",
+      "definition": "Replace contiguous stretches of text with markers and train a decoder to generate the missing spans in order, as in T5.",
+      "sources": [
+        {
+          "status": "verified",
+          "title": "Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer",
+          "publisher": "arXiv",
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/1910.10683"
+        }
+      ],
+      "parentTags": [
+        "training-methods"
+      ],
+      "qa": [
+        {
+          "prompt": "What does a marker identify?",
+          "answer": "It pairs a gap in the input with a missing passage in the target.",
+          "createdAt": "2026-12-17T12:00:00.000Z"
+        }
+      ],
+      "notes": [],
+      "aliases": [],
+      "groupId": "research-practice",
+      "subgroupId": "training-strategies"
+    },
+    {
+      "id": "rlaif",
+      "name": "RL from AI feedback",
+      "meaning": "concept",
+      "definition": "Reinforcement learning from AI feedback uses model judgments to guide policy updates. One approach fits a reward model to AI rankings of alternative answers.",
+      "sources": [
+        {
+          "status": "verified",
+          "title": "Constitutional AI: Harmlessness from AI Feedback",
+          "publisher": "arXiv",
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2212.08073"
+        }
+      ],
+      "parentTags": [
+        "training-methods"
+      ],
+      "qa": [
+        {
+          "prompt": "How can a judge introduce errors?",
+          "answer": "A judge that favors longer answers may reward verbosity even when facts are wrong.",
+          "createdAt": "2026-12-17T12:00:00.000Z"
+        }
+      ],
+      "notes": [],
+      "aliases": [],
+      "groupId": "research-practice",
+      "subgroupId": "training-strategies"
+    },
+    {
+      "id": "humaneval",
+      "name": "HumanEval",
+      "meaning": "thing",
+      "definition": "OpenAI’s set of 164 handwritten Python programming problems. Unit tests check whether generated functions behave as specified.",
+      "sources": [
+        {
+          "status": "verified",
+          "title": "Evaluating Large Language Models Trained on Code",
+          "publisher": "arXiv",
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2107.03374"
+        }
+      ],
+      "parentTags": [
+        "evaluation-tools"
+      ],
+      "qa": [
+        {
+          "prompt": "Can two different programs both pass?",
+          "answer": "Yes. The tests evaluate behavior instead of matching a reference string.",
+          "createdAt": "2026-12-17T12:00:00.000Z"
+        }
+      ],
+      "notes": [],
+      "aliases": [],
+      "groupId": "research-practice",
+      "subgroupId": "benchmark-suites"
+    },
+    {
+      "id": "mmlu",
+      "name": "MMLU",
+      "meaning": "thing",
+      "definition": "A multiple-choice benchmark spanning 57 subjects, including history, law and mathematics. It measures how often a model selects the correct option.",
+      "sources": [
+        {
+          "status": "verified",
+          "title": "Measuring Massive Multitask Language Understanding",
+          "publisher": "arXiv",
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2009.03300"
+        }
+      ],
+      "parentTags": [
+        "evaluation-tools"
+      ],
+      "qa": [
+        {
+          "prompt": "Why inspect subject scores?",
+          "answer": "A strong overall result may conceal weak performance in a specialist field.",
+          "createdAt": "2026-12-17T12:00:00.000Z"
+        }
+      ],
+      "notes": [],
+      "aliases": [
+        "Massive Multitask Language Understanding"
+      ],
+      "groupId": "research-practice",
+      "subgroupId": "benchmark-suites"
+    },
+    {
+      "id": "gsm8k",
+      "name": "GSM8K",
+      "meaning": "thing",
+      "definition": "A collection of about 8,500 grade-school math word problems with worked solutions. The original study trained verifiers to rank candidate solutions.",
+      "sources": [
+        {
+          "status": "verified",
+          "title": "Training Verifiers to Solve Math Word Problems",
+          "publisher": "arXiv",
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2110.14168"
+        }
+      ],
+      "parentTags": [
+        "evaluation-tools"
+      ],
+      "qa": [
+        {
+          "prompt": "Why generate several solutions?",
+          "answer": "A verifier can select a promising answer when the first attempt fails.",
+          "createdAt": "2026-12-17T12:00:00.000Z"
+        }
+      ],
+      "notes": [],
+      "aliases": [],
+      "groupId": "research-practice",
+      "subgroupId": "benchmark-suites"
     }
   ]
 }

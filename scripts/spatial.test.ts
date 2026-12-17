@@ -290,8 +290,11 @@ test("ML demo separates every unrelated pair in radial, pinned and automatic lay
   assert.equal(demo.layout?.mode, "radial-groups");
   const model = await buildGraphModelWithLayout(demo);
   // Baseline from the same 86 cards in the former centered rows.
-  const occupied = model.points.size * 222 * 68;
-  const area = model.groups.reduce((sum, g) => sum + g.width * g.height, 0);
+  const originalGroups = model.groups.filter(g => !["model-research", "research-practice"].includes(g.id));
+  const originalCount = originalGroups.reduce((sum, g) => sum + g.concepts.length, 0);
+  assert.equal(originalCount, 86);
+  const occupied = originalCount * 222 * 68;
+  const area = originalGroups.reduce((sum, g) => sum + g.width * g.height, 0);
   assert.ok(area - occupied < (5301120 - occupied) * 0.7);
   const evaluation = model.groupById.get("evaluation-group")!;
   assert.ok(evaluation.width * evaluation.height < 1062 * 628 * 0.8);

@@ -1,6 +1,6 @@
 {
   "title": "Beginner path",
-  "completionPrompt": "You've visited all concepts. Try explaining how an email classifier and a language model both learn from predictions, then use the map to check your explanation.",
+  "completionPrompt": "Choose a model and explain who trained it, what it learned from and how you could test it. Follow the links to check your account.",
   "chapters": [
     {
       "id": "learn-from-examples",
@@ -278,6 +278,75 @@
         ],
         "correctIndex": 0,
         "reason": "Keys and values accumulate as the conversation grows. Fewer bits per stored number reduce that cost."
+      }
+    },
+    {
+      "id": "labs-and-models",
+      "title": "Match labs to releases",
+      "goal": "Identify the team behind a model and the evidence available for studying it.",
+      "conceptIds": [
+        "openai",
+        "meta-ai",
+        "deepmind",
+        "anthropic",
+        "ai2",
+        "instructgpt-175b",
+        "llama-2-chat",
+        "gemini-pro",
+        "olmo-7b",
+        "bloom"
+      ],
+      "check": {
+        "question": "Which release provides intermediate checkpoints to inspect learning?",
+        "answers": [
+          "HumanEval",
+          "OLMo 7B"
+        ],
+        "correctIndex": 1,
+        "reason": "OLMo published weights from multiple points in training. HumanEval supplies coding problems."
+      }
+    },
+    {
+      "id": "training-studies",
+      "title": "Trace a training run",
+      "goal": "Connect projects to the training signals and corpora they used.",
+      "conceptIds": [
+        "bigscience",
+        "cai-study",
+        "roots",
+        "dolma",
+        "c4",
+        "masked-lm",
+        "span-corruption",
+        "rlaif"
+      ],
+      "check": {
+        "question": "What supplied multilingual text for BLOOM?",
+        "answers": [
+          "ROOTS",
+          "HumanEval"
+        ],
+        "correctIndex": 0,
+        "reason": "BigScience assembled ROOTS for training, while HumanEval tests code generation."
+      }
+    },
+    {
+      "id": "choose-a-benchmark",
+      "title": "Choose a benchmark",
+      "goal": "Match a test to the behavior you want to measure.",
+      "conceptIds": [
+        "humaneval",
+        "mmlu",
+        "gsm8k"
+      ],
+      "check": {
+        "question": "Which test runs generated Python functions?",
+        "answers": [
+          "MMLU",
+          "HumanEval"
+        ],
+        "correctIndex": 1,
+        "reason": "HumanEval checks implementations with unit tests. MMLU uses multiple-choice questions."
       }
     }
   ]

@@ -909,6 +909,181 @@
       "direction": "none",
       "label": "complementary alignment signals",
       "explanation": "Preference learning captures subjective human judgments of helpfulness and style, while reward optimization with verifiers targets objectively checkable correctness."
+    },
+    {
+      "from": "openai",
+      "to": "instructgpt-175b",
+      "label": "trained",
+      "explanation": "OpenAI adapted a GPT-3 checkpoint using demonstrations followed by reward-based updates.",
+      "direction": "one"
+    },
+    {
+      "from": "meta-ai",
+      "to": "llama-2-chat",
+      "label": "released",
+      "explanation": "Meta published the dialogue model alongside the corresponding pretrained version.",
+      "direction": "one"
+    },
+    {
+      "from": "deepmind",
+      "to": "gemini-pro",
+      "label": "developed",
+      "explanation": "Google DeepMind evaluated its long-context model on text, video and audio.",
+      "direction": "one"
+    },
+    {
+      "from": "anthropic",
+      "to": "cai-study",
+      "label": "conducted",
+      "explanation": "Anthropic tested whether written principles could guide critiques of harmful responses.",
+      "direction": "one"
+    },
+    {
+      "from": "ai2",
+      "to": "olmo-7b",
+      "label": "released",
+      "explanation": "Ai2 published model weights together with the code and logs needed to study training.",
+      "direction": "one"
+    },
+    {
+      "from": "ai2",
+      "to": "dolma",
+      "label": "assembled",
+      "explanation": "Ai2 documented how it filtered and deduplicated multiple sources for pretraining.",
+      "direction": "one"
+    },
+    {
+      "from": "bigscience",
+      "to": "bloom",
+      "label": "trained",
+      "explanation": "The collaboration trained the multilingual model on Jean Zay.",
+      "direction": "one"
+    },
+    {
+      "from": "bigscience",
+      "to": "roots",
+      "label": "compiled",
+      "explanation": "Collaborators collected and documented multilingual sources for the training run.",
+      "direction": "one"
+    },
+    {
+      "from": "bloom",
+      "to": "roots",
+      "label": "trained on",
+      "explanation": "ROOTS supplied the sequences from which BLOOM learned to predict subsequent tokens.",
+      "direction": "one"
+    },
+    {
+      "from": "olmo-7b",
+      "to": "dolma",
+      "label": "trained on",
+      "explanation": "The original OLMo run sampled pretraining sequences from Dolma.",
+      "direction": "one"
+    },
+    {
+      "from": "instructgpt-175b",
+      "to": "rlhf",
+      "label": "aligned using",
+      "explanation": "Human rankings informed the reward used to improve instruction following.",
+      "direction": "one"
+    },
+    {
+      "from": "llama-2-chat",
+      "to": "fine-tuning",
+      "label": "adapted through",
+      "explanation": "Dialogue demonstrations helped adapt the pretrained network to conversational prompts.",
+      "direction": "one"
+    },
+    {
+      "from": "gemini-pro",
+      "to": "mixture-of-experts",
+      "label": "uses",
+      "explanation": "Routing activates a subset of the expert network for each input token.",
+      "direction": "one"
+    },
+    {
+      "from": "cai-study",
+      "to": "rlaif",
+      "label": "tested",
+      "explanation": "The reinforcement stage used preferences produced by a model applying written principles.",
+      "direction": "one"
+    },
+    {
+      "from": "rlaif",
+      "to": "reinforcement-learning",
+      "label": "is a form of",
+      "explanation": "Policy optimization uses rewards informed by an AI judge.",
+      "direction": "one"
+    },
+    {
+      "from": "rlaif",
+      "to": "reward-model",
+      "label": "can train a",
+      "explanation": "Ranked response pairs can teach a scorer to approximate the judge.",
+      "direction": "one"
+    },
+    {
+      "from": "masked-lm",
+      "to": "self-supervision",
+      "label": "is a form of",
+      "explanation": "The original tokens provide labels without new human annotation.",
+      "direction": "one"
+    },
+    {
+      "from": "span-corruption",
+      "to": "self-supervision",
+      "label": "is a form of",
+      "explanation": "Removed passages become the targets for reconstruction.",
+      "direction": "one"
+    },
+    {
+      "from": "span-corruption",
+      "to": "c4",
+      "label": "applied to",
+      "explanation": "T5 experiments formed reconstruction tasks by hiding spans of C4 text.",
+      "direction": "one"
+    },
+    {
+      "from": "dolma",
+      "to": "dataset",
+      "label": "is a",
+      "explanation": "The corpus is a concrete collection of documents prepared for training.",
+      "direction": "one"
+    },
+    {
+      "from": "openai",
+      "to": "humaneval",
+      "label": "introduced",
+      "explanation": "OpenAI researchers wrote programming tasks to assess the functional correctness of generated code.",
+      "direction": "one"
+    },
+    {
+      "from": "humaneval",
+      "to": "benchmark",
+      "label": "is a",
+      "explanation": "The fixed problems and tests allow comparisons at a specified number of attempts.",
+      "direction": "one"
+    },
+    {
+      "from": "mmlu",
+      "to": "accuracy",
+      "label": "scored by",
+      "explanation": "The fraction of correct multiple-choice answers measures performance.",
+      "direction": "one"
+    },
+    {
+      "from": "gsm8k",
+      "to": "verifier",
+      "label": "used to train a",
+      "explanation": "The original study used solutions to training problems to teach a model to rank candidate answers.",
+      "direction": "one"
+    },
+    {
+      "from": "bloom",
+      "to": "llm",
+      "label": "is a",
+      "explanation": "BLOOM generates text by predicting tokens with a large Transformer network.",
+      "direction": "one"
     }
   ]
 }

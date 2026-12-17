@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "slug": "ml-llm",
   "title": "Machine Learning & Large Language Models",
-  "subtitle": "Interactive field guide from data and loss functions to attention, alignment, and inference serving",
-  "scope": "Core concepts of machine learning and modern decoder-only large language models, from datasets and optimization through Transformer architecture, post-training alignment, compression, and serving.",
+  "subtitle": "From learning on examples to the labs, training runs and benchmarks behind language models",
+  "scope": "Core concepts of machine learning and modern decoder-only large language models, from datasets and optimization through Transformer architecture, post-training alignment, compression, and serving. Case studies connect these methods to research organizations, released models, training corpora and benchmarks.",
   "omissions": [
     "Computer vision architectures (CNNs, diffusion models)",
     "Classical probabilistic graphical models and tree-based ensembles",
@@ -12,7 +12,8 @@
   "learningGoals": [
     "Explain each concept independently from first principles without jargon",
     "Place concepts into broader categories and trace how they connect",
-    "Follow a complete learning path from raw data and loss functions to LLM training, alignment, and serving"
+    "Follow a complete learning path from raw data and loss functions to LLM training, alignment, and serving",
+    "Trace a released model to its creators and distinguish training material from evaluation tasks."
   ],
   "defaultConceptId": "llm",
   "extensionId": "ml-llm",
@@ -46,7 +47,8 @@
               "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
-          "notes": []
+          "notes": [],
+          "meaning": "concept"
         },
         {
           "id": "prediction-tasks",
@@ -71,7 +73,8 @@
               "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
-          "notes": []
+          "notes": [],
+          "meaning": "concept"
         },
         {
           "id": "learning-from-structure",
@@ -96,7 +99,8 @@
               "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
-          "notes": []
+          "notes": [],
+          "meaning": "concept"
         }
       ],
       "definition": "The raw examples, input features, target labels, and problem formulations that define what a machine learning system is asked to learn before any model is trained.",
@@ -119,7 +123,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "learning-math",
@@ -149,7 +154,8 @@
               "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
-          "notes": []
+          "notes": [],
+          "meaning": "concept"
         },
         {
           "id": "training",
@@ -179,7 +185,8 @@
                   "createdAt": "2026-12-13T18:00:00.000Z"
                 }
               ],
-              "notes": []
+              "notes": [],
+              "meaning": "concept"
             },
             {
               "id": "updates",
@@ -205,7 +212,8 @@
                   "createdAt": "2026-12-13T18:00:00.000Z"
                 }
               ],
-              "notes": []
+              "notes": [],
+              "meaning": "concept"
             }
           ],
           "definition": "The iterative optimization process that measures prediction errors and converts them into parameter updates across batches and epochs of training data.",
@@ -229,7 +237,8 @@
               "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
-          "notes": []
+          "notes": [],
+          "meaning": "concept"
         }
       ],
       "definition": "The mathematical machinery of training: parameterized neural networks, numerical loss functions, calculus-based gradients, and iterative optimizers that adjust weights to reduce error.",
@@ -253,7 +262,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "text-meaning",
@@ -283,7 +293,8 @@
               "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
-          "notes": []
+          "notes": [],
+          "meaning": "concept"
         },
         {
           "id": "meaning-retrieval",
@@ -309,7 +320,8 @@
               "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
-          "notes": []
+          "notes": [],
+          "meaning": "concept"
         },
         {
           "id": "sequence-structure",
@@ -335,7 +347,8 @@
               "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
-          "notes": []
+          "notes": [],
+          "meaning": "concept"
         }
       ],
       "definition": "The pipeline that converts raw human text into discrete token IDs, continuous geometric vectors, and position-aware sequences within a model's finite context window.",
@@ -359,7 +372,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "model-architecture",
@@ -389,7 +403,8 @@
               "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
-          "notes": []
+          "notes": [],
+          "meaning": "concept"
         },
         {
           "id": "attention-mechanics",
@@ -418,7 +433,8 @@
                   "createdAt": "2026-12-13T18:00:00.000Z"
                 }
               ],
-              "notes": []
+              "notes": [],
+              "meaning": "concept"
             },
             {
               "id": "rules-variants",
@@ -443,7 +459,8 @@
                   "createdAt": "2026-12-13T18:00:00.000Z"
                 }
               ],
-              "notes": []
+              "notes": [],
+              "meaning": "concept"
             }
           ],
           "definition": "The core mechanism that lets each token selectively gather relevant information from other tokens using query-key matching, value mixing, causal masking, and head-sharing variants.",
@@ -466,7 +483,8 @@
               "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
-          "notes": []
+          "notes": [],
+          "meaning": "concept"
         },
         {
           "id": "expert-routing",
@@ -491,7 +509,8 @@
               "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
-          "notes": []
+          "notes": [],
+          "meaning": "concept"
         }
       ],
       "definition": "The internal blueprint of modern language models: stacked Transformer blocks combining attention mechanisms, feed-forward layers, residual connections, and sparse expert routing.",
@@ -514,7 +533,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "language-generation",
@@ -544,7 +564,8 @@
               "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
-          "notes": []
+          "notes": [],
+          "meaning": "concept"
         },
         {
           "id": "token-scores",
@@ -570,7 +591,8 @@
               "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
-          "notes": []
+          "notes": [],
+          "meaning": "concept"
         },
         {
           "id": "decoding",
@@ -595,7 +617,8 @@
               "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
-          "notes": []
+          "notes": [],
+          "meaning": "concept"
         }
       ],
       "definition": "How a large language model learns from next-token prediction during pretraining and produces text at inference time by converting logits into probabilities and decoding tokens one by one.",
@@ -619,7 +642,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "model-refinement",
@@ -649,7 +673,8 @@
               "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
-          "notes": []
+          "notes": [],
+          "meaning": "concept"
         },
         {
           "id": "feedback",
@@ -678,7 +703,8 @@
                   "createdAt": "2026-12-13T18:00:00.000Z"
                 }
               ],
-              "notes": []
+              "notes": [],
+              "meaning": "concept"
             },
             {
               "id": "reward-optimization",
@@ -703,7 +729,8 @@
                   "createdAt": "2026-12-13T18:00:00.000Z"
                 }
               ],
-              "notes": []
+              "notes": [],
+              "meaning": "concept"
             }
           ],
           "definition": "Alignment and reasoning methods that improve a model from comparative preferences or verifiable outcome rewards rather than purely imitating fixed demonstrations.",
@@ -727,7 +754,8 @@
               "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
-          "notes": []
+          "notes": [],
+          "meaning": "concept"
         }
       ],
       "definition": "Post-training techniques—supervised fine-tuning, parameter-efficient adapters, distillation, and feedback-based alignment—that turn a raw pretrained predictor into a helpful, specialized assistant.",
@@ -751,7 +779,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "efficiency-memory",
@@ -781,7 +810,8 @@
               "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
-          "notes": []
+          "notes": [],
+          "meaning": "concept"
         },
         {
           "id": "attention-efficiency",
@@ -807,7 +837,8 @@
               "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
-          "notes": []
+          "notes": [],
+          "meaning": "concept"
         },
         {
           "id": "serving",
@@ -833,7 +864,8 @@
               "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
-          "notes": []
+          "notes": [],
+          "meaning": "concept"
         }
       ],
       "definition": "Systems and compression techniques—quantization, pruning, KV caching, FlashAttention, batching, and speculative decoding—that make large models faster and cheaper to run within real hardware limits.",
@@ -857,7 +889,8 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
     },
     {
       "id": "evaluation-group",
@@ -888,7 +921,8 @@
               "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
-          "notes": []
+          "notes": [],
+          "meaning": "concept"
         },
         {
           "id": "model-behavior",
@@ -914,7 +948,8 @@
               "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
-          "notes": []
+          "notes": [],
+          "meaning": "concept"
         },
         {
           "id": "quality-metrics",
@@ -939,7 +974,8 @@
               "createdAt": "2026-12-13T18:00:00.000Z"
             }
           ],
-          "notes": []
+          "notes": [],
+          "meaning": "concept"
         }
       ],
       "definition": "The discipline of testing whether a model truly generalizes to unseen data—using held-out splits, standardized benchmarks, quantitative metrics, and checks for overfitting or hallucination.",
@@ -962,7 +998,222 @@
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
-      "notes": []
+      "notes": [],
+      "meaning": "concept"
+    },
+    {
+      "id": "model-research",
+      "name": "Labs & releases",
+      "meaning": "concept",
+      "definition": "Model research brings together teams that train networks and publish artifacts such as weights, training logs and code.",
+      "sources": [
+        {
+          "status": "verified",
+          "title": "OLMo: Accelerating the Science of Language Models",
+          "publisher": "arXiv",
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2402.00838"
+        }
+      ],
+      "parentTags": [
+        "research-outputs"
+      ],
+      "qa": [
+        {
+          "prompt": "What can a training log show that final weights cannot?",
+          "answer": "A loss curve records how predictions changed over successive updates.",
+          "createdAt": "2026-12-17T12:00:00.000Z"
+        }
+      ],
+      "notes": [],
+      "color": "#e48e64",
+      "subgroups": [
+        {
+          "id": "ai-labs",
+          "name": "AI research labs",
+          "meaning": "concept",
+          "definition": "Research teams develop and test models. One team can publish several models with different architectures and training objectives.",
+          "sources": [
+            {
+              "status": "verified",
+              "title": "Gemini 1.5: Unlocking multimodal understanding across millions of tokens of context",
+              "publisher": "arXiv",
+              "kind": "paper",
+              "url": "https://arxiv.org/abs/2403.05530"
+            }
+          ],
+          "parentTags": [
+            "research-organizations"
+          ],
+          "qa": [
+            {
+              "prompt": "Why record both lab and model?",
+              "answer": "The lab identifies the developer, while a release identifies the system tested.",
+              "createdAt": "2026-12-17T12:00:00.000Z"
+            }
+          ],
+          "notes": []
+        },
+        {
+          "id": "released-models",
+          "name": "Model releases",
+          "meaning": "concept",
+          "definition": "A particular release fixes choices such as parameter count and training stage, allowing other researchers to identify which model produced a result.",
+          "sources": [
+            {
+              "status": "verified",
+              "title": "Llama 2: Open Foundation and Fine-Tuned Chat Models",
+              "publisher": "arXiv",
+              "kind": "paper",
+              "url": "https://arxiv.org/abs/2307.09288"
+            }
+          ],
+          "parentTags": [
+            "language-models"
+          ],
+          "qa": [
+            {
+              "prompt": "Is a family name enough to reproduce a score?",
+              "answer": "Size and tuning can differ between members of one family.",
+              "createdAt": "2026-12-17T12:00:00.000Z"
+            }
+          ],
+          "notes": []
+        }
+      ]
+    },
+    {
+      "id": "research-practice",
+      "name": "Training & evaluation studies",
+      "meaning": "concept",
+      "definition": "Training studies connect a learning procedure to specific data and a way to measure the resulting behavior.",
+      "sources": [
+        {
+          "status": "verified",
+          "title": "OLMo: Accelerating the Science of Language Models",
+          "publisher": "arXiv",
+          "kind": "paper",
+          "url": "https://arxiv.org/abs/2402.00838"
+        }
+      ],
+      "parentTags": [
+        "research-resources"
+      ],
+      "qa": [
+        {
+          "prompt": "What would you hold fixed to compare two corpora?",
+          "answer": "Use the same architecture, token budget and evaluation protocol.",
+          "createdAt": "2026-12-17T12:00:00.000Z"
+        }
+      ],
+      "notes": [],
+      "color": "#a2bf58",
+      "subgroups": [
+        {
+          "id": "training-projects",
+          "name": "Training projects",
+          "meaning": "concept",
+          "definition": "Coordinated experiments that select data, allocate compute and produce models under documented conditions.",
+          "sources": [
+            {
+              "status": "verified",
+              "title": "BLOOM: A 176B-Parameter Open-Access Multilingual Language Model",
+              "publisher": "arXiv",
+              "kind": "paper",
+              "url": "https://arxiv.org/abs/2211.05100"
+            }
+          ],
+          "parentTags": [
+            "research-projects"
+          ],
+          "qa": [
+            {
+              "prompt": "Why document a run separately from its model?",
+              "answer": "The process includes choices about data and optimization that the final weights alone cannot reveal.",
+              "createdAt": "2026-12-17T12:00:00.000Z"
+            }
+          ],
+          "notes": []
+        },
+        {
+          "id": "corpora",
+          "name": "Training corpora",
+          "meaning": "concept",
+          "definition": "Collections of text selected and processed for learning. Their source mix influences which patterns a language model sees most often.",
+          "sources": [
+            {
+              "status": "verified",
+              "title": "Dolma: an Open Corpus of Three Trillion Tokens for Language Model Pretraining Research",
+              "publisher": "arXiv",
+              "kind": "paper",
+              "url": "https://arxiv.org/abs/2402.00159"
+            }
+          ],
+          "parentTags": [
+            "training-data"
+          ],
+          "qa": [
+            {
+              "prompt": "Why remove duplicates?",
+              "answer": "Repeated passages can receive disproportionate weight during training.",
+              "createdAt": "2026-12-17T12:00:00.000Z"
+            }
+          ],
+          "notes": []
+        },
+        {
+          "id": "training-strategies",
+          "name": "Training strategies",
+          "meaning": "concept",
+          "definition": "Procedures that turn raw text or feedback into targets for a learning algorithm.",
+          "sources": [
+            {
+              "status": "verified",
+              "title": "Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer",
+              "publisher": "arXiv",
+              "kind": "paper",
+              "url": "https://arxiv.org/abs/1910.10683"
+            }
+          ],
+          "parentTags": [
+            "training-methods"
+          ],
+          "qa": [
+            {
+              "prompt": "How can raw text provide a target?",
+              "answer": "Hide part of it and use the original passage as the answer.",
+              "createdAt": "2026-12-17T12:00:00.000Z"
+            }
+          ],
+          "notes": []
+        },
+        {
+          "id": "benchmark-suites",
+          "name": "Benchmark suites",
+          "meaning": "concept",
+          "definition": "Standardized collections of tasks with scoring rules for comparing models under a common protocol.",
+          "sources": [
+            {
+              "status": "verified",
+              "title": "Evaluating Large Language Models Trained on Code",
+              "publisher": "arXiv",
+              "kind": "paper",
+              "url": "https://arxiv.org/abs/2107.03374"
+            }
+          ],
+          "parentTags": [
+            "evaluation-tools"
+          ],
+          "qa": [
+            {
+              "prompt": "Why report the scoring protocol?",
+              "answer": "Changing the number of attempts can change the score even with identical weights.",
+              "createdAt": "2026-12-17T12:00:00.000Z"
+            }
+          ],
+          "notes": []
+        }
+      ]
     }
   ]
 }

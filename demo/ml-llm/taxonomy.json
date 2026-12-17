@@ -435,6 +435,22 @@
       ]
     },
     {
+      "id": "research-organizations",
+      "parents": []
+    },
+    {
+      "id": "research-outputs",
+      "parents": []
+    },
+    {
+      "id": "research-projects",
+      "parents": []
+    },
+    {
+      "id": "research-resources",
+      "parents": []
+    },
+    {
       "id": "scoring-models",
       "parents": [
         "machine-learning-models"

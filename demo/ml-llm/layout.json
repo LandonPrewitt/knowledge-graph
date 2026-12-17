@@ -56,6 +56,20 @@
         0
       ],
       "anchorConceptId": "evaluation"
+    },
+    "model-research": {
+      "grid": [
+        3,
+        1
+      ],
+      "anchorConceptId": "olmo-7b"
+    },
+    "research-practice": {
+      "grid": [
+        3,
+        0
+      ],
+      "anchorConceptId": "dolma"
     }
   }
 }
