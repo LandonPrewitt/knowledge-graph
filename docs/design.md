@@ -110,7 +110,7 @@ Never let the interface change abruptly. Animate elements smoothly when they mov
 
 ## 2. Prototype choices we can change
 
-The current map has 86 concepts, 120 relationships, eight spatial groups and a 12-chapter path. These counts describe one subject. They are not targets for future mind maps.
+The ML and LLM demo has 89 concepts and 18 real-world examples across 10 groups and 28 subgroups, with 155 relationships and a 15-chapter path. The connection filter shows all connections, only concept pairs, or only thing pairs. Mixed pairs appear only in the full view.
 
 The interface uses a searchable, zoomable canvas, a focused view of incoming and outgoing connections, a side panel, group shortcuts, tag filtering and a way to return to the full map. Each term has a short question and answer. Color helps identify groups, while text labels convey the same information.
 
