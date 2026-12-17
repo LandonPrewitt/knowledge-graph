@@ -86,7 +86,6 @@ import { SearchIcon } from "./components/icons/search";
 import { SquarePenIcon } from "./components/icons/square-pen";
 import { TrashIcon } from "./components/icons/trash";
 import { UndoIcon } from "./components/icons/undo";
-import { WaypointsIcon } from "./components/icons/waypoints";
 import { XIcon } from "./components/icons/x";
 import { ZoomInIcon } from "./components/icons/zoom-in";
 import { ZoomOutIcon } from "./components/icons/zoom-out";
@@ -1447,7 +1446,6 @@ export default function Graph({
           <h2 className={heading}>{headingName(selected.id)}</h2>
           {nodeActions(false)}
         </div>
-        <small className={meta}>{selected.meaning === "thing" ? "Thing" : "Concept"} ? Single item</small>
         <p
           className={cn(
             reading,
@@ -1653,7 +1651,6 @@ export default function Graph({
           </h2>
           {selectedGroup && nodeActions(true)}
         </div>
-        {selectedGroup && <small className={meta}>{selectedGroup.meaning === "thing" ? "Thing" : "Concept"} ? Group</small>}
         {selectedGroup?.definition && (
           <p className={cn(reading, "leading-normal")}>{selectedGroup.definition}</p>
         )}
@@ -1742,7 +1739,7 @@ export default function Graph({
     ? { key: "clear", icon: XIcon, label: tag.startsWith("@") ? "Clear group" : "Clear tag" }
     : focus
       ? { key: "locate", icon: LocateIcon, label: "Locate in map" }
-      : { key: "focus", icon: WaypointsIcon, label: "Focus connections" };
+      : null;
 
   // Panning and zooming re-render Graph on every frame. These parts of the page do not
   // depend on the camera, the viewport size or the hovered concept, so they are built once
@@ -1894,23 +1891,24 @@ export default function Graph({
           />
           <IconButton icon={EarthIcon} label="Show the whole map" caption="Whole map" size="lg" onClick={() => overview()} />
           <AnimatePresence mode="popLayout" initial={false}>
-            <motion.span
-              key={contextAction.key}
-              className="inline-flex"
-              initial={{ opacity: 0, scale: 0.85 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.85 }}
-              transition={{ duration: 0.18 }}
-            >
-              <IconButton
-                icon={contextAction.icon}
-                label={contextAction.label}
-                caption={tag ? true : focus ? "Locate" : "Focus"}
-                size="lg"
-                disabled={!chosen && !tag}
-                onClick={() => (tag ? deselect() : focus ? leaveFocus() : open(chosen))}
-              />
-            </motion.span>
+            {contextAction && (
+              <motion.span
+                key={contextAction.key}
+                className="inline-flex"
+                initial={{ opacity: 0, scale: 0.85 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.85 }}
+                transition={{ duration: 0.18 }}
+              >
+                <IconButton
+                  icon={contextAction.icon}
+                  label={contextAction.label}
+                  caption={tag ? true : "Locate"}
+                  size="lg"
+                  onClick={() => (tag ? deselect() : leaveFocus())}
+                />
+              </motion.span>
+            )}
           </AnimatePresence>
         </div>
     </>
