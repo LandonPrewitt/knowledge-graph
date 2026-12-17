@@ -128,8 +128,8 @@ const nodeClassStill = nodeClass + "transition-opacity duration-150 ease-out";
 const nodeClassMoving =
   nodeClass + "transition-[opacity,transform] duration-[220ms] ease-out motion-reduce:transition-opacity";
 // Map and toolbar heights: the map and the panel share the space under the header.
-const paneHeight = "h-[max(510px,calc(100dvh-355px))]";
-const paneHeightTall = "min-[881px]:h-[max(510px,calc(100dvh-482px))]";
+const paneHeight = "h-[max(510px,calc(100dvh-275px))]";
+const paneHeightTall = "min-[881px]:h-[max(510px,calc(100dvh-402px))]";
 
 function neighborhood(model: GraphModel, conceptId: string) {
   const coords = new Map<string, Point>([[conceptId, { x: 0, y: 0 }]]);
@@ -1070,6 +1070,7 @@ export default function Graph({
     });
     observer.observe(el);
     const wheel = (e: WheelEvent) => {
+      if (e.target instanceof Element && e.target.closest("input, select, button")) return;
       e.preventDefault();
       if (gesture.drag.current) return;
       const r = el.getBoundingClientRect();
@@ -1811,10 +1812,10 @@ export default function Graph({
         </div>
     </>
   ), stillDeps);
-  const headerEnd = useMemo(() => (
+  const mapControls = useMemo(() => (
     <>
-        <div aria-hidden="true" className="h-0 basis-full" />
-        <div className="relative w-[min(100%,340px)]">
+      <div className="pointer-events-auto col-span-full row-start-2 mx-auto flex w-full max-w-[540px] items-center gap-2 @[800px]:col-span-1 @[800px]:col-start-2 @[800px]:row-start-1">
+        <div className="relative min-w-0 flex-1 rounded-xl bg-surface shadow-raised">
           <SearchIcon
             size={18}
             aria-hidden="true"
@@ -1848,68 +1849,66 @@ export default function Graph({
               if (e.key === "Escape") search("");
             }}
             className="m-0 block h-10 w-full cursor-text rounded-xl pl-9 text-base"
-            listClassName="max-h-[55vh]"
+            listClassName="max-h-[55vh] max-w-[calc(100vw-16px)]"
           />
         </div>
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Map view">
-          <select
-            aria-label="Filter connections"
-            className="h-10 cursor-pointer rounded-control border border-line bg-surface px-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent"
-            value={connectionFilter}
-            onChange={(event) => {
-              const next = event.target.value as ConnectionFilter;
-              setConnectionFilter(next);
-              peek("");
-              if (focus) frame([...neighborhood(filterConnections(display, next), focus).values()], 0, true);
-            }}
-          >
-            <option value="all">All connections</option>
-            <option value="concept">Concept to concept</option>
-            <option value="thing">Thing to thing</option>
-          </select>
-          <IconButton
-            icon={onlySelected ? EyeOffIcon : EyeIcon}
-            label="Selected links only"
-            caption
-            tooltip="Show only links touching the selected term"
-            size="lg"
-            pressed={onlySelected}
-            onClick={() => {
-              restrict(!onlySelected);
-              peek("");
-            }}
-          />
-          <IconButton
-            icon={LocateIcon}
-            label="Auto-focus"
-            caption
-            tooltip="Auto-focus: pan and zoom when selecting groups, selecting a node again, or clearing the selection"
-            size="lg"
-            pressed={autoFocus}
-            onClick={() => onChangeAutoFocus(!autoFocus)}
-          />
-          <IconButton icon={MaximizeIcon} label="Show the whole map" caption="Whole map" size="lg" onClick={() => overview()} />
-          <AnimatePresence mode="popLayout" initial={false}>
-            {contextAction && (
-              <motion.span
-                key={contextAction.key}
-                className="inline-flex"
-                initial={{ opacity: 0, scale: 0.85 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.85 }}
-                transition={{ duration: 0.18 }}
-              >
-                <IconButton
-                  icon={contextAction.icon}
-                  label={contextAction.label}
-                  caption={tag ? true : "Locate"}
-                  size="lg"
-                  onClick={() => (tag ? deselect() : leaveFocus())}
-                />
-              </motion.span>
-            )}
-          </AnimatePresence>
-        </div>
+        <select
+          aria-label="Filter connections"
+          className="h-10 max-w-[46%] cursor-pointer shadow-raised rounded-control border border-line bg-surface px-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent"
+          value={connectionFilter}
+          onChange={(event) => {
+            const next = event.target.value as ConnectionFilter;
+            setConnectionFilter(next);
+            peek("");
+            if (focus) frame([...neighborhood(filterConnections(display, next), focus).values()], 0, true);
+          }}
+        >
+          <option value="all">All connections</option>
+          <option value="concept">Concept to concept</option>
+          <option value="thing">Thing to thing</option>
+        </select>
+      </div>
+      <div className={cn(toolCluster, "pointer-events-auto col-start-2 row-start-1 justify-self-end @[800px]:col-start-3")} role="group" aria-label="Map view">
+        <IconButton
+          icon={onlySelected ? EyeOffIcon : EyeIcon}
+          label="Selected links only"
+          tooltip="Show only links touching the selected term"
+          variant="ghost" tooltipSide="bottom"
+          pressed={onlySelected}
+          onClick={() => {
+            restrict(!onlySelected);
+            peek("");
+          }}
+        />
+        <IconButton
+          icon={LocateIcon}
+          label="Auto-focus"
+          tooltip="Auto-focus: pan and zoom when selecting groups, selecting a node again, or clearing the selection"
+          variant="ghost" tooltipSide="bottom"
+          pressed={autoFocus}
+          onClick={() => onChangeAutoFocus(!autoFocus)}
+        />
+        <IconButton icon={MaximizeIcon} label="Show the whole map" variant="ghost" tooltipSide="bottom" onClick={() => overview()} />
+        <AnimatePresence mode="popLayout" initial={false}>
+          {contextAction && (
+            <motion.span
+              key={contextAction.key}
+              className="inline-flex"
+              initial={{ opacity: 0, scale: 0.85 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.85 }}
+              transition={{ duration: 0.18 }}
+            >
+              <IconButton
+                icon={contextAction.icon}
+                label={contextAction.label}
+                variant="ghost" tooltipSide="bottom"
+                onClick={() => (tag ? deselect() : leaveFocus())}
+              />
+            </motion.span>
+          )}
+        </AnimatePresence>
+      </div>
     </>
   ), [...stillDeps, display]);
   const pathBar = useMemo(() => (
@@ -2176,10 +2175,9 @@ export default function Graph({
 
   return (
     <div className="atlas">
-      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface/70 px-4 py-3 max-[880px]:p-2">
+      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface/70 px-3 py-2 max-[880px]:p-2">
         {headerStart}
         {journey.start}
-        {headerEnd}
       </div>
       {notice && !saveError && (
         <div role="status" className="pointer-events-none fixed bottom-5 left-1/2 z-50 max-w-[90vw] -translate-x-1/2 rounded-card border border-line bg-surface px-4 py-3 text-sm wrap-anywhere text-ink shadow-popover">
@@ -2638,35 +2636,40 @@ export default function Graph({
               </motion.div>
             )}
           </AnimatePresence>
-          <div className="absolute top-3.5 left-3.5 flex gap-2">
-            <div className={toolCluster} role="group" aria-label="View history">
-              <IconButton icon={ArrowLeftIcon} label="Back" tooltipSide="bottom" variant="ghost"
-                disabled={navigationDisabled || !last} onClick={() => navigate("back")} />
-              <IconButton icon={ArrowRightIcon} label="Forward" tooltipSide="bottom" variant="ghost"
-                disabled={navigationDisabled || !history.forward.length} onClick={() => navigate("forward")} />
+          <div className="@container pointer-events-none absolute inset-x-3.5 top-3.5">
+            <div className="grid grid-cols-[1fr_auto] items-start gap-2 @[800px]:grid-cols-[minmax(160px,1fr)_minmax(0,540px)_minmax(160px,1fr)]">
+              <div className="col-start-1 row-start-1 flex flex-wrap gap-2 [&>*]:pointer-events-auto">
+                <div className={toolCluster} role="group" aria-label="View history">
+                  <IconButton icon={ArrowLeftIcon} label="Back" tooltipSide="bottom" variant="ghost"
+                    disabled={navigationDisabled || !last} onClick={() => navigate("back")} />
+                  <IconButton icon={ArrowRightIcon} label="Forward" tooltipSide="bottom" variant="ghost"
+                    disabled={navigationDisabled || !history.forward.length} onClick={() => navigate("forward")} />
+                </div>
+                {canEdit && <div className={toolCluster} role="group" aria-label="Move history">
+                  <IconButton
+                    icon={UndoIcon}
+                    label="Undo move"
+                    tooltip="Undo move (Ctrl or ⌘ + Z)"
+                    tooltipSide="bottom"
+                    variant="ghost"
+                    disabled={!canModifyMap || !moves.undo.length}
+                    aria-keyshortcuts="Control+Z Meta+Z"
+                    onClick={() => step("undo")}
+                  />
+                  <IconButton
+                    icon={RedoIcon}
+                    label="Redo move"
+                    tooltip="Redo move (Ctrl or ⌘ + Shift + Z, or Ctrl + Y)"
+                    tooltipSide="bottom"
+                    variant="ghost"
+                    disabled={!canModifyMap || !moves.redo.length}
+                    aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
+                    onClick={() => step("redo")}
+                  />
+                </div>}
+              </div>
+              {mapControls}
             </div>
-            {canEdit && <div className={toolCluster} role="group" aria-label="Move history">
-              <IconButton
-                icon={UndoIcon}
-                label="Undo move"
-                tooltip="Undo move (Ctrl or ⌘ + Z)"
-                tooltipSide="bottom"
-                variant="ghost"
-                disabled={!canModifyMap || !moves.undo.length}
-                aria-keyshortcuts="Control+Z Meta+Z"
-                onClick={() => step("undo")}
-              />
-              <IconButton
-                icon={RedoIcon}
-                label="Redo move"
-                tooltip="Redo move (Ctrl or ⌘ + Shift + Z, or Ctrl + Y)"
-                tooltipSide="bottom"
-                variant="ghost"
-                disabled={!canModifyMap || !moves.redo.length}
-                aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
-                onClick={() => step("redo")}
-              />
-            </div>}
           </div>
           <div className={cn(toolCluster, "absolute bottom-3.5 left-3.5")}>
             <IconButton icon={ZoomOutIcon} label="Zoom out" variant="ghost" onClick={() => zoomStep(0.78)} />
