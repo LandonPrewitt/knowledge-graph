@@ -8,14 +8,14 @@
  * its group color) and the tokens follow.
  *
  *   Token (utility)      CSS variable   Light     Dark      Use for
- *   canvas               --bg           #f6f7f3   #0c1114   page background
- *   surface              --plane        #fff      #11191d   cards, panels, controls, popups
- *   ink                  --ink          #142622   #eef5f3   main text
- *   muted                --muted        #536560   #a4b4b9   secondary text, idle icons
- *   line                 --line         #d5ded8   #29353c   borders, dividers
- *   accent               --mint         #087861   #70e7c2   primary action, active, focus ring
+ *   canvas               --bg           #f4f2eb   #151a1c   page background
+ *   surface              --plane        #fff      #202729   cards, panels, controls, popups
+ *   ink                  --ink          #202c31   #eef5f3   main text
+ *   muted                --muted        #525e63   #a4b4b9   secondary text, idle icons
+ *   line                 --line         #d5d5cc   #3d484a   borders, dividers
+ *   accent               --mint         #14645e   #87d7c5   primary action, active, focus ring
  *   on-accent            --inverse      #fff      #0d1817   text/icons on an accent fill
- *   secondary            --iris         #7460cf   #ac9aff   second accent (challenges, blanks)
+ *   secondary            --iris         #406185   #a7c7ea   second accent (challenges, blanks)
  *   warning              --gold         #b96412   #ffc070   caution
  *   danger               --danger       #c93b3b   #c93b3b   destructive fill
  *   danger-soft          --danger-soft  #e06c75   #e06c75   destructive text/border on plain bg
@@ -25,7 +25,7 @@
  *   The default Tailwind palette (red-500, slate-200, ...) is removed on purpose.
  *
  *   font-sans  "Segoe UI" stack (UI)    font-serif  Georgia (reading)    font-mono  Consolas
- *   rounded-control 9px (buttons, inputs)   rounded-card 10px (panels, popups)
+ *   rounded-control 6px (buttons, inputs)   rounded-card 8px (panels, popups)
  *   shadow-popover (floating panels)        shadow-raised (small lifted chips)
  *   ease-fluid  cubic-bezier(0.22, 1, 0.36, 1); the plain `transition` utility already
  *   uses it with a 200ms duration.
@@ -58,11 +58,11 @@
     Consolas, ui-monospace, SFMono-Regular, Menlo, Monaco, "Liberation Mono",
     "Courier New", monospace;
 
-  --radius-control: 9px;
-  --radius-card: 10px;
+  --radius-control: 6px;
+  --radius-card: 8px;
 
-  --shadow-popover: 0 12px 32px #0003;
-  --shadow-raised: 0 1px 4px #0002;
+  --shadow-popover: 0 4px 10px #101d2410, 0 16px 40px #101d2420;
+  --shadow-raised: 0 2px 4px #101d240a, 0 6px 18px #101d2410;
 
   --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
   --default-transition-duration: 200ms;
@@ -86,13 +86,13 @@
 
 @layer base {
   :root {
-    --bg: #f6f7f3;
+    --bg: #f4f2eb;
     --plane: #fff;
-    --ink: #142622;
-    --muted: #536560;
-    --line: #d5ded8;
-    --mint: #087861;
-    --iris: #7460cf;
+    --ink: #202c31;
+    --muted: #525e63;
+    --line: #d5d5cc;
+    --mint: #14645e;
+    --iris: #406185;
     --gold: #b96412;
     --inverse: #fff;
     --danger: #c93b3b;
@@ -105,13 +105,13 @@
   }
 
   .dark {
-    --bg: #0c1114;
-    --plane: #11191d;
+    --bg: #151a1c;
+    --plane: #202729;
     --ink: #eef5f3;
     --muted: #a4b4b9;
-    --line: #29353c;
-    --mint: #70e7c2;
-    --iris: #ac9aff;
+    --line: #3d484a;
+    --mint: #87d7c5;
+    --iris: #a7c7ea;
     --gold: #ffc070;
     --inverse: #0d1817;
   }

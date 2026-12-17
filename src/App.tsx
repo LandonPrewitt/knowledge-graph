@@ -124,10 +124,10 @@ function TabButton({
       }}
       onBlur={() => iconRef.current?.stopAnimation()}
       className={cn(
-        "relative -mb-px flex cursor-pointer items-center rounded-t-control border-0 bg-transparent p-3 font-sans text-base font-semibold text-muted transition",
+        "relative -mb-px flex cursor-pointer items-center rounded-t-control border-0 bg-transparent gap-2 px-4 py-2.5 font-sans text-sm font-semibold text-muted transition",
         "hover:bg-accent/7 hover:text-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
         "max-[900px]:p-[7px] max-[900px]:text-sm",
-        active && "text-accent",
+        active && "bg-accent/7 text-accent",
       )}
     >
       {Icon && <Icon ref={iconRef} size={20} aria-hidden="true" className="pointer-events-none" />}
@@ -457,16 +457,19 @@ export default function App() {
       className={cn(
         "lab min-h-screen bg-canvas font-sans text-[17px] leading-[1.48] text-ink transition-[padding] duration-300",
         isMap
-          ? "px-[2.6vw] pt-5 pb-8 max-[1250px]:pt-[70px]"
-          : "px-[5vw] pt-8 pb-[100px] max-[1200px]:px-[4vw] max-[1200px]:py-[72px]",
+          ? "px-[2.6vw] pt-5 pb-8 max-[880px]:pt-4"
+          : "px-[5vw] pt-8 pb-[100px] max-[1200px]:px-[4vw] max-[1200px]:py-5",
       )}
     >
       <div className={cn("mx-auto transition-[max-width] duration-300", isMap ? "max-w-full" : "max-w-[1520px]")}>
         <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 font-sans tracking-normal normal-case">
-          <div className="flex items-center gap-3 font-mono text-sm leading-normal tracking-[0.12em] text-muted uppercase max-[900px]:text-[11px]">
-            <span aria-hidden="true" className="font-sans text-[34px] leading-none text-accent">
-              ◈
-            </span>
+          <div className="flex items-center gap-2.5 font-serif text-[26px] leading-tight tracking-[-0.045em]">
+            <svg aria-hidden="true" className="size-8 text-accent" viewBox="0 0 32 32" fill="currentColor">
+              <path d="M5 16h6c7 0 3-10 12-10M11 16c7 0 3 10 12 10" fill="none" stroke="currentColor" strokeWidth="2" />
+              <circle cx="5" cy="16" r="4" />
+              <circle cx="25" cy="6" r="4" />
+              <circle cx="25" cy="26" r="4" />
+            </svg>
             My Mind Map
           </div>
           <div className="flex flex-wrap items-center gap-2 text-sm leading-[1.3]">
@@ -552,8 +555,8 @@ export default function App() {
         <nav
           aria-label="Views"
           className={cn(
-            "flex flex-wrap items-center gap-[3px] border-b border-line transition-[margin] duration-300",
-            isMap ? "mt-[13px] mb-[18px] max-[880px]:gap-0" : "mt-[22px] mb-[34px]",
+            "flex flex-wrap items-center gap-[3px] max-[880px]:flex-nowrap max-[880px]:overflow-x-auto max-[880px]:whitespace-nowrap max-[880px]:[&>button]:shrink-0 border-b border-line transition-[margin] duration-300",
+            isMap ? "mt-4 mb-3 max-[880px]:gap-0" : "mt-[22px] mb-[34px]",
           )}
         >
           <TabButton

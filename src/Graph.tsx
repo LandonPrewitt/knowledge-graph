@@ -105,16 +105,17 @@ const prefersReducedMotion = () =>
  * every child component follows the group color in both themes.
  */
 const folioTint =
-  "[--ink:#322622] [--muted:#78614f] [--plane:color-mix(in_srgb,var(--group-color)_6%,#fffcf7)] " +
+  "[--ink:#322622] [--muted:#665748] [--plane:color-mix(in_srgb,var(--group-color)_6%,#fffcf7)] " +
   "[--mint:color-mix(in_srgb,var(--group-color)_46%,#18130f)] [--line:color-mix(in_srgb,var(--mint)_25%,var(--plane))] " +
   "dark:[--ink:#f7eddb] dark:[--muted:#c5b5a1] dark:[--plane:color-mix(in_srgb,var(--group-color)_6%,#141516)] " +
-  "dark:[--mint:var(--group-color)] dark:[--line:color-mix(in_srgb,var(--mint)_22%,var(--plane))]";
+  "dark:[--mint:color-mix(in_srgb,var(--group-color)_68%,white)] dark:[--line:color-mix(in_srgb,var(--mint)_22%,var(--plane))]";
 const eyebrow =
   "font-sans text-[11px] font-semibold leading-[1.3] tracking-[0.09em] uppercase text-accent";
 const heading =
   "m-0 mt-[17px] mb-3 font-serif text-[clamp(30px,10cqi,44px)] leading-[1.1] font-normal italic tracking-[-0.03em] text-ink";
 const categoryHeading = "text-[clamp(24px,7.5cqi,36px)]";
-const reading = "m-0 max-w-none font-serif text-[15px] leading-[1.62] text-ink";
+const toolCluster = "flex items-center gap-0.5 rounded-card border border-line bg-surface p-[3px] shadow-raised";
+const reading = "m-0 max-w-none font-serif text-base leading-[1.65] text-ink";
 const meta = "font-mono text-sm text-muted";
 // Map element classes, built once: the map renders them for every node on every frame.
 const boxRectClass =
@@ -1708,7 +1709,7 @@ export default function Graph({
   const headerStart = useMemo(() => (
     <>
         <div className="mr-auto min-w-0 max-[880px]:w-full">
-          <h1 className="m-0 mb-[5px] text-[34px] leading-[1.1] font-semibold tracking-[-0.035em] text-ink">
+          <h1 className="m-0 mb-[5px] font-serif text-[clamp(24px,2.3vw,34px)] leading-[1.1] font-normal tracking-[-0.035em] text-ink">
             {model.subject.title}
           </h1>
           <span className="text-sm text-muted">
@@ -1923,7 +1924,7 @@ export default function Graph({
             <div
               role="group"
               aria-label="Link direction key"
-              className="flex items-center gap-0.5 rounded-xl border border-line bg-surface p-[3px]"
+              className={toolCluster}
             >
               <DirectionGlyph mode="none" color={accent} label="Plain line: an association without direction" />
               <DirectionGlyph mode="one" color={accent} label="Single arrow: a one-way relationship, read from source to target" />
@@ -2094,7 +2095,7 @@ export default function Graph({
   ), [...stillDeps, journey.aside]);
   const legend = useMemo(() => (
     <>
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5" role="group" aria-label="Groups">
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1" role="group" aria-label="Groups">
         {model.groups.map((grp, i) => (
           <button
             key={grp.id}
@@ -2102,7 +2103,7 @@ export default function Graph({
             aria-pressed={group === i || tag === "@" + grp.id}
             onClick={() => filterBy("@" + grp.id)}
             className={cn(
-              "flex cursor-pointer items-center gap-2 rounded-md px-1 py-1.5 text-[15px] text-ink transition",
+              "flex cursor-pointer items-center gap-2 rounded-control px-2 py-1.5 text-sm text-ink transition",
               "decoration-accent/60 underline-offset-4 hover:bg-accent/7 hover:text-accent",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
               "aria-pressed:text-accent aria-pressed:underline",
@@ -2118,7 +2119,7 @@ export default function Graph({
 
   return (
     <div className="atlas">
-      <div className="mb-5 flex flex-wrap items-center gap-3">
+      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface/70 px-4 py-3 max-[880px]:p-2">
         {headerStart}
         {journey.start}
         {headerEnd}
@@ -2134,8 +2135,8 @@ export default function Graph({
         <div
           ref={bindSurface}
           className={cn(
-            "space relative overflow-hidden bg-canvas",
-            "bg-[radial-gradient(color-mix(in_srgb,var(--muted)_20%,transparent)_1px,transparent_1.2px)]",
+            "space relative overflow-hidden bg-[color-mix(in_srgb,var(--plane)_42%,var(--bg))]",
+            "bg-[radial-gradient(color-mix(in_srgb,var(--muted)_17%,transparent)_1px,transparent_1.2px)]",
             "transition-[height] duration-300 motion-reduce:transition-none",
             paneHeight,
             tall && paneHeightTall,
@@ -2598,7 +2599,7 @@ export default function Graph({
           </AnimatePresence>
           {canEdit && (
             <div
-              className="absolute top-3.5 left-3.5 flex items-center gap-0.5 rounded-xl border border-line bg-surface p-[3px]"
+              className={cn(toolCluster, "absolute top-3.5 left-3.5")}
               role="group"
               aria-label="Move history"
             >
@@ -2624,7 +2625,7 @@ export default function Graph({
               />
             </div>
           )}
-          <div className="absolute bottom-3.5 left-3.5 flex items-center gap-0.5 rounded-xl border border-line bg-surface p-[3px]">
+          <div className={cn(toolCluster, "absolute bottom-3.5 left-3.5")}>
             <IconButton icon={ZoomOutIcon} label="Zoom out" variant="ghost" onClick={() => zoomStep(0.78)} />
             <Tooltip content="Fit view" describe={false}>
               <button
@@ -2709,7 +2710,7 @@ export default function Graph({
           style={accentStyle}
           ref={inspector}
           className={cn(
-            "inspector variant1 min-w-0 overflow-auto wrap-anywhere @container",
+            "inspector variant1 border-t-[3px] border-group min-w-0 overflow-auto wrap-anywhere @container",
             folioTint,
             "bg-surface text-ink transition-[background-color,height] duration-300 motion-reduce:transition-none",
             "p-[clamp(18px,calc(var(--panel)*0.055),32px)]",

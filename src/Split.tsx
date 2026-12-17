@@ -57,7 +57,7 @@ export default function Split({
     <div
       // "graphbody" stays as a hook for graph.css rules that place the map and the panel.
       className={cn(
-        "graphbody grid overflow-hidden rounded-[18px] border border-line bg-surface",
+        "graphbody grid overflow-hidden rounded-card border border-line bg-surface shadow-raised",
         "grid-cols-[minmax(0,1fr)_12px_var(--panel)]",
         "max-[880px]:h-[max(540px,84dvh)] max-[880px]:grid-cols-[minmax(0,1fr)] max-[880px]:grid-rows-[var(--panel)_12px_minmax(0,1fr)]",
         // Glide to a new width when the guide opens or the size is reset; follow the pointer exactly while dragging.
