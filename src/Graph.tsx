@@ -42,6 +42,7 @@ import {
   updateGroupInBundle,
   updateRelationshipInBundle,
 } from "./engine/mutations";
+import { connectionLayers } from "./connectionLayers";
 import { findShortestPath } from "./engine/pathfinder";
 import { useJourney } from "./Journey";
 import type {
@@ -2359,7 +2360,7 @@ export default function Graph({
                     </g>
                   );
                 })}
-              {[...visible]
+              {connectionLayers([...visible]
                 .sort((a, b) => {
                   const aLit = pathMode
                     ? pathEdgeIndex.has(a)
@@ -2418,107 +2419,111 @@ export default function Graph({
                   const linkId = focus ? "edge-" + model.related(focus).indexOf(edge) : "";
                   const fromEntity = model.entityById.get(from);
                   const toEntity = model.entityById.get(to);
-                  return (
-                    <g key={base + "#" + seen} pointerEvents="none">
-                      <path
-                        d={
-                          focus
-                            ? `M${x} ${y} C${mx} ${y} ${mx} ${v} ${u} ${v}`
-                            : `M${x} ${y}L${u} ${v}`
-                        }
-                        fill="none"
-                        stroke={lit ? accent : "var(--muted)"}
-                        strokeWidth={
-                          stepNum !== undefined ? 2.4 : lit ? 1.45 : 0.8
-                        }
-                        vectorEffect="non-scaling-stroke"
-                        strokeDasharray={
-                          direction === "none" ? "6 5" : undefined
-                        }
-                        opacity={
-                          pathMode
-                            ? lit
-                              ? 0.96
-                              : 0.06
-                            : tag && !selectedGroupId
-                              ? 0.07
-                              : lit
-                                ? 0.9
-                                : fromEntity?.groupId === toEntity?.groupId
-                                  ? 0.29
-                                  : 0.13
-                        }
-                        markerStart={direction === "both" ? marker : undefined}
-                        markerEnd={direction === "none" ? undefined : marker}
-                        className="transition-[opacity,stroke,stroke-width] duration-300 ease-fluid starting:opacity-0"
-                      />
-                      {stepNum !== undefined && !focus && (
-                        <g transform={`translate(${mx} ${my})`} className="transition-opacity duration-300 starting:opacity-0">
-                          <circle
-                            r={Math.min(28, Math.max(14, 12 / cam.k))}
-                            fill="var(--plane)"
-                            stroke="var(--mint)"
-                            strokeWidth={Math.min(4, Math.max(2, 2 / cam.k))}
-                          />
-                          <text
-                            textAnchor="middle"
-                            dominantBaseline="central"
-                            fontSize={Math.min(26, Math.max(13, 12 / cam.k))}
-                            fontWeight="700"
-                            fill="var(--mint)"
-                          >
-                            {stepNum}
-                          </text>
-                        </g>
-                      )}
-                      {focus && (
-                        <g
-                          transform={`translate(${mx} ${my})`}
-                          data-link={linkId}
-                          pointerEvents="all"
-                          role="button"
-                          tabIndex={0}
-                          className="group/link cursor-pointer outline-none"
-                          aria-label={
-                            "Explain " +
-                            (fromEntity?.name ?? from) +
-                            " " +
-                            verb +
-                            " " +
-                            (toEntity?.name ?? to)
+                  const key = base + "#" + seen;
+                  return {
+                    line: (
+                      <g key={key} pointerEvents="none">
+                        <path
+                          d={
+                            focus
+                              ? `M${x} ${y} C${mx} ${y} ${mx} ${v} ${u} ${v}`
+                              : `M${x} ${y}L${u} ${v}`
                           }
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              explain(linkId);
-                            }
-                          }}
+                          fill="none"
+                          stroke={lit ? accent : "var(--muted)"}
+                          strokeWidth={
+                            stepNum !== undefined ? 2.4 : lit ? 1.45 : 0.8
+                          }
+                          vectorEffect="non-scaling-stroke"
+                          strokeDasharray={
+                            direction === "none" ? "6 5" : undefined
+                          }
+                          opacity={
+                            pathMode
+                              ? lit
+                                ? 0.96
+                                : 0.06
+                              : tag && !selectedGroupId
+                                ? 0.07
+                                : lit
+                                  ? 0.9
+                                  : fromEntity?.groupId === toEntity?.groupId
+                                    ? 0.29
+                                    : 0.13
+                          }
+                          markerStart={direction === "both" ? marker : undefined}
+                          markerEnd={direction === "none" ? undefined : marker}
+                          className="transition-[opacity,stroke,stroke-width] duration-300 ease-fluid starting:opacity-0"
+                        />
+                        {stepNum !== undefined && !focus && (
+                          <g transform={`translate(${mx} ${my})`} className="transition-opacity duration-300 starting:opacity-0">
+                            <circle
+                              r={Math.min(28, Math.max(14, 12 / cam.k))}
+                              fill="var(--plane)"
+                              stroke="var(--mint)"
+                              strokeWidth={Math.min(4, Math.max(2, 2 / cam.k))}
+                            />
+                            <text
+                              textAnchor="middle"
+                              dominantBaseline="central"
+                              fontSize={Math.min(26, Math.max(13, 12 / cam.k))}
+                              fontWeight="700"
+                              fill="var(--mint)"
+                            >
+                              {stepNum}
+                            </text>
+                          </g>
+                        )}
+                      </g>
+                    ),
+                    label: focus && (
+                      <g
+                        key={key}
+                        transform={`translate(${mx} ${my})`}
+                        data-link={linkId}
+                        pointerEvents="all"
+                        role="button"
+                        tabIndex={0}
+                        className="group/link cursor-pointer outline-none"
+                        aria-label={
+                          "Explain " +
+                          (fromEntity?.name ?? from) +
+                          " " +
+                          verb +
+                          " " +
+                          (toEntity?.name ?? to)
+                        }
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            explain(linkId);
+                          }
+                        }}
+                      >
+                        <rect
+                          x={-caption.length * 4.1 - 9}
+                          y="-14"
+                          stroke={accent}
+                          strokeWidth="1.5"
+                          width={caption.length * 8.2 + 18}
+                          height="28"
+                          rx="8"
+                          fill="var(--plane)"
+                          className="transition-[stroke-width] duration-150 group-hover/link:[stroke-width:3] group-focus-visible/link:[stroke-width:3]"
+                        />
+                        <text
+                          textAnchor="middle"
+                          y="5"
+                          fontSize="15"
+                          fill="var(--ink)"
+                          fontWeight="600"
                         >
-                          <rect
-                            x={-caption.length * 4.1 - 9}
-                            y="-14"
-                            stroke={accent}
-                            strokeWidth="1.5"
-                            width={caption.length * 8.2 + 18}
-                            height="28"
-                            rx="8"
-                            fill="var(--plane)"
-                            className="transition-[stroke-width] duration-150 group-hover/link:[stroke-width:3] group-focus-visible/link:[stroke-width:3]"
-                          />
-                          <text
-                            textAnchor="middle"
-                            y="5"
-                            fontSize="15"
-                            fill="var(--ink)"
-                            fontWeight="600"
-                          >
-                            {caption}
-                          </text>
-                        </g>
-                      )}
-                    </g>
-                  );
-                })}
+                          {caption}
+                        </text>
+                      </g>
+                    ),
+                  };
+                }))}
               {(focus ? [...model.entityById.values()] : model.concepts).map((c) => {
                 const point = coords.get(c.id);
                 if (!point) return null;
