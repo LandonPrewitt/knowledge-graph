@@ -31,6 +31,7 @@ import {
 } from "./Editor";
 import {
   filterConnections,
+  outsideFilter,
   type ConnectionFilter,
   formatTag,
   type GraphModel,
@@ -127,6 +128,11 @@ const meta = "font-mono text-sm text-muted";
 // Map element classes, built once: the map renders them for every node on every frame.
 const boxRectClass =
   "cursor-pointer transition-[x,y,width,height,fill-opacity,stroke-opacity,stroke-width,stroke] duration-[220ms] ease-out motion-reduce:transition-none";
+const boxClassDragging = "transition-opacity duration-300 ease-fluid";
+const boxClass =
+  "transition-[opacity,transform] duration-[220ms] ease-out motion-reduce:transition-opacity";
+// How faded a node or group is when its kind is outside the chosen connection filter.
+const outsideOpacity = 0.2;
 const nodeClass = "group/node cursor-pointer outline-none hover:opacity-100 focus-visible:opacity-100 ";
 const nodeClassStill = nodeClass + "transition-opacity duration-150 ease-out";
 const nodeClassMoving =
@@ -1877,9 +1883,9 @@ export default function Graph({
             if (focus) frame([...neighborhood(filterConnections(layout, next), focus).values()], 0, true);
           }}
         >
-          <option value="all">All connections</option>
-          <option value="concept">Concept to concept</option>
-          <option value="thing">Thing to thing</option>
+          <option value="all">Everything</option>
+          <option value="concept">Ontology</option>
+          <option value="thing">Knowledge Graph</option>
         </select>
       </div>
       <div className={cn(toolCluster, "pointer-events-auto col-start-2 row-start-1 justify-self-end @[800px]:col-start-3")} role="group" aria-label="Map controls">
@@ -2379,8 +2385,9 @@ export default function Graph({
                   return (
                     <g
                       key={box.id}
-                      className={moving ? undefined : "transition-transform duration-[220ms] ease-out motion-reduce:transition-none"}
+                      className={moving ? boxClassDragging : boxClass}
                       style={{ transform: `translate(${center.x}px, ${center.y}px)` }}
+                      opacity={outsideFilter(meaning, connectionFilter) ? outsideOpacity : 1}
                     >
                       <path
                         data-cluster={box.id}
@@ -2632,17 +2639,19 @@ export default function Graph({
                     tabIndex={0}
                     aria-label={c.name}
                     opacity={
-                      pathMode
-                        ? isOnPath
-                          ? 1
-                          : 0.18
-                        : tag
-                          ? current || isNeighbor
+                      outsideFilter(c.meaning, connectionFilter)
+                        ? outsideOpacity
+                        : pathMode
+                          ? isOnPath
                             ? 1
-                            : 0.2
-                          : !active || current || isNeighbor
-                            ? 1
-                            : 0.31
+                            : 0.18
+                          : tag
+                            ? current || isNeighbor
+                              ? 1
+                              : 0.2
+                            : !active || current || isNeighbor
+                              ? 1
+                              : 0.31
                     }
                     aria-pressed={!pathMode && !tag && (c.id === chosen || c.id === second)}
                     data-concept={c.id}

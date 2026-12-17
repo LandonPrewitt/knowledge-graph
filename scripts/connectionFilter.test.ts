@@ -1,6 +1,6 @@
 ﻿import assert from "node:assert/strict";
 import test from "node:test";
-import { buildGraphModel, filterConnections } from "../src/engine/graphModel";
+import { buildGraphModel, filterConnections, outsideFilter } from "../src/engine/graphModel";
 import { findShortestPath } from "../src/engine/pathfinder";
 import { ConceptsFileSchema, RelationshipsFileSchema, SubjectSchema } from "../src/schema";
 
@@ -44,4 +44,13 @@ test("path search cannot traverse a hidden mixed connection", () => {
   for (const meaning of ["thing", "concept"] as const) {
     assert.equal(findShortestPath(filterConnections(model, meaning), "bud", "leaf", false).kind, "disconnected");
   }
+});
+
+test("only nodes outside the chosen kind are grayed out", () => {
+  assert.equal(outsideFilter("thing", "all"), false);
+  assert.equal(outsideFilter("concept", "all"), false);
+  assert.equal(outsideFilter("thing", "concept"), true);
+  assert.equal(outsideFilter("concept", "concept"), false);
+  assert.equal(outsideFilter("concept", "thing"), true);
+  assert.equal(outsideFilter("thing", "thing"), false);
 });

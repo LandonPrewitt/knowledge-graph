@@ -598,11 +598,16 @@ function indexRelationships(relationships: Relationship[]) {
 
 export type ConnectionFilter = "all" | NodeMeaning;
 
+/** True when a node's kind falls outside the chosen connection filter, so the map grays it out. */
+export function outsideFilter(meaning: NodeMeaning | undefined, filter: ConnectionFilter): boolean {
+  return filter !== "all" && meaning !== filter;
+}
+
 export function filterConnections(model: GraphModel, meaning: ConnectionFilter): GraphModel {
   if (meaning === "all") return model;
   const relationships = model.relationships.filter(({ from, to }) =>
-    model.entityById.get(from)?.meaning === meaning &&
-    model.entityById.get(to)?.meaning === meaning
+    !outsideFilter(model.entityById.get(from)?.meaning, meaning) &&
+    !outsideFilter(model.entityById.get(to)?.meaning, meaning)
   );
   return { ...model, relationships, related: indexRelationships(relationships) };
 }
