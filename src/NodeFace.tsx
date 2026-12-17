@@ -163,6 +163,10 @@ type FaceProps = {
   highlighted?: boolean;
 };
 
+export function highlightNode(inFocusView: boolean, isNeighbor: boolean, isOnPath: boolean) {
+  return isOnPath || (!inFocusView && isNeighbor);
+}
+
 export const NodeFace = memo(function NodeFace({
   style,
   meaning,

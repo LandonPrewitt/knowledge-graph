@@ -1,4 +1,4 @@
-import { NodeFace, Decoration, TextureDefs, outline } from "./NodeFace";
+import { NodeFace, Decoration, TextureDefs, highlightNode, outline } from "./NodeFace";
 import type { Appearance } from "./schema/appearance";
 import { doubleClickTarget, toggleConcept } from "./engine/selection";
 import { copyNode, pasteNode, type NodeClipboard } from "./engine/clipboard";
@@ -2544,6 +2544,7 @@ export default function Graph({
                       (c.id === pathResult.startId ||
                         c.id === pathResult.endId)));
                 const isOnPath = pathMode && pathNodeSet.has(c.id);
+                const isNeighbor = neighbors.has(c.id);
                 const current = pathMode
                   ? isPathEndpoint
                   : tag
@@ -2565,10 +2566,10 @@ export default function Graph({
                           ? 1
                           : 0.18
                         : tag
-                          ? current || neighbors.has(c.id)
+                          ? current || isNeighbor
                             ? 1
                             : 0.2
-                          : !active || current || neighbors.has(c.id)
+                          : !active || current || isNeighbor
                             ? 1
                             : 0.31
                     }
@@ -2582,7 +2583,7 @@ export default function Graph({
                     }}
                   >
                     <NodeFace style={appearance[c.meaning]} meaning={c.meaning} inherited={c.color}
-                      prefix="map" name={c.name} current={current} highlighted={isOnPath || neighbors.has(c.id)}/>
+                      prefix="map" name={c.name} current={current} highlighted={highlightNode(!!focus, isNeighbor, isOnPath)}/>
                   </g>
                 );
               })}

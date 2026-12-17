@@ -4,7 +4,14 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PreferencesSchema } from "../src/schema/user-state";
 import { choices, defaults } from "../src/schema/appearance";
-import { NodeFace, contrast } from "../src/NodeFace";
+import { NodeFace, contrast, highlightNode } from "../src/NodeFace";
+
+test("focus views suppress automatic neighbor outlines but keep path highlights", () => {
+  assert.equal(highlightNode(true, true, false), false);
+  assert.equal(highlightNode(true, true, true), true);
+  assert.equal(highlightNode(false, true, false), true);
+  assert.equal(highlightNode(false, false, false), false);
+});
 
 test("legacy preferences inherit paired icons and textures without overriding group colors", () => {
   const prefs = PreferencesSchema.parse({ theme: "dark", mapAutoFocus: false });
