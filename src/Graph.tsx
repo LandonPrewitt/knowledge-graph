@@ -1756,18 +1756,6 @@ export default function Graph({
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <IconButton
-            icon={RouteIcon}
-            label="Find path"
-            caption
-            tooltip="Find the shortest chain of relationships between two nodes"
-            size="lg"
-            pressed={pathMode}
-            onClick={() => {
-              setEditorMode(null);
-              togglePathMode();
-            }}
-          />
           {canEdit && (
             <>
               {clipboard && (
@@ -1781,17 +1769,6 @@ export default function Graph({
                   Paste
                 </Button>
               )}
-              <IconButton
-                icon={PlusIcon}
-                label="Add node"
-                caption
-                size="lg"
-                pressed={editorMode?.kind === "add-node"}
-                onClick={() => {
-                  setPathMode(false);
-                  setEditorMode({ kind: "add-node" });
-                }}
-              />
               <IconButton
                 icon={LinkIcon}
                 label="Add relationship"
@@ -1868,7 +1845,30 @@ export default function Graph({
           <option value="thing">Thing to thing</option>
         </select>
       </div>
-      <div className={cn(toolCluster, "pointer-events-auto col-start-2 row-start-1 justify-self-end @[800px]:col-start-3")} role="group" aria-label="Map view">
+      <div className={cn(toolCluster, "pointer-events-auto col-start-2 row-start-1 justify-self-end @[800px]:col-start-3")} role="group" aria-label="Map controls">
+        {canEdit && (
+          <IconButton
+            icon={PlusIcon}
+            label="Add node"
+            variant="ghost" tooltipSide="bottom"
+            pressed={editorMode?.kind === "add-node"}
+            onClick={() => {
+              setPathMode(false);
+              setEditorMode({ kind: "add-node" });
+            }}
+          />
+        )}
+        <IconButton
+          icon={RouteIcon}
+          label="Find path"
+          tooltip="Find the shortest chain of relationships between two nodes"
+          variant="ghost" tooltipSide="bottom"
+          pressed={pathMode}
+          onClick={() => {
+            setEditorMode(null);
+            togglePathMode();
+          }}
+        />
         <IconButton
           icon={onlySelected ? EyeOffIcon : EyeIcon}
           label="Selected links only"
