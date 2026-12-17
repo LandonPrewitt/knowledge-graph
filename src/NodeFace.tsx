@@ -79,6 +79,26 @@ export const TextureDefs = memo(function TextureDefs({
   );
 });
 
+export function MeaningIcon({ meaning }: Pick<FaceProps, "meaning">) {
+  const thing = meaning === "thing";
+  const label = thing ? "Thing" : "Concept";
+  return (
+    <svg
+      role="img"
+      aria-label={label}
+      viewBox="-20 -20 40 40"
+      className="inline-block size-[0.65em] align-[-0.02em]"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinejoin="round"
+    >
+      <title>{label}</title>
+      <SymbolMark icon={thing ? "cube" : "network"} />
+    </svg>
+  );
+}
+
 function SymbolMark({ icon }: Pick<NodeStyle, "icon">) {
   switch (icon) {
     case "none":

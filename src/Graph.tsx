@@ -1,5 +1,5 @@
 import { viewHistory } from "./engine/viewHistory";
-import { NodeFace, Decoration, TextureDefs, highlightNode, outline } from "./NodeFace";
+import { MeaningIcon, NodeFace, Decoration, TextureDefs, highlightNode, outline } from "./NodeFace";
 import type { Appearance } from "./schema/appearance";
 import { doubleClickTarget, toggleConcept } from "./engine/selection";
 import { copyNode, pasteNode, type NodeClipboard } from "./engine/clipboard";
@@ -118,7 +118,7 @@ const folioTint =
 const eyebrow =
   "font-sans text-[11px] font-semibold leading-[1.3] tracking-[0.09em] uppercase text-accent";
 const heading =
-  "m-0 mt-[17px] mb-3 font-serif text-[clamp(30px,10cqi,44px)] leading-[1.1] font-normal italic tracking-[-0.03em] text-ink";
+  "m-0 mt-[17px] mb-3 min-w-0 [overflow-wrap:anywhere] font-serif text-[clamp(30px,10cqi,44px)] leading-[1.1] font-normal italic tracking-[-0.03em] text-ink";
 const categoryHeading = "text-[clamp(24px,7.5cqi,36px)]";
 const toolCluster = "flex items-center gap-0.5 rounded-card border border-line bg-surface p-[3px] shadow-raised";
 const reading = "m-0 max-w-none font-serif text-base leading-[1.65] text-ink";
@@ -1436,6 +1436,12 @@ export default function Graph({
     );
   }
 
+  function headingName(id: string, label?: string) {
+    const node = model.entityById.get(id);
+    if (!node) return label ?? id;
+    return <><MeaningIcon meaning={node.meaning} />&nbsp;{label ?? node.name}</>;
+  }
+
   function termPanel() {
     if (!selected) return null;
     const lesson = extensionLessonFor?.(selected.id);
@@ -1443,7 +1449,7 @@ export default function Graph({
       <>
         {panelTop(selected.groupName, selected.groupId)}
         <div className="flex items-center justify-between gap-4">
-          <h2 className={heading}>{selected.name}</h2>
+          <h2 className={heading}>{headingName(selected.id)}</h2>
           {nodeActions(false)}
         </div>
         <small className={meta}>{selected.meaning === "thing" ? "Thing" : "Concept"} ? Single item</small>
@@ -1538,13 +1544,13 @@ export default function Graph({
           </>
         ) : pathResult.kind === "same" ? (
           <>
-            <h2 className={heading}>{name(pathResult.nodeId)}</h2>
+            <h2 className={heading}>{headingName(pathResult.nodeId)}</h2>
             <p className={reading}>Start and destination are the same node.</p>
           </>
         ) : pathResult.kind === "contained" ? (
           <>
             <h2 className={cn(heading, categoryHeading)}>
-              {name(pathResult.fromId)} → {name(pathResult.toId)}
+              {headingName(pathResult.fromId)} → {headingName(pathResult.toId)}
             </h2>
             <p className={reading}>
               {pathResult.relation === "ancestor" ? (
@@ -1601,7 +1607,7 @@ export default function Graph({
         ) : (
           <>
             <h2 className={cn(heading, categoryHeading)}>
-              {name(pathFrom)} → {name(pathTo)}
+              {headingName(pathFrom)} → {headingName(pathTo)}
             </h2>
             {(pathResult.startId !== pathResult.fromId || pathResult.endId !== pathResult.toId) && (
               <p className={note}>
@@ -1647,7 +1653,9 @@ export default function Graph({
       <>
         {panelTop((selectedGroup ? "Group" : "Matching nodes") + " · " + tagged.length)}
         <div className="flex items-center justify-between gap-4">
-          <h2 className={cn(heading, categoryHeading)}>{formatTag(tag, model)}</h2>
+          <h2 className={cn(heading, categoryHeading)}>
+            {selectedGroup ? headingName(selectedGroup.id, formatTag(tag, model)) : formatTag(tag, model)}
+          </h2>
           {selectedGroup && nodeActions(true)}
         </div>
         {selectedGroup && <small className={meta}>{selectedGroup.meaning === "thing" ? "Thing" : "Concept"} ? Group</small>}
@@ -2091,7 +2099,7 @@ export default function Graph({
             />
           ) : second && !canEdit ? (
             <>
-              <h2 className={heading}>{selected?.name} · {model.conceptById.get(second)?.name}</h2>
+              <h2 className={heading}>{headingName(chosen)} · {headingName(second)}</h2>
               <p className={reading}>This graph is read-only.</p>
               <Button onClick={clearPair}>Cancel</Button>
             </>

@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PreferencesSchema } from "../src/schema/user-state";
 import { choices, defaults } from "../src/schema/appearance";
-import { NodeFace, contrast, highlightNode } from "../src/NodeFace";
+import { MeaningIcon, NodeFace, contrast, highlightNode } from "../src/NodeFace";
 
 test("focus views suppress automatic neighbor outlines but keep path highlights", () => {
   assert.equal(highlightNode(true, true, false), false);
@@ -80,4 +80,13 @@ test("every icon and texture combination keeps the label centered", () => {
 test("solid fills use contrasting ink", () => {
   assert.equal(contrast("#111138"), "#fff");
   assert.equal(contrast("#ffdd77"), "#000");
+});
+
+test("inspector icons label the concept network and thing cube", () => {
+  const concept = renderToStaticMarkup(createElement(MeaningIcon, { meaning: "concept" }));
+  const thing = renderToStaticMarkup(createElement(MeaningIcon, { meaning: "thing" }));
+  assert.match(concept, /aria-label="Concept"/);
+  assert.match(concept, /<circle/);
+  assert.match(thing, /aria-label="Thing"/);
+  assert.match(thing, /M0 -17L15 -8/);
 });
