@@ -1,3 +1,4 @@
+import { convertNode, hasChildren, previewNode, type NodePreview } from "./engine/nodePreview";
 import { viewHistory } from "./engine/viewHistory";
 import { MeaningIcon, NodeFace, Decoration, TextureDefs, borderStroke, highlightNode, outline } from "./NodeFace";
 import type { Appearance } from "./schema/appearance";
@@ -18,7 +19,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { useMapDrag } from "./useMapDrag";
-import { groupTree, pin, place, placeNewNode, settleEdit } from "./engine/spatial";
+import { pin, place, placeNewNode, settleEdit } from "./engine/spatial";
 import { Branches, EditTags, useCategories } from "./Categories";
 import {
   AddQaNoteForm,
@@ -34,8 +35,6 @@ import {
 } from "./engine/graphModel";
 import {
   addNodeToBundle,
-  conceptToGroup,
-  dissolveGroup,
   addQaOrNoteToBundle,
   addRelationshipToBundle,
   deleteConceptFromBundle,
@@ -404,7 +403,12 @@ export default function Graph({
   useEffect(() => () => cancelAnimationFrame(glideFrame.current), []);
 
   const [connectionFilter, setConnectionFilter] = useState<ConnectionFilter>("all");
-  const mapModel = useMemo(() => filterConnections(model, connectionFilter), [model, connectionFilter]);
+  const [edit, setEdit] = useState<{ owner: EditorMode; draft: NodePreview }>();
+  const onPreview = useMemo(() => (draft: NodePreview) => setEdit({ owner: editorMode, draft }), [editorMode]);
+  // Outgoing animated panels can remain mounted after the editor changes.
+  const draft = edit && edit.owner === editorMode ? edit.draft : undefined;
+  const display = useMemo(() => previewNode(bundle, model, draft, insertionPoint), [bundle, model, draft]);
+  const mapModel = useMemo(() => filterConnections(display, connectionFilter), [display, connectionFilter]);
   const pathResult = useMemo(
     () =>
       pathMode
@@ -553,18 +557,14 @@ export default function Graph({
   });
   const { preview } = gesture;
   function bounds(id: string) {
-    const b = model.boundsById.get(id);
+    const b = display.boundsById.get(id);
     return b && { ...b, center: gesture.position(id, b.center) };
   }
 
-  function hasChildren(id: string) {
-    return !!groupTree(model.subject.groups).get(id)?.group.subgroups?.length ||
-      model.concepts.some(c => c.groupPathIds.includes(id));
-  }
 
   function insertionPoint(parent: string): Point {
     const box = model.containers.find(b => b.id === parent);
-    if (box) return { x: box.center.x, y: box.center.y + (hasChildren(parent) ? box.height / 2 + 58 : 16) };
+    if (box) return { x: box.center.x, y: box.center.y + (hasChildren(model, parent) ? box.height / 2 + 58 : 16) };
     return {
       x: allPoints.length ? Math.max(...allPoints.map(p => p.x)) + 300 : 0,
       y: (sizeRef.current.h / 2 - camRef.current.y) / camRef.current.k,
@@ -606,7 +606,7 @@ export default function Graph({
 
   async function changeKind(next: DatasetBundle, id: string, remove = false) {
     const group = model.entityById.get(id)!.kind === "group";
-    const liftChildren = group && hasChildren(id);
+    const liftChildren = group && hasChildren(model, id);
     if (remove || liftChildren) {
       const ok = await confirm({
         title: remove ? "Delete this group and its links?" : "Convert this group to a single item?",
@@ -618,12 +618,7 @@ export default function Graph({
       });
       if (!ok) return { ok: false, errors: [] };
     }
-    next = group ? dissolveGroup(next, id, !remove) : conceptToGroup(next, id);
-    if (liftChildren && !remove) {
-      const b = model.boundsById.get(id)!;
-      next = place(next, id, { x: b.center.x, y: b.center.y - b.halfH - 46 });
-    }
-    const result = await onSaveBundle(settleEdit(next, model, id), noMoves);
+    const result = await onSaveBundle(convertNode(next, model, id, remove), noMoves);
     if (result.ok) selectEdited(remove ? "" : id, !group);
     return result;
   }
@@ -780,7 +775,7 @@ export default function Graph({
     : chosen
       ? model.related(chosen)
       : [];
-  const coords = focus ? neighborhood(mapModel, focus) : model.points;
+  const coords = focus ? neighborhood(mapModel, focus) : display.points;
 
   const filterKey = `kg:${model.subject.slug}:selected-links`;
   const [onlySelected, restrict] = useState(() => {
@@ -1869,7 +1864,7 @@ export default function Graph({
               const next = event.target.value as ConnectionFilter;
               setConnectionFilter(next);
               peek("");
-              if (focus) frame([...neighborhood(filterConnections(model, next), focus).values()], 0, true);
+              if (focus) frame([...neighborhood(filterConnections(display, next), focus).values()], 0, true);
             }}
           >
             <option value="all">All connections</option>
@@ -1919,7 +1914,7 @@ export default function Graph({
           </AnimatePresence>
         </div>
     </>
-  ), stillDeps);
+  ), [...stillDeps, display]);
   const pathBar = useMemo(() => (
     <>
       <AnimatePresence initial={false}>
@@ -2015,6 +2010,7 @@ export default function Graph({
           ) : editorMode?.kind === "edit-group" &&
           model.entityById.get(editorMode.groupId) ? (
             <GroupEditorForm
+              onPreview={onPreview}
               tree={tree}
               group={model.entityById.get(editorMode.groupId)!}
               busy={busy}
@@ -2056,6 +2052,7 @@ export default function Graph({
               busy={busy}
               canEdit={canEdit}
               model={model}
+              onPreview={onPreview}
               concept={model.conceptById.get(editorMode.conceptId)}
               selectName={editorMode.selectName}
               onCancel={() => setEditorMode(null)}
@@ -2300,9 +2297,9 @@ export default function Graph({
               className="transition-opacity duration-300 ease-fluid starting:opacity-0"
             >
               {!focus &&
-                model.containers.map((box) => {
+                display.containers.map((box) => {
                   const center = gesture.position(box.id, box.center);
-                  const meaning = model.entityById.get(box.id)?.meaning ?? "concept";
+                  const meaning = display.entityById.get(box.id)?.meaning ?? "concept";
                   const style = appearance[meaning];
                   const color = style.color ?? box.color;
                   const d = box.depth;
@@ -2446,9 +2443,9 @@ export default function Graph({
                   const v = focus ? b.y : b.y - dy * tB;
                   const mx = (x + u) / 2;
                   const my = (y + v) / 2;
-                  const linkId = focus ? "edge-" + model.related(focus).indexOf(edge) : "";
-                  const fromEntity = model.entityById.get(from);
-                  const toEntity = model.entityById.get(to);
+                  const linkId = focus ? "edge-" + display.related(focus).indexOf(edge) : "";
+                  const fromEntity = display.entityById.get(from);
+                  const toEntity = display.entityById.get(to);
                   const key = base + "#" + seen;
                   return {
                     line: (
@@ -2554,7 +2551,7 @@ export default function Graph({
                     ),
                   };
                 }))}
-              {(focus ? [...model.entityById.values()] : model.concepts).map((c) => {
+              {(focus ? [...display.entityById.values()] : display.concepts).map((c) => {
                 const point = coords.get(c.id);
                 if (!point) return null;
                 const p = gesture.position(c.id, point);
@@ -2579,7 +2576,7 @@ export default function Graph({
                 const current = pathMode
                   ? isPathEndpoint
                   : tag
-                    ? model.matchesTag(tree, c.id, tag)
+                    ? display.matchesTag(tree, c.id, tag)
                     : c.id === active || c.id === second;
                 return (
                   <g

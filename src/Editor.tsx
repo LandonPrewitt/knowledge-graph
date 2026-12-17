@@ -1,7 +1,9 @@
+import type { NodePreview } from "./engine/nodePreview";
 import type { NodeMeaning } from "./schema";
 import { AnimatePresence, motion, type Transition } from "motion/react";
 import {
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -484,6 +486,7 @@ export function NodeEditorForm({
   concept,
   selectName,
   initialGroup,
+  onPreview,
   onSave,
   onDelete,
   onCancel,
@@ -495,6 +498,7 @@ export function NodeEditorForm({
   concept?: ConceptView;
   selectName?: boolean;
   initialGroup?: string;
+  onPreview?: (draft: NodePreview) => void;
   onSave: (draft: ConceptDraft, kind: NodeKind) => Promise<{ ok: boolean; errors?: string[] }>;
   onDelete?: () => Promise<{ ok: boolean; errors?: string[] }>;
   onCancel: () => void;
@@ -510,6 +514,10 @@ export function NodeEditorForm({
     concept?.subgroupId ?? concept?.groupId ?? initialGroup ?? "",
   );
   const [newGroupName, setNewGroupName] = useState("");
+  useLayoutEffect(() => {
+    if (concept) onPreview?.({ id: concept.id, name, meaning, kind, groupId: groupId === "__new__" ? "" : groupId,
+      newGroupName: groupId === "__new__" ? newGroupName : undefined, newGroupMeaning });
+  }, [onPreview, concept, name, meaning, kind, groupId, newGroupName, newGroupMeaning]);
   const [definition, setDefinition] = useState(concept?.definition ?? "");
   const [parentTags, setParentTags] = useState(
     concept ? concept.parentTags.join(", ") : "",
@@ -1184,6 +1192,7 @@ export function GroupEditorForm({
   busy,
   canEdit,
   onDelete,
+  onPreview,
   onSave,
   onCancel,
 }: {
@@ -1192,6 +1201,7 @@ export function GroupEditorForm({
   canEdit: boolean;
   tree: TaxonomyTree;
   onDelete: EditorAction;
+  onPreview?: (draft: NodePreview) => void;
   onSave: (draft: GroupDraft, kind: NodeKind) => Promise<{ ok: boolean; errors?: string[] }>;
   onCancel: () => void;
 }) {
@@ -1199,6 +1209,9 @@ export function GroupEditorForm({
   const [meaning, setMeaning] = useState<NodeMeaning>(group.meaning);
   const firstSource = group.sources[0];
   const [name, setName] = useState(group.name);
+  useLayoutEffect(() => {
+    if (group) onPreview?.({ id: group.id, name, meaning, kind });
+  }, [onPreview, group, name, meaning, kind]);
   const [definition, setDefinition] = useState(group.definition ?? "");
   const [parentTags, setParentTags] = useState(group.parentTags.join(", "));
   const [aliases, setAliases] = useState(group.aliases.join(", "));

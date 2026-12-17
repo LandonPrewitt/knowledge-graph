@@ -1,8 +1,9 @@
+import { previewNode } from "../src/engine/nodePreview";
 import { readFileSync } from "node:fs";
 import { noMoves, recordMove, restoreMove } from "../src/engine/moves";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildGraphModel, buildGraphModelWithLayout } from "../src/engine/graphModel";
+import { buildGraphModel, buildGraphModelWithLayout, filterConnections } from "../src/engine/graphModel";
 import { addConceptToBundle, addGroupToBundle, addNodeToBundle, conceptToGroup, deleteConceptFromBundle, dissolveGroup, updateConceptInBundle, updateGroupInBundle } from "../src/engine/mutations";
 import { dropTarget, groupTree, members, moveEntity, pin, placeNewNode, settleEdit } from "../src/engine/spatial";
 import { ConceptsFileSchema, LayoutFileSchema, SubjectSchema, validateDataset, type DatasetBundle } from "../src/schema";
@@ -467,4 +468,37 @@ test("mixed meanings survive moving a subtree and converting both ways", () => {
   assert.equal(restored.conceptById.get("leaf")!.meaning, "thing");
   assert.equal(restored.conceptById.get("leaf")!.subgroupId, "inner");
   assert.equal(restored.entityById.get("inner")!.meaning, "concept");
+});
+
+test("live edits update map labels, focus entities and filtered connections without changing saved data", () => {
+  const original = structuredClone(fixture);
+  const model = buildGraphModel(fixture);
+  const point = () => ({ x: 700, y: 20 });
+  for (const id of ["leaf", "outer", "inner"]) {
+    const kind = model.entityById.get(id)!.kind;
+    const live = previewNode(fixture, model, { id, kind, name: "Typing", meaning: "thing" }, point);
+    assert.equal(live.entityById.get(id)?.meaning, "thing");
+    assert.equal(live.entityById.get(id)?.name, "Typing");
+    assert.equal((kind === "group" ? live.containers : live.concepts).find(n => n.id === id)?.name, "Typing");
+    assert.equal(live.points, model.points);
+    if (id !== "inner") assert.equal(filterConnections(live, "concept").related("leaf").length, 0);
+  }
+  assert.equal(previewNode(fixture, model, undefined, point), model);
+  assert.equal(filterConnections(model, "concept").related("leaf").length, 1);
+  assert.deepEqual(fixture, original);
+});
+
+test("previewing moves and conversions leaves nested children in place on cancel", () => {
+  const model = buildGraphModel(fixture);
+  const point = () => ({ x: 700, y: 20 });
+  const draft = { name: "Draft", meaning: "thing" } as const;
+  const moved = previewNode(fixture, model, { ...draft, id: "leaf", kind: "concept", groupId: "empty" }, point);
+  assert.equal(moved.conceptById.get("leaf")?.groupId, "empty");
+  const converted = previewNode(fixture, model, { ...draft, id: "leaf", kind: "group" }, point);
+  assert.ok(converted.containers.some(b => b.id === "leaf"));
+  const lifted = previewNode(fixture, model, { ...draft, id: "inner", kind: "concept" }, point);
+  assert.equal(lifted.conceptById.get("leaf")?.subgroupId, "middle");
+  assert.equal(lifted.conceptById.get("inner")?.meaning, "thing");
+  assert.equal(model.conceptById.get("leaf")?.subgroupId, "inner");
+  assert.equal(fixture.concepts.concepts[0].subgroupId, "inner");
 });
