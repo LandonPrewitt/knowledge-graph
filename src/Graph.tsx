@@ -1,5 +1,5 @@
 import { viewHistory } from "./engine/viewHistory";
-import { MeaningIcon, NodeFace, Decoration, TextureDefs, highlightNode, outline } from "./NodeFace";
+import { MeaningIcon, NodeFace, Decoration, TextureDefs, borderStroke, highlightNode, outline } from "./NodeFace";
 import type { Appearance } from "./schema/appearance";
 import { doubleClickTarget, toggleConcept } from "./engine/selection";
 import { copyNode, pasteNode, type NodeClipboard } from "./engine/clipboard";
@@ -2331,11 +2331,6 @@ export default function Graph({
                   );
                   const labelY =
                     -box.height / 2 + (topPad + labelSize * 0.68) / 2;
-                  const dashPatterns = [undefined, "10 6", "4 4", "2 4"];
-                  const dash =
-                    d === 0
-                      ? undefined
-                      : dashPatterns[1 + ((d - 1) % (dashPatterns.length - 1))];
                   const isSelectedBox =
                     selectedGroupId === box.id ||
                     (pathMode && pathNodeSet.has(box.id));
@@ -2356,13 +2351,17 @@ export default function Graph({
                             ? Math.min(0.18, 0.09 + d * 0.02)
                             : Math.min(0.13, 0.04 + d * 0.018)
                         }
-                        stroke={preview?.target === box.id ? "var(--mint)" : color}
+                        {...borderStroke(
+                          style.border,
+                          color,
+                          preview?.target === box.id ? "var(--mint)" : isSelectedBox || isNeighborBox ? color : undefined,
+                        )}
                         strokeOpacity={
                           preview?.target === box.id ? 1 : isSelectedBox
                             ? 0.9
                             : isNeighborBox
                               ? 0.72
-                              : style.border === "none" ? 0 : Math.min(0.6, 0.28 + d * 0.08)
+                              : Math.min(0.6, 0.28 + d * 0.08)
                         }
                         strokeWidth={
                           preview?.target === box.id ? 5 / cam.k : isSelectedBox
@@ -2371,7 +2370,6 @@ export default function Graph({
                               ? 2.4
                               : Math.max(0.9, 2.2 - d * 0.35)
                         }
-                        strokeDasharray={style.border === "automatic" ? dash : style.border === "dashed" ? "8 5" : undefined}
                         className={moving ? "cursor-pointer" : boxRectClass}
                       />
                       <Decoration {...{style,meaning}} prefix="map" ink="var(--ink)" x={-box.width/2} y={-box.height/2} width={box.width} groupRadius={rx}/>

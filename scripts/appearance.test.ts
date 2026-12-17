@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PreferencesSchema } from "../src/schema/user-state";
 import { choices, defaults } from "../src/schema/appearance";
-import { MeaningIcon, NodeFace, contrast, highlightNode } from "../src/NodeFace";
+import { borderStroke, Decoration, outline, MeaningIcon, NodeFace, contrast, highlightNode } from "../src/NodeFace";
 
 test("focus views suppress automatic neighbor outlines but keep path highlights", () => {
   assert.equal(highlightNode(true, true, false), false);
@@ -89,4 +89,22 @@ test("inspector icons label the concept network and thing cube", () => {
   assert.match(concept, /<circle/);
   assert.match(thing, /aria-label="Thing"/);
   assert.match(thing, /M0 -17L15 -8/);
+});
+
+test("groups use the same border modes as single nodes at every nesting radius", () => {
+  for (const groupRadius of [64, 21, 16, 8]) {
+    for (const border of choices.border) {
+      const style = { ...defaults.thing, border, shape: "clipped" as const };
+      const svg = renderToStaticMarkup(createElement(Decoration, {
+        style, meaning: "thing", prefix: "map", ink: "black",
+        x: -150, y: -100, width: 300, groupRadius,
+      }));
+      assert.equal(svg.includes(outline(290, 190, groupRadius - 5, style.shape)), border === "double");
+      assert.deepEqual(borderStroke(border, "blue"), {
+        stroke: border === "none" ? "transparent" : "blue",
+        strokeDasharray: border === "dashed" ? "7 4" : undefined,
+      });
+    }
+  }
+  assert.equal(borderStroke("none", "blue", "mint").stroke, "mint");
 });

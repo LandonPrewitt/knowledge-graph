@@ -1,6 +1,13 @@
 import { memo } from "react";
 import type { NodeStyle } from "./schema/appearance";
 
+export function borderStroke(border: NodeStyle["border"], color: string, highlight?: string) {
+  return {
+    stroke: highlight ?? (border === "none" ? "transparent" : color),
+    strokeDasharray: border === "dashed" ? "7 4" : undefined,
+  };
+}
+
 export function contrast(color: string) {
   const [r, g, b] = [1, 3, 5].map((i) => {
     const v = parseInt(color.slice(i, i + 2), 16) / 255;
@@ -221,15 +228,8 @@ export const NodeFace = memo(function NodeFace({
       <path
         d={path}
         fill="none"
-        stroke={
-          current || highlighted
-            ? "var(--ink)"
-            : style.border === "none"
-              ? "transparent"
-              : color
-        }
+        {...borderStroke(style.border, color, current || highlighted ? "var(--ink)" : undefined)}
         strokeWidth={current ? 5 : highlighted ? 3.5 : 1.6}
-        strokeDasharray={style.border === "dashed" ? "7 4" : undefined}
         className="transition-[stroke-width,stroke] duration-200 group-hover/node:stroke-ink group-hover/node:[stroke-width:4px] group-focus-visible/node:stroke-ink group-focus-visible/node:[stroke-width:4px]"
       />
       {words.map((word, j) => (
@@ -297,12 +297,8 @@ export function Decoration({
             opacity=".6"
           />
         ) : (
-          <rect
-            x={x + 5}
-            y={y + 5}
-            width={width - 10}
-            height={-2 * y - 10}
-            rx={style.shape === "square" ? 0 : 12}
+          <path
+            d={outline(width - 10, -2 * y - 10, Math.max(0, (groupRadius ?? 17) - 5), style.shape)}
             fill="none"
             stroke="currentColor"
             opacity=".5"
