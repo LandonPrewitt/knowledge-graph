@@ -647,7 +647,8 @@ export function conceptToGroup(bundle: DatasetBundle, id: string): DatasetBundle
   const concepts = next.concepts.concepts;
   const index = concepts.findIndex(c => c.id === id);
   if (index < 0) return bundle;
-  const [{ groupId, subgroupId, ...group }] = concepts.splice(index, 1);
+  const [{ groupId, subgroupId, definition, ...fields }] = concepts.splice(index, 1);
+  const group = { ...fields, definition: definition || undefined };
   const parent = groupTree(next.subject.groups).get(subgroupId ?? groupId);
   (parent ? (parent.group.subgroups ??= []) : next.subject.groups).push(group);
   if (next.subject.defaultConceptId === id) next.subject.defaultConceptId = concepts[0]?.id;

@@ -3,7 +3,7 @@ import { noMoves, recordMove, restoreMove } from "../src/engine/moves";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { buildGraphModel, buildGraphModelWithLayout } from "../src/engine/graphModel";
-import { addConceptToBundle, addGroupToBundle, addNodeToBundle, conceptToGroup, deleteConceptFromBundle, dissolveGroup, updateConceptInBundle } from "../src/engine/mutations";
+import { addConceptToBundle, addGroupToBundle, addNodeToBundle, conceptToGroup, deleteConceptFromBundle, dissolveGroup, updateConceptInBundle, updateGroupInBundle } from "../src/engine/mutations";
 import { dropTarget, groupTree, members, moveEntity, pin, placeNewNode, settleEdit } from "../src/engine/spatial";
 import { ConceptsFileSchema, LayoutFileSchema, SubjectSchema, validateDataset, type DatasetBundle } from "../src/schema";
 
@@ -406,4 +406,32 @@ test("drag and form moves compact both paths, preserve unrelated roots and repla
     const redo = restoreMove(undo.moves, "redo", undo.bundle)!;
     assert.deepEqual(checkSaved(redo.bundle).boundsById, after.boundsById);
   }
+});
+
+test("saving a concept as a group retains draft edits and the chosen parent", () => {
+  const edited = updateConceptInBundle(fixture, "leaf", {
+    name: "Edited", groupId: "middle", aliases: ["Alias"], definition: "",
+    sources: [], parentTags: ["tag"],
+  });
+  const group = conceptToGroup(edited, "leaf");
+  const node = reload(group).entityById.get("leaf")!;
+  assert.equal(node.kind, "group");
+  assert.equal(node.name, "Edited");
+  assert.deepEqual(node.aliases, ["Alias"]);
+  assert.equal(groupTree(group.subject.groups).get("leaf")!.parent, "middle");
+  const restored = reload(dissolveGroup(group, "leaf", true)).conceptById.get("leaf")!;
+  assert.equal(restored.subgroupId, "middle");
+  assert.equal(restored.name, "Edited");
+  assert.deepEqual(restored.notes, [{ text: "Keep" }]);
+});
+
+test("saving a populated group as a concept retains edits and lifts its children", () => {
+  const edited = updateGroupInBundle(fixture, "middle", {
+    name: "Updated middle", aliases: [], sources: [], parentTags: ["tag"],
+  });
+  const converted = dissolveGroup(edited, "middle", true);
+  const model = reload(converted);
+  assert.equal(model.conceptById.get("middle")!.name, "Updated middle");
+  assert.equal(groupTree(converted.subject.groups).get("inner")!.parent, "outer");
+  assert.equal(model.conceptById.get("leaf")!.subgroupId, "inner");
 });

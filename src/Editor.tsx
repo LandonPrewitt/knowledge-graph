@@ -28,8 +28,6 @@ import { CheckIcon } from "./components/icons/check";
 import { ChevronsLeftRightIcon } from "./components/icons/chevrons-left-right";
 import { CircleHelpIcon } from "./components/icons/circle-help";
 import { FilePenLineIcon } from "./components/icons/file-pen-line";
-import { FolderInputIcon } from "./components/icons/folder-input";
-import { FolderOutputIcon } from "./components/icons/folder-output";
 import { FolderPlusIcon } from "./components/icons/folder-plus";
 import { Link2Icon } from "./components/icons/link-2";
 import { LinkIcon } from "./components/icons/link";
@@ -95,17 +93,15 @@ function EditorForm({
   );
 }
 
-/** Top strip of a form: its title, optional extra actions and a close button. */
+/** Top strip of a form: its title, a close button. */
 function FormHeader({
   heading,
   onCancel,
   cancelDisabled,
-  actions,
 }: {
   heading: ReactNode;
   onCancel: () => void;
   cancelDisabled?: boolean;
-  actions?: ReactNode;
 }) {
   return (
     <div className="flex min-h-[25px] items-center justify-between gap-2.5 border-y border-accent py-1">
@@ -113,7 +109,6 @@ function FormHeader({
         {heading}
       </span>
       <div className="flex shrink-0 items-center gap-1">
-        {actions}
         <IconButton
           icon={XIcon}
           label="Cancel"
@@ -419,7 +414,7 @@ function useEndpointOptions(model: GraphModel): SelectItems {
 /* Concept / new node                                                         */
 /* ------------------------------------------------------------------------- */
 
-/** Runs a convert/delete action from Graph, showing its errors in the form. */
+/** Runs a delete action from Graph, showing its errors in the form. */
 function useRunAction(disabled: boolean, setErrors: (errors: string[]) => void) {
   return async function run(action: EditorAction) {
     if (disabled) return;
@@ -432,13 +427,35 @@ function useRunAction(disabled: boolean, setErrors: (errors: string[]) => void) 
   };
 }
 
+type NodeKind = "concept" | "group";
+
+function NodeType({ value, disabled, onChange }: {
+  value: NodeKind;
+  disabled: boolean;
+  onChange: (kind: NodeKind) => void;
+}) {
+  return (
+    <Segmented<NodeKind>
+      label="Node type"
+      value={value}
+      disabled={disabled}
+      onChange={(kind) => {
+        if (kind !== value) onChange(kind);
+      }}
+      options={[
+        { value: "concept", label: "Concept" },
+        { value: "group", label: "Group" },
+      ]}
+    />
+  );
+}
+
 type SourceStatus = "verified" | "unresolved";
 
 export function NodeEditorForm({
   tree,
   busy,
   canEdit,
-  onConvert,
   model,
   concept,
   selectName,
@@ -450,17 +467,16 @@ export function NodeEditorForm({
   busy: boolean;
   canEdit: boolean;
   tree: TaxonomyTree;
-  onConvert?: EditorAction;
   model: GraphModel;
   concept?: ConceptView;
   selectName?: boolean;
   initialGroup?: string;
-  onSave: (draft: ConceptDraft, kind: "concept" | "group") => Promise<{ ok: boolean; errors?: string[] }>;
+  onSave: (draft: ConceptDraft, kind: NodeKind) => Promise<{ ok: boolean; errors?: string[] }>;
   onDelete?: () => Promise<{ ok: boolean; errors?: string[] }>;
   onCancel: () => void;
 }) {
   const confirm = useConfirm();
-  const [kind, setKind] = useState<"concept" | "group">("concept");
+  const [kind, setKind] = useState<NodeKind>("concept");
   const isGroup = kind === "group";
   const firstSource = concept?.sources[0];
   const [name, setName] = useState(concept?.name ?? "");
@@ -505,7 +521,6 @@ export function NodeEditorForm({
   const [errors, setErrors] = useState<string[]>([]);
 
   const disabled = saving || busy || !canEdit;
-  const run = useRunAction(disabled, setErrors);
 
   const groupOptions = useMemo<SelectItems>(
     () => [
@@ -702,38 +717,15 @@ export function NodeEditorForm({
 
   return (
     <EditorForm onSubmit={handleSubmit} inert={busy || saving}>
-      <FormHeader
-        heading={concept ? "Edit concept" : "New node"}
-        onCancel={onCancel}
-        actions={
-          concept && canEdit && onConvert ? (
-            <IconButton
-              icon={FolderInputIcon}
-              label="Convert to group"
-              variant="ghost"
-              size="sm"
-              disabled={disabled}
-              onClick={() => run(onConvert)}
-            />
-          ) : undefined
-        }
+      <FormHeader heading={concept ? "Edit " + kind : "New node"} onCancel={onCancel} />
+      <NodeType
+        value={kind}
+        disabled={disabled}
+        onChange={(value) => {
+          setKind(value);
+          setErrors([]);
+        }}
       />
-
-      {!concept && (
-        <Segmented
-          label="Node type"
-          value={kind}
-          disabled={saving}
-          onChange={(value) => {
-            setKind(value);
-            setErrors([]);
-          }}
-          options={[
-            { value: "concept", label: "Concept" },
-            { value: "group", label: "Group" },
-          ]}
-        />
-      )}
 
       <Field label="Name">
         <input
@@ -763,8 +755,8 @@ export function NodeEditorForm({
         </Field>
       </Reveal>
 
-      <Reveal show={!isGroup}>{details}</Reveal>
-      <Reveal show={isGroup}>
+      <Reveal show={!isGroup || !!concept}>{details}</Reveal>
+      <Reveal show={isGroup && !concept}>
         <Disclosure
           title="Details"
           open={detailsOpen}
@@ -1155,7 +1147,6 @@ export function GroupEditorForm({
   group,
   busy,
   canEdit,
-  onConvert,
   onDelete,
   onSave,
   onCancel,
@@ -1164,11 +1155,11 @@ export function GroupEditorForm({
   busy: boolean;
   canEdit: boolean;
   tree: TaxonomyTree;
-  onConvert: EditorAction;
   onDelete: EditorAction;
-  onSave: (draft: GroupDraft) => Promise<{ ok: boolean; errors?: string[] }>;
+  onSave: (draft: GroupDraft, kind: NodeKind) => Promise<{ ok: boolean; errors?: string[] }>;
   onCancel: () => void;
 }) {
+  const [kind, setKind] = useState<NodeKind>("group");
   const firstSource = group.sources[0];
   const [name, setName] = useState(group.name);
   const [definition, setDefinition] = useState(group.definition ?? "");
@@ -1247,7 +1238,7 @@ export function GroupEditorForm({
           : undefined,
       sources,
       parentTags: parseParentTags(parentTags),
-    });
+    }, kind);
     setSaving(false);
     if (!res.ok) {
       setErrors(res.errors ?? ["Could not save group."]);
@@ -1256,29 +1247,22 @@ export function GroupEditorForm({
 
   return (
     <EditorForm onSubmit={handleSubmit} inert={busy || saving}>
-      <FormHeader
-        heading="Edit group"
-        onCancel={onCancel}
-        actions={
-          canEdit ? (
-            <IconButton
-              icon={FolderOutputIcon}
-              label="Convert to concept"
-              variant="ghost"
-              size="sm"
-              disabled={disabled}
-              onClick={() => run(onConvert)}
-            />
-          ) : undefined
-        }
+      <FormHeader heading={"Edit " + kind} onCancel={onCancel} />
+      <NodeType
+        value={kind}
+        disabled={disabled}
+        onChange={(value) => {
+          setKind(value);
+          setErrors([]);
+        }}
       />
 
-      <Field label="Group name">
+      <Field label="Name">
         <input className={fieldClass} required value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
 
       <Field
-        label="Description"
+        label={kind === "group" ? "Description" : "Definition"}
         extra={<Counter count={definition.trim().length} min={20} optional />}
       >
         <textarea
@@ -1388,7 +1372,7 @@ export function GroupEditorForm({
 
       <FormActions>
         <Button type="submit" variant="solid" size="lg" icon={CheckIcon} disabled={disabled}>
-          {saving ? "Saving…" : "Save group"}
+          {saving ? "Saving…" : "Save changes"}
         </Button>
         {canEdit && (
           <IconButton

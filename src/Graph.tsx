@@ -594,27 +594,25 @@ export default function Graph({
     }
   }
 
-  async function changeKind(id: string, remove = false) {
-    if (!canEdit || busy) return;
-    const entity = model.entityById.get(id)!;
-    const group = entity.kind === "group";
-    const action = remove ? "Delete this group and its links" :
-      group ? "Convert this group to a concept" : "Convert this concept to a group";
-    const effect = group
-      ? "Its children will move up one level."
-      : "Its learning path step will be hidden while it is a group.";
-    const ok = await confirm({
-      title: action + " (“" + entity.name + "”)?",
-      message: effect + " Any unsaved edits will be discarded.",
-      confirmLabel: remove ? "Delete" : "Convert",
-      danger: remove,
-    });
-    if (!ok) return;
-    const pinned = pin(bundle, model);
-    let next = group ? dissolveGroup(pinned, id, !remove) : conceptToGroup(pinned, id);
-    const b = model.boundsById.get(id)!;
-    if (group && !remove && hasChildren(id))
+  async function changeKind(next: DatasetBundle, id: string, remove = false) {
+    const group = model.entityById.get(id)!.kind === "group";
+    const liftChildren = group && hasChildren(id);
+    if (remove || liftChildren) {
+      const ok = await confirm({
+        title: remove ? "Delete this group and its links?" : "Convert this group to a concept?",
+        message: remove
+          ? "Its children will move up one level. Any unsaved edits will be discarded."
+          : "Its children will move up one level.",
+        confirmLabel: remove ? "Delete" : "Convert",
+        danger: remove,
+      });
+      if (!ok) return { ok: false, errors: [] };
+    }
+    next = group ? dissolveGroup(next, id, !remove) : conceptToGroup(next, id);
+    if (liftChildren && !remove) {
+      const b = model.boundsById.get(id)!;
       next = place(next, id, { x: b.center.x, y: b.center.y - b.halfH - 46 });
+    }
     const result = await onSaveBundle(settleEdit(next, model, id), noMoves);
     if (result.ok) selectEdited(remove ? "" : id, !group);
     return result;
@@ -1956,15 +1954,15 @@ export default function Graph({
               group={model.entityById.get(editorMode.groupId)!}
               busy={busy}
               canEdit={canEdit}
-              onConvert={() => changeKind(editorMode.groupId)}
-              onDelete={() => changeKind(editorMode.groupId, true)}
+              onDelete={() => changeKind(pin(bundle, model), editorMode.groupId, true)}
               onCancel={() => setEditorMode(null)}
-              onSave={async (draft) => {
+              onSave={async (draft, kind) => {
                 const nextBundle = updateGroupInBundle(
-                  bundle,
+                  kind === "concept" ? pin(bundle, model) : bundle,
                   editorMode.groupId,
                   draft,
                 );
+                if (kind === "concept") return changeKind(nextBundle, editorMode.groupId);
                 const res = await onSaveBundle(nextBundle);
                 if (res.ok) setEditorMode(null);
                 return res;
@@ -1995,9 +1993,8 @@ export default function Graph({
               model={model}
               concept={model.conceptById.get(editorMode.conceptId)}
               selectName={editorMode.selectName}
-              onConvert={() => changeKind(editorMode.conceptId)}
               onCancel={() => setEditorMode(null)}
-              onSave={async (draft) => {
+              onSave={async (draft, kind) => {
                 let nextBundle = updateConceptInBundle(
                   pin(bundle, model),
                   editorMode.conceptId,
@@ -2016,6 +2013,7 @@ export default function Graph({
                     nextMoves = recordMove(noMoves, before);
                   } else nextMoves = recordMove(moves, bundle);
                 }
+                if (kind === "group") return changeKind(nextBundle, old.id);
                 const res = await onSaveBundle(nextBundle, nextMoves);
                 if (res.ok) setEditorMode(null);
                 return res;
