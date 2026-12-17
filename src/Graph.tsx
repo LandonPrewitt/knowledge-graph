@@ -69,15 +69,14 @@ import { ArrowBigRightIcon } from "./components/icons/arrow-big-right";
 import { ArrowLeftIcon } from "./components/icons/arrow-left";
 import { ArrowRightIcon } from "./components/icons/arrow-right";
 import { ChevronRightIcon } from "./components/icons/chevron-right";
-import { EarthIcon } from "./components/icons/earth";
 import { ExternalLinkIcon } from "./components/icons/external-link";
 import { EyeIcon } from "./components/icons/eye";
 import { EyeOffIcon } from "./components/icons/eye-off";
-import { FrameIcon } from "./components/icons/frame";
 import { GitCompareArrowsIcon } from "./components/icons/git-compare-arrows";
 import { LinkIcon } from "./components/icons/link";
 import { LoaderCircleIcon } from "./components/icons/loader-circle";
 import { LocateIcon } from "./components/icons/locate";
+import { MaximizeIcon } from "./components/icons/maximize";
 import { PlayIcon } from "./components/icons/play";
 import { PlusIcon } from "./components/icons/plus";
 import { RedoIcon } from "./components/icons/redo";
@@ -1881,7 +1880,7 @@ export default function Graph({
             }}
           />
           <IconButton
-            icon={FrameIcon}
+            icon={LocateIcon}
             label="Auto-focus"
             caption
             tooltip="Auto-focus: pan and zoom when selecting groups, selecting a node again, or clearing the selection"
@@ -1889,7 +1888,7 @@ export default function Graph({
             pressed={autoFocus}
             onClick={() => onChangeAutoFocus(!autoFocus)}
           />
-          <IconButton icon={EarthIcon} label="Show the whole map" caption="Whole map" size="lg" onClick={() => overview()} />
+          <IconButton icon={MaximizeIcon} label="Show the whole map" caption="Whole map" size="lg" onClick={() => overview()} />
           <AnimatePresence mode="popLayout" initial={false}>
             {contextAction && (
               <motion.span
