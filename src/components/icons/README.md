@@ -49,7 +49,7 @@ Lucide Animated: arrow-left, arrow-right, book-text, check, chevron-down, chevro
 chevron-right, chevron-up, circle-help, compass, copy, expand, eye, eye-off, folder-plus,
 graduation-cap, grip-vertical, layers, link, loader-circle, locate, maximize,
 message-circle-plus, minimize, moon, play, plus, redo, refresh-cw, route, search,
-settings, sliders-horizontal, square-pen, sun, undo, x.
+settings, shrink, sliders-horizontal, square-pen, sun, undo, x.
 
 UseAnimations (no Lucide Animated equivalent): trash (`trash2`), zoom-in (`zoomIn`),
 zoom-out (`zoomOut`).

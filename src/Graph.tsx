@@ -19,6 +19,8 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { useMapDrag } from "./useMapDrag";
+import { useTween } from "./useTween";
+import { packOffsets, shiftModel } from "./engine/packGroups";
 import { pin, place, placeNewNode, settleEdit } from "./engine/spatial";
 import { Branches, EditTags, useCategories } from "./Categories";
 import {
@@ -72,6 +74,7 @@ import { ChevronRightIcon } from "./components/icons/chevron-right";
 import { ExternalLinkIcon } from "./components/icons/external-link";
 import { EyeIcon } from "./components/icons/eye";
 import { EyeOffIcon } from "./components/icons/eye-off";
+import { ExpandIcon } from "./components/icons/expand";
 import { GitCompareArrowsIcon } from "./components/icons/git-compare-arrows";
 import { LinkIcon } from "./components/icons/link";
 import { LoaderCircleIcon } from "./components/icons/loader-circle";
@@ -82,6 +85,7 @@ import { PlusIcon } from "./components/icons/plus";
 import { RedoIcon } from "./components/icons/redo";
 import { RouteIcon } from "./components/icons/route";
 import { SearchIcon } from "./components/icons/search";
+import { ShrinkIcon } from "./components/icons/shrink";
 import { SquarePenIcon } from "./components/icons/square-pen";
 import { TrashIcon } from "./components/icons/trash";
 import { UndoIcon } from "./components/icons/undo";
@@ -143,6 +147,14 @@ function neighborhood(model: GraphModel, conceptId: string) {
     );
   }
   return coords;
+}
+
+/** The corners of every node and group box, for framing the whole map. */
+function extent(model: GraphModel): Point[] {
+  return [...model.points.values(), ...model.containers.flatMap(b => [
+    { x: b.center.x - b.width / 2, y: b.center.y - b.height / 2 },
+    { x: b.center.x + b.width / 2, y: b.center.y + b.height / 2 },
+  ])];
 }
 
 function fit(
@@ -315,10 +327,6 @@ export default function Graph({
   initialSelection,
   extensionLessonFor,
 }: GraphProps) {
-  const allPoints = [...model.points.values(), ...model.containers.flatMap(b => [
-    { x: b.center.x - b.width / 2, y: b.center.y - b.height / 2 },
-    { x: b.center.x + b.width / 2, y: b.center.y + b.height / 2 },
-  ])];
   const [surface, bindSurface] = useState<HTMLDivElement | null>(null);
   const [size, resize] = useState({ w: 1200, h: 830 });
   const [cam, move] = useState<Camera>({ x: 0, y: 0, k: 1 });
@@ -405,8 +413,29 @@ export default function Graph({
   const onPreview = useMemo(() => (draft: NodePreview) => setEdit({ owner: editorMode, draft }), [editorMode]);
   // Outgoing animated panels can remain mounted after the editor changes.
   const draft = edit && edit.owner === editorMode ? edit.draft : undefined;
-  const display = useMemo(() => previewNode(bundle, model, draft, insertionPoint), [bundle, model, draft]);
-  const mapModel = useMemo(() => filterConnections(display, connectionFilter), [display, connectionFilter]);
+  const live = useMemo(() => previewNode(bundle, model, draft, insertionPoint), [bundle, model, draft]);
+  /*
+   * Packed view: a temporary layout that moves each top-level group (and each ungrouped
+   * node) as one piece into a tight block. It only changes what the map shows; saved
+   * positions stay as they are, and turning it off eases every group back. The view's
+   * width-to-height ratio is fixed when packing starts, so resizing doesn't reshuffle.
+   */
+  const [packAspect, setPackAspect] = useState(0);
+  const packed = packAspect > 0;
+  const offsets = useMemo(() => packed ? packOffsets(live, packAspect) : undefined, [live, packAspect]);
+  // Where the map is heading: camera framing and links use it right away.
+  const layout = useMemo(() => offsets ? shiftModel(live, offsets) : live, [live, offsets]);
+  // What the map draws: groups ease between the saved and packed places.
+  const lastOffsets = useRef(offsets);
+  if (offsets) lastOffsets.current = offsets;
+  const packProgress = useTween(packed ? 1 : 0, 520);
+  const packMoving = packProgress !== (packed ? 1 : 0);
+  const display = useMemo(
+    () => lastOffsets.current ? shiftModel(live, lastOffsets.current, packProgress) : live,
+    [live, offsets, packProgress],
+  );
+  const allPoints = extent(layout);
+  const mapModel = useMemo(() => filterConnections(layout, connectionFilter), [layout, connectionFilter]);
   const pathResult = useMemo(
     () =>
       pathMode
@@ -472,9 +501,9 @@ export default function Graph({
       return { ok: false, errors: [String(error)] };
     }
   }
-  const gesture = useMapDrag(model, bundle, canEdit && !busy && !pathMode && !focus && (!editorMode || !!second),
+  const gesture = useMapDrag(model, bundle, canEdit && !busy && !packed && !pathMode && !focus && (!editorMode || !!second),
     cam, move, next => onSaveBundle(next, recordMove(moves, bundle)));
-  const canModifyMap = canEdit && !busy && !editorMode && !gesture.preview;
+  const canModifyMap = canEdit && !busy && !packed && !editorMode && !gesture.preview;
   function step(direction: Direction) {
     if (!canModifyMap || gesture.drag.current) return;
     const restored = restoreMove(moves, direction, bundle);
@@ -564,7 +593,7 @@ export default function Graph({
     const box = model.containers.find(b => b.id === parent);
     if (box) return { x: box.center.x, y: box.center.y + (hasChildren(model, parent) ? box.height / 2 + 58 : 16) };
     return {
-      x: allPoints.length ? Math.max(...allPoints.map(p => p.x)) + 300 : 0,
+      x: model.points.size || model.containers.length ? Math.max(...extent(model).map(p => p.x)) + 300 : 0,
       y: (sizeRef.current.h / 2 - camRef.current.y) / camRef.current.k,
     };
   }
@@ -836,7 +865,7 @@ export default function Graph({
   const subset = (g: number) => g < 0 ? allPoints :
     model.concepts
       .filter((c) => g < 0 || c.groupIndex === g)
-      .map((c) => model.points.get(c.id)!);
+      .map((c) => layout.points.get(c.id)!);
 
   const frame = (ps: Point[], pad = 0, instant = false) =>
     glide(fit(ps, allPoints, sizeRef.current.w, sizeRef.current.h, pad), instant);
@@ -860,6 +889,14 @@ export default function Graph({
     const wasFocused = !!focus;
     resetOverview(g);
     frame(subset(g), g < 0 ? 110 : 48, wasFocused);
+  }
+
+  function togglePack() {
+    const { w, h } = sizeRef.current;
+    const aspect = packed ? 0 : w / h;
+    setPackAspect(aspect);
+    // Frame the whole map where it will settle, while the groups move there.
+    if (!focus) glide(fit(extent(aspect ? shiftModel(live, packOffsets(live, aspect)) : live), [], w, h, 110));
   }
 
   function deselect() {
@@ -985,7 +1022,7 @@ export default function Graph({
     search("");
     if (local) frame([...neighborhood(mapModel, id).values()], 0, layoutChanges);
     else {
-      const p = model.points.get(id);
+      const p = layout.points.get(id);
       if (p) {
         const { w, h } = sizeRef.current;
         glide({ x: w / 2 - p.x * 1.1, y: h / 2 - p.y * 1.1, k: 1.1 }, layoutChanges);
@@ -1037,7 +1074,7 @@ export default function Graph({
           : tag
             ? model.concepts
                 .filter((c) => model.matchesTag(tree, c.id, tag))
-                .map((c) => model.points.get(c.id)!)
+                .map((c) => layout.points.get(c.id)!)
             : subset(group);
       const pad = focus ? 0 : tag ? 120 : group < 0 ? 110 : 48;
       const next = fit(ps, allPoints, w, h, pad);
@@ -1132,7 +1169,7 @@ export default function Graph({
     setTag(t);
     if (!zoom) return;
     if (t.startsWith("@")) {
-      const box = model.boundsById.get(t.slice(1));
+      const box = layout.boundsById.get(t.slice(1));
       if (box) {
         frame([
           { x: box.center.x - box.halfW, y: box.center.y - box.halfH },
@@ -1144,7 +1181,7 @@ export default function Graph({
     frame(
       model.concepts
         .filter((c) => model.matchesTag(tree, c.id, t))
-        .map((c) => model.points.get(c.id)!),
+        .map((c) => layout.points.get(c.id)!),
       120,
       wasFocused,
     );
@@ -1744,7 +1781,7 @@ export default function Graph({
   // Panning and zooming re-render Graph on every frame. These parts of the page do not
   // depend on the camera, the viewport size or the hovered concept, so they are built once
   // per change of everything else. Handlers inside read the camera and size through refs.
-  const stillDeps = [clipboard, onCopyNode, model, bundle, canEdit, busy, moves, persist, userState, onUpdateUserState, saved, storageMode, autoFocus, onChangeAutoFocus, expanded, onChangeExpanded, extensionLessonFor, chosen, focus, group, query, tag, armed, pathMode, pathFrom, pathTo, pathDirectedOnly, editorMode, openRelations, connectionFilter, onlySelected, preview, tree, confirm, panelKey, accent, last];
+  const stillDeps = [clipboard, onCopyNode, model, layout, bundle, canEdit, busy, moves, persist, userState, onUpdateUserState, saved, storageMode, autoFocus, onChangeAutoFocus, expanded, onChangeExpanded, extensionLessonFor, chosen, focus, group, query, tag, armed, pathMode, pathFrom, pathTo, pathDirectedOnly, editorMode, openRelations, connectionFilter, onlySelected, preview, tree, confirm, panelKey, accent, last];
   const headerStart = useMemo(() => (
     <>
         <div className="mr-auto min-w-0 max-[880px]:w-full">
@@ -1837,7 +1874,7 @@ export default function Graph({
             const next = event.target.value as ConnectionFilter;
             setConnectionFilter(next);
             peek("");
-            if (focus) frame([...neighborhood(filterConnections(display, next), focus).values()], 0, true);
+            if (focus) frame([...neighborhood(filterConnections(layout, next), focus).values()], 0, true);
           }}
         >
           <option value="all">All connections</option>
@@ -1852,6 +1889,7 @@ export default function Graph({
             label="Add node"
             variant="ghost" tooltipSide="bottom"
             pressed={editorMode?.kind === "add-node"}
+            disabled={packed}
             onClick={() => {
               setPathMode(false);
               setEditorMode({ kind: "add-node" });
@@ -1889,6 +1927,16 @@ export default function Graph({
           onClick={() => onChangeAutoFocus(!autoFocus)}
         />
         <IconButton icon={MaximizeIcon} label="Show the whole map" variant="ghost" tooltipSide="bottom" onClick={() => overview()} />
+        <IconButton
+          icon={packed ? ExpandIcon : ShrinkIcon}
+          label={packed ? "Unpack groups" : "Pack groups"}
+          tooltip={packed
+            ? "Unpack groups: return every group to its own place"
+            : "Pack groups: gather the groups close together (moving is paused while packed)"}
+          variant="ghost" tooltipSide="bottom"
+          pressed={packed}
+          onClick={togglePack}
+        />
         <AnimatePresence mode="popLayout" initial={false}>
           {contextAction && (
             <motion.span
@@ -1910,7 +1958,7 @@ export default function Graph({
         </AnimatePresence>
       </div>
     </>
-  ), [...stillDeps, display]);
+  ), [...stillDeps, packed]);
   const pathBar = useMemo(() => (
     <>
       <AnimatePresence initial={false}>
@@ -2218,7 +2266,7 @@ export default function Graph({
             }}
             onDoubleClick={(e) => {
               // Pointer capture sends node clicks to the SVG too.
-              if (emptyClicks.current < 2 || !canEdit || busy || editorMode || pathMode || focus) return;
+              if (emptyClicks.current < 2 || !canEdit || busy || packed || editorMode || pathMode || focus) return;
               emptyClicks.current = 0;
               stopGlide();
               const rect = e.currentTarget.getBoundingClientRect();
@@ -2327,7 +2375,7 @@ export default function Graph({
                     selectedGroupId === box.id ||
                     (pathMode && pathNodeSet.has(box.id));
                   const isNeighborBox = neighbors.has(box.id);
-                  const moving = preview?.moving.has(box.id);
+                  const moving = packMoving || preview?.moving.has(box.id);
                   return (
                     <g
                       key={box.id}
@@ -2576,7 +2624,7 @@ export default function Graph({
                 return (
                   <g
                     key={c.id}
-                    className={focus || preview?.moving.has(c.id) ? nodeClassStill : nodeClassMoving}
+                    className={focus || packMoving || preview?.moving.has(c.id) ? nodeClassStill : nodeClassMoving}
                     style={{ transform: `translate(${p.x}px, ${p.y}px)` }}
                     onPointerEnter={() => peek(c.id)}
                     onPointerLeave={() => peek("")}
@@ -2682,13 +2730,13 @@ export default function Graph({
                   pathMode && pathNodeSet.size > 0
                     ? frame(
                         [...pathNodeSet]
-                          .map((id) => model.boundsById.get(id)?.center)
+                          .map((id) => layout.boundsById.get(id)?.center)
                           .filter((p): p is Point => !!p),
                         140,
                       )
                     : tag
                       ? frame(
-                          tagged.map((c) => model.points.get(c.id)!),
+                          tagged.map((c) => layout.points.get(c.id)!),
                           120,
                         )
                       : focus
