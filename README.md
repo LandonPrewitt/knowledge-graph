@@ -13,6 +13,12 @@ In the side panel, choose what the node represents and whether it can contain ot
 
 Either kind of group can contain concepts, things, and nested groups. Changing a node’s meaning leaves its contents and parent in place. Existing nodes default to Concept and keep their original structure.
 
+## Node appearance
+
+Open **Node appearance** to style Concepts and Things separately across your maps. Concepts start with a small constellation over contour lines. Things start with a cube over a square grid. Both keep the name centered.
+
+Choose **None** for either the icon or the texture to use just one, or turn both off. You can also combine them with different borders, shapes, fills, colors, and labels. These preferences change how nodes look without changing what they represent.
+
 ## Architecture
 
 - **Reusable Engine (`src/`):** Subject-agnostic React + TypeScript + Vite workspace with an infinite SVG canvas, Folio reading panel, category DAG filtering, personal tag editing, guided learning paths, and automatic compound grouped layout (`elkjs`).
