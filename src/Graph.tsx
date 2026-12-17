@@ -1,3 +1,4 @@
+import { viewHistory } from "./engine/viewHistory";
 import { NodeFace, Decoration, TextureDefs, highlightNode, outline } from "./NodeFace";
 import type { Appearance } from "./schema/appearance";
 import { doubleClickTarget, toggleConcept } from "./engine/selection";
@@ -452,7 +453,9 @@ export default function Graph({
   );
 
   const previousView = useRef<{ cam: typeof cam; id: string } | null>(null);
-  const history = useRef<ReturnType<typeof snapshot>[]>([]);
+  const [history] = useState(() => viewHistory<ReturnType<typeof snapshot>>());
+  const [, refreshHistory] = useState(0);
+  const historyBundle = useRef(bundle);
   const restoreScroll = useRef<number | null>(null);
   const inspector = useRef<HTMLDivElement>(null);
   const [saveError, setSaveError] = useState("");
@@ -569,7 +572,7 @@ export default function Graph({
   }
 
   function selectEdited(id: string, isGroup: boolean, center?: Point) {
-    history.current = [];
+    history.reset();
     setEditorMode(null);
     const wasFocused = !!focus;
     isolate("");
@@ -641,24 +644,24 @@ export default function Graph({
     return {
       chosen,
       tag,
-      cam: camRef.current,
+      cam: glideTarget.current ?? camRef.current,
+      query, connectionFilter, onlySelected, pathMode, pathFrom, pathTo, pathDirectedOnly,
       focus,
       armed,
       group,
-      previous: previousView.current,
+      previous: previousView.current && { ...previousView.current },
       scroll: inspector.current?.scrollTop ?? 0,
     };
   }
 
-  function remember() {
-    if (chosen || tag) history.current.push(snapshot());
-  }
+  const last = history.back.at(-1);
+  const navigationDisabled = busy || !!editorMode || !!gesture.preview;
 
-  const last = history.current.at(-1);
-
-  function back() {
-    const prior = history.current.pop();
+  function navigate(direction: "back" | "forward") {
+    if (navigationDisabled || gesture.drag.current) return;
+    const prior = history.travel(direction, snapshot());
     if (!prior) return;
+    refreshHistory(n => n + 1);
     clearPair();
     restoreScroll.current = prior.scroll;
     setTag(prior.tag);
@@ -668,7 +671,13 @@ export default function Graph({
     arm(prior.armed);
     setGroup(prior.group);
     peek("");
-    search("");
+    search(prior.query);
+    setConnectionFilter(prior.connectionFilter);
+    restrict(prior.onlySelected);
+    setPathMode(prior.pathMode);
+    setPathFrom(prior.pathFrom);
+    setPathTo(prior.pathTo);
+    setPathDirectedOnly(prior.pathDirectedOnly);
     previousView.current = prior.previous;
   }
 
@@ -680,10 +689,13 @@ export default function Graph({
       : tag || chosen;
   // New panel content starts at the top, or where Back left off.
   useLayoutEffect(() => {
-    if (!inspector.current) return;
-    inspector.current.scrollTop = restoreScroll.current ?? 0;
-    restoreScroll.current = null;
+    if (inspector.current) inspector.current.scrollTop = 0;
   }, [panelKey]);
+  useLayoutEffect(() => {
+    if (restoreScroll.current === null) return;
+    if (inspector.current) inspector.current.scrollTop = restoreScroll.current;
+    restoreScroll.current = null;
+  });
 
   // Numbers the Folio sections (01, 02, ...) in the order they render.
   let folio = 0;
@@ -740,7 +752,6 @@ export default function Graph({
     flushSync(() => {
       clearPair();
       if (switching) {
-        remember();
         setEditorMode(null);
         choose(focus);
       }
@@ -779,6 +790,27 @@ export default function Graph({
       return false;
     }
   });
+
+  useLayoutEffect(() => {
+    const replaced = historyBundle.current !== bundle;
+    if (replaced) {
+      history.reset();
+      historyBundle.current = bundle;
+      previousView.current = null;
+    }
+    // Keep camera and search changes without adding a stop per frame or keystroke.
+    const key = JSON.stringify([chosen, tag, focus, group, connectionFilter, onlySelected,
+      pathMode && [pathFrom, pathTo, pathDirectedOnly]]);
+    if ((!editorMode && history.visit(snapshot(), key)) || replaced) refreshHistory(n => n + 1);
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(filterKey, String(onlySelected));
+    } catch {
+      // Storage may be unavailable.
+    }
+  }, [filterKey, onlySelected]);
 
   const visible = focus
     ? mapModel.related(focus)
@@ -879,7 +911,6 @@ export default function Graph({
       open(id);
       return;
     }
-    if (tag || id !== chosen) remember();
     setTag("");
     search("");
     peek("");
@@ -947,14 +978,13 @@ export default function Graph({
     }
   }
 
-  function open(id: string, local = true, record = true) {
+  function open(id: string, local = true) {
     clearPair();
     if (local && !focus) previousView.current = { cam: camRef.current, id: chosen };
     // Entering, leaving or re-centering the focused view swaps the layout.
     const layoutChanges = local ? focus !== id : !!focus;
     arm(local ? "" : id);
     setTag("");
-    if (record && (tag || chosen !== id)) remember();
     peek("");
     choose(id);
     isolate(local ? id : "");
@@ -1034,7 +1064,7 @@ export default function Graph({
         else move(adjust);
         if (previousView.current)
           previousView.current.cam = adjust(previousView.current.cam);
-        for (const entry of history.current) {
+        for (const entry of [...history.back, ...history.forward]) {
           entry.cam = adjust(entry.cam);
           if (entry.previous) {
             entry.previous = {
@@ -1090,7 +1120,7 @@ export default function Graph({
     model,
     tag ? "" : chosen,
     (id) => {
-      open(id, true, false);
+      open(id);
       if (inspector.current) inspector.current.scrollTop = 0;
     },
     userState.journey,
@@ -1104,7 +1134,6 @@ export default function Graph({
 
   function filterBy(t: string, zoom = autoFocus) {
     const wasFocused = !!focus;
-    remember();
     resetOverview();
     setTag(t);
     if (!zoom) return;
@@ -1143,7 +1172,8 @@ export default function Graph({
             size="sm"
             tooltipSide="bottom-start"
             className="-my-1.5 -ml-1.5 text-accent"
-            onClick={back}
+            disabled={navigationDisabled}
+            onClick={() => navigate("back")}
           />
         )}
         <small className={cn(eyebrow, destination && "text-right")}>
@@ -1848,11 +1878,6 @@ export default function Graph({
             onClick={() => {
               restrict(!onlySelected);
               peek("");
-              try {
-                localStorage.setItem(filterKey, String(!onlySelected));
-              } catch {
-                // ignore
-              }
             }}
           />
           <IconButton
@@ -2613,12 +2638,12 @@ export default function Graph({
               </motion.div>
             )}
           </AnimatePresence>
-          {canEdit && (
-            <div
-              className={cn(toolCluster, "absolute top-3.5 left-3.5")}
-              role="group"
-              aria-label="Move history"
-            >
+          <div className={cn(toolCluster, "absolute top-3.5 left-3.5")} role="group" aria-label="View and move history">
+            <IconButton icon={ArrowLeftIcon} label="Back" tooltipSide="bottom" variant="ghost"
+              disabled={navigationDisabled || !last} onClick={() => navigate("back")} />
+            <IconButton icon={ArrowRightIcon} label="Forward" tooltipSide="bottom" variant="ghost"
+              disabled={navigationDisabled || !history.forward.length} onClick={() => navigate("forward")} />
+            {canEdit && <>
               <IconButton
                 icon={UndoIcon}
                 label="Undo move"
@@ -2639,8 +2664,8 @@ export default function Graph({
                 aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
                 onClick={() => step("redo")}
               />
-            </div>
-          )}
+            </>}
+          </div>
           <div className={cn(toolCluster, "absolute bottom-3.5 left-3.5")}>
             <IconButton icon={ZoomOutIcon} label="Zoom out" variant="ghost" onClick={() => zoomStep(0.78)} />
             <Tooltip content="Fit view" describe={false}>
@@ -2725,6 +2750,9 @@ export default function Graph({
         <div
           style={accentStyle}
           ref={inspector}
+          onScroll={event => {
+            if (history.current && !editorMode) history.current.scroll = event.currentTarget.scrollTop;
+          }}
           className={cn(
             "inspector variant1 border-t-[3px] border-group min-w-0 overflow-auto wrap-anywhere @container",
             folioTint,
