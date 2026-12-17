@@ -365,20 +365,6 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
   });
   const groupById = new Map(groups.map((g) => [g.id, g]));
 
-  // Pre-index relationships by conceptId
-  const relsByConcept = new Map<string, Relationship[]>();
-  for (const rel of relFile.relationships) {
-    const fromList = relsByConcept.get(rel.from) ?? [];
-    fromList.push(rel);
-    relsByConcept.set(rel.from, fromList);
-
-    const toList = relsByConcept.get(rel.to) ?? [];
-    toList.push(rel);
-    relsByConcept.set(rel.to, toList);
-  }
-
-  const related = (conceptId: string) => relsByConcept.get(conceptId) ?? [];
-
   // Build taxonomy DAG
   const baseCategories = new Map<string, string[]>();
   for (const cat of taxFile.categories) {
@@ -526,7 +512,7 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
     points,
     defaultConceptId,
     learningPath: learningPathView,
-    related,
+    related: indexRelationships(relFile.relationships),
     groupLabel: (id: string) => groupLabels.get(id) ?? id,
     matchesTag,
     buildTaxonomy,
@@ -593,4 +579,30 @@ export async function buildGraphModelWithLayout(
     boundsById,
     points: mergedPoints,
   };
+}
+
+function indexRelationships(relationships: Relationship[]) {
+  const relsByConcept = new Map<string, Relationship[]>();
+  for (const rel of relationships) {
+    const fromList = relsByConcept.get(rel.from) ?? [];
+    fromList.push(rel);
+    relsByConcept.set(rel.from, fromList);
+
+    const toList = relsByConcept.get(rel.to) ?? [];
+    toList.push(rel);
+    relsByConcept.set(rel.to, toList);
+  }
+
+  return (conceptId: string) => relsByConcept.get(conceptId) ?? [];
+}
+
+export type ConnectionFilter = "all" | NodeMeaning;
+
+export function filterConnections(model: GraphModel, meaning: ConnectionFilter): GraphModel {
+  if (meaning === "all") return model;
+  const relationships = model.relationships.filter(({ from, to }) =>
+    model.entityById.get(from)?.meaning === meaning &&
+    model.entityById.get(to)?.meaning === meaning
+  );
+  return { ...model, relationships, related: indexRelationships(relationships) };
 }

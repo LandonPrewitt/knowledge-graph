@@ -24,6 +24,8 @@ import {
   RelationshipEditorForm,
 } from "./Editor";
 import {
+  filterConnections,
+  type ConnectionFilter,
   formatTag,
   type GraphModel,
 } from "./engine/graphModel";
@@ -401,12 +403,14 @@ export default function Graph({
   }
   useEffect(() => () => cancelAnimationFrame(glideFrame.current), []);
 
+  const [connectionFilter, setConnectionFilter] = useState<ConnectionFilter>("all");
+  const mapModel = useMemo(() => filterConnections(model, connectionFilter), [model, connectionFilter]);
   const pathResult = useMemo(
     () =>
       pathMode
-        ? findShortestPath(model, pathFrom, pathTo, pathDirectedOnly)
+        ? findShortestPath(mapModel, pathFrom, pathTo, pathDirectedOnly)
         : ({ kind: "idle" } as const),
-    [model, pathMode, pathFrom, pathTo, pathDirectedOnly],
+    [mapModel, pathMode, pathFrom, pathTo, pathDirectedOnly],
   );
 
   const pathNodeSet = useMemo(() => {
@@ -762,30 +766,30 @@ export default function Graph({
     : chosen
       ? model.related(chosen)
       : [];
-  const coords = focus ? neighborhood(model, focus) : model.points;
+  const coords = focus ? neighborhood(mapModel, focus) : model.points;
 
   const filterKey = `kg:${model.subject.slug}:selected-links`;
   const [onlySelected, restrict] = useState(() => {
     try {
-      return localStorage.getItem(filterKey) !== "false";
+      return localStorage.getItem(filterKey) === "true";
     } catch {
-      return true;
+      return false;
     }
   });
 
   const visible = focus
-    ? model.related(focus)
+    ? mapModel.related(focus)
     : pathMode
       ? onlySelected
         ? pathResult.kind === "found"
           ? pathResult.steps.map((s) => s.edge)
           : []
-        : model.relationships
+        : mapModel.relationships
       : onlySelected
         ? tag && !selectedGroupId
           ? []
-          : links
-        : model.relationships;
+          : mapModel.related(selectedGroupId || chosen)
+        : mapModel.relationships;
   const active = pathMode
     ? ""
     : selectedGroupId
@@ -798,7 +802,7 @@ export default function Graph({
     ? "var(--mint)"
     : (activeEntity?.color ?? model.groups[0]?.color ?? "#65eac1");
   const neighbors = new Set(
-    (active ? model.related(active) : []).flatMap((e) => [e.from, e.to]),
+    (active ? mapModel.related(active) : []).flatMap((e) => [e.from, e.to]),
   );
 
   const subset = (g: number) => g < 0 ? allPoints :
@@ -951,7 +955,7 @@ export default function Graph({
     isolate(local ? id : "");
     setGroup(-1);
     search("");
-    if (local) frame([...neighborhood(model, id).values()], 0, layoutChanges);
+    if (local) frame([...neighborhood(mapModel, id).values()], 0, layoutChanges);
     else {
       const p = model.points.get(id);
       if (p) {
@@ -1001,7 +1005,7 @@ export default function Graph({
       if (old && !autoFocus) return;
       const ps =
         focus
-          ? [...neighborhood(model, focus).values()]
+          ? [...neighborhood(mapModel, focus).values()]
           : tag
             ? model.concepts
                 .filter((c) => model.matchesTag(tree, c.id, tag))
@@ -1052,7 +1056,7 @@ export default function Graph({
       observer.disconnect();
       el.removeEventListener("wheel", wheel);
     };
-  }, [surface, model]);
+  }, [surface, mapModel]);
 
   const lowerQuery = query.toLowerCase();
   const matches = model.concepts
@@ -1705,7 +1709,7 @@ export default function Graph({
   // Panning and zooming re-render Graph on every frame. These parts of the page do not
   // depend on the camera, the viewport size or the hovered concept, so they are built once
   // per change of everything else. Handlers inside read the camera and size through refs.
-  const stillDeps = [clipboard, onCopyNode, model, bundle, canEdit, busy, moves, persist, userState, onUpdateUserState, saved, storageMode, autoFocus, onChangeAutoFocus, expanded, onChangeExpanded, extensionLessonFor, chosen, focus, group, query, tag, armed, pathMode, pathFrom, pathTo, pathDirectedOnly, editorMode, openRelations, onlySelected, preview, tree, confirm, panelKey, accent, last];
+  const stillDeps = [clipboard, onCopyNode, model, bundle, canEdit, busy, moves, persist, userState, onUpdateUserState, saved, storageMode, autoFocus, onChangeAutoFocus, expanded, onChangeExpanded, extensionLessonFor, chosen, focus, group, query, tag, armed, pathMode, pathFrom, pathTo, pathDirectedOnly, editorMode, openRelations, connectionFilter, onlySelected, preview, tree, confirm, panelKey, accent, last];
   const headerStart = useMemo(() => (
     <>
         <div className="mr-auto min-w-0 max-[880px]:w-full">
@@ -1811,6 +1815,21 @@ export default function Graph({
           />
         </div>
         <div className="flex items-center gap-2" role="group" aria-label="Map view">
+          <select
+            aria-label="Filter connections"
+            className="h-10 cursor-pointer rounded-control border border-line bg-surface px-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent"
+            value={connectionFilter}
+            onChange={(event) => {
+              const next = event.target.value as ConnectionFilter;
+              setConnectionFilter(next);
+              peek("");
+              if (focus) frame([...neighborhood(filterConnections(model, next), focus).values()], 0, true);
+            }}
+          >
+            <option value="all">All connections</option>
+            <option value="concept">Concept to concept</option>
+            <option value="thing">Thing to thing</option>
+          </select>
           <IconButton
             icon={onlySelected ? EyeOffIcon : EyeIcon}
             label="Selected links only"
@@ -2366,7 +2385,7 @@ export default function Graph({
                   const v = focus ? b.y : b.y - dy * tB;
                   const mx = (x + u) / 2;
                   const my = (y + v) / 2;
-                  const linkId = focus ? "edge-" + visible.indexOf(edge) : "";
+                  const linkId = focus ? "edge-" + model.related(focus).indexOf(edge) : "";
                   const fromEntity = model.entityById.get(from);
                   const toEntity = model.entityById.get(to);
                   return (
