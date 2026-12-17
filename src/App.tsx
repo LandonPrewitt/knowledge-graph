@@ -383,7 +383,7 @@ export default function App() {
   let view: ReactNode;
   const storageLabel =
     storageMode === "disk"
-      ? "Local · mind maps and progress in ~/.knowledge-graph/"
+      ? "Mind maps and progress are saved on this device"
       : "Browser · bundled demo, progress kept in this browser";
 
   let viewKey: string;

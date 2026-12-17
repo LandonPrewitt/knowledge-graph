@@ -1015,7 +1015,7 @@ export function NewGraphModal({
   const [error, setError] = useState("");
 
   const previewSlug = toSlug(customSlug || title) || "my-mind-map";
-  const savePath = `~/.knowledge-graph/graphs/${previewSlug}/`;
+  const savePath = `Local folder: ${previewSlug}/`;
 
   // The parent unmounts this component on close, so play the dialog's exit
   // animation first and report the close once it has finished.
