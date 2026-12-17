@@ -2,6 +2,17 @@
 
 Local-first, multi-subject interactive mind map application for learning any topic from first principles.
 
+## Choosing a node’s meaning and structure
+
+In the side panel, choose what the node represents and whether it can contain other nodes, then save.
+
+| Meaning | Single item | Group |
+| --- | --- | --- |
+| **Concept** — a general idea or category | Machine learning | Research methods, containing ideas and examples |
+| **Thing** — a specific person, organization, place, or object | Ada Lovelace | OpenAI, containing people and research topics |
+
+Either kind of group can contain concepts, things, and nested groups. Changing a node’s meaning leaves its contents and parent in place. Existing nodes default to Concept and keep their original structure.
+
 ## Architecture
 
 - **Reusable Engine (`src/`):** Subject-agnostic React + TypeScript + Vite workspace with an infinite SVG canvas, Folio reading panel, category DAG filtering, personal tag editing, guided learning paths, and automatic compound grouped layout (`elkjs`).
