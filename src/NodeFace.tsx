@@ -1,0 +1,324 @@
+import { memo } from "react";
+import type { NodeStyle } from "./schema/appearance";
+
+export function contrast(color: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = parseInt(color.slice(i, i + 2), 16) / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? "#000" : "#fff";
+}
+
+// Share tiles across all visible nodes, including during pan and zoom.
+export const TextureDefs = memo(function TextureDefs({
+  prefix,
+}: {
+  prefix: string;
+}) {
+  return (
+    <defs>
+      <linearGradient id={prefix + "fade"}>
+        <stop stopColor="white" />
+        <stop offset=".36" stopColor="white" stopOpacity=".08" />
+        <stop offset=".64" stopColor="white" stopOpacity=".08" />
+        <stop offset="1" stopColor="white" />
+      </linearGradient>
+      <mask id={prefix + "edges"} maskContentUnits="objectBoundingBox">
+        <rect width="1" height="1" fill={`url(#${prefix}fade)`} />
+      </mask>
+      {["var(--ink)", "#fff", "#000"].map((color, i) => (
+        <g key={i} color={color}>
+          <pattern
+            id={prefix + i + "dots"}
+            patternUnits="userSpaceOnUse"
+            width="8"
+            height="8"
+          >
+            <circle cx="4" cy="4" r="1.3" fill="currentColor" />
+          </pattern>
+          <pattern
+            id={prefix + i + "grid"}
+            patternUnits="userSpaceOnUse"
+            width="10"
+            height="10"
+          >
+            <path
+              d="M0 10V0H10"
+              stroke="currentColor"
+              strokeWidth="2"
+              fill="none"
+            />
+          </pattern>
+          <pattern
+            id={prefix + i + "diagonal"}
+            patternUnits="userSpaceOnUse"
+            width="8"
+            height="8"
+          >
+            <path d="M-1 9L9 -1" stroke="currentColor" />
+          </pattern>
+          <pattern
+            id={prefix + i + "contours"}
+            patternUnits="userSpaceOnUse"
+            width="120"
+            height="72"
+          >
+            {Array.from({ length: 16 }, (_, j) => (
+              <path
+                key={j}
+                transform={`translate(0 ${j * 6 - 12})`}
+                d="M0 0C24 0 23 -15 48 -8S86 15 104 5Q112 0 120 0"
+                stroke="currentColor"
+                fill="none"
+              />
+            ))}
+          </pattern>
+        </g>
+      ))}
+    </defs>
+  );
+});
+
+function SymbolMark({ icon }: Pick<NodeStyle, "icon">) {
+  switch (icon) {
+    case "none":
+      return null;
+    case "network":
+      return (
+        <>
+          <path d="M-14 7L-2 -13L13 4L-14 7L4 14L13 4" />
+          {[
+            [-14, 7],
+            [-2, -13],
+            [13, 4],
+            [4, 14],
+          ].map(([cx, cy]) => (
+            <circle
+              key={cx}
+              cx={cx}
+              cy={cy}
+              r="3"
+              fill="currentColor"
+              strokeWidth="1"
+            />
+          ))}
+        </>
+      );
+    case "cube":
+      return (
+        <>
+          <path
+            d="M0 -17L15 -8V9L0 17L-15 9V-8Z"
+            fill="currentColor"
+            fillOpacity=".15"
+          />
+          <path d="M-15 -8L0 1L15 -8M0 1V17" />
+        </>
+      );
+    case "ring":
+      return <circle r="12" strokeWidth="5" />;
+    case "square":
+      return (
+        <rect x="-11" y="-11" width="22" height="22" fill="currentColor" />
+      );
+  }
+}
+
+function lines(name: string) {
+  if (name.length <= 20) return [name];
+  const at = name.lastIndexOf(" ", 18);
+  return at < 0 ? [name] : [name.slice(0, at), name.slice(at + 1)];
+}
+
+export function outline(
+  width: number,
+  height: number,
+  radius: number,
+  shape: NodeStyle["shape"],
+) {
+  const x = width / 2,
+    y = height / 2;
+  if (shape === "clipped") return `M-${x} -${y}H${x - 16}l16 16V${y}H-${x}Z`;
+  const r = shape === "square" ? 0 : Math.min(radius, x, y);
+  return `M${-x + r} -${y}H${x - r}q${r} 0 ${r} ${r}V${y - r}q0 ${r} -${r} ${r}H${-x + r}q-${r} 0 -${r} -${r}V${-y + r}q0 -${r} ${r} -${r}Z`;
+}
+
+const measure =
+  typeof document === "undefined"
+    ? null
+    : document.createElement("canvas").getContext("2d");
+function labelSize(word: string, max: number) {
+  if (!measure) return max;
+  measure.font = '700 20px "Segoe UI", sans-serif';
+  return Math.min(max, (182 * 20) / measure.measureText(word).width);
+}
+
+type FaceProps = {
+  style: NodeStyle;
+  meaning: "concept" | "thing";
+  inherited: string;
+  prefix: string;
+  name: string;
+  current?: boolean;
+  highlighted?: boolean;
+};
+
+export const NodeFace = memo(function NodeFace({
+  style,
+  meaning,
+  inherited,
+  prefix,
+  name,
+  current,
+  highlighted,
+}: FaceProps) {
+  const color = style.color ?? inherited;
+  const solid = current || style.fill === "solid";
+  const ink = solid ? contrast(color) : "var(--ink)";
+  const radius =
+    style.shape === "pill" ? 32 : style.shape === "rounded" ? 15 : 0;
+  const path = outline(218, 64, radius, style.shape);
+  const words = lines(name);
+  return (
+    <>
+      <path d={path} fill="var(--plane)" />
+      <path
+        d={path}
+        fill={color}
+        fillOpacity={solid ? 1 : style.fill === "wash" ? 0.13 : 0}
+      />
+      <Decoration
+        {...{ style, meaning, prefix, ink }}
+        path={path}
+        x={-109}
+        y={-32}
+        width={218}
+      />
+      <path
+        d={path}
+        fill="none"
+        stroke={
+          current || highlighted
+            ? "var(--ink)"
+            : style.border === "none"
+              ? "transparent"
+              : color
+        }
+        strokeWidth={current ? 5 : highlighted ? 3.5 : 1.6}
+        strokeDasharray={style.border === "dashed" ? "7 4" : undefined}
+        className="transition-[stroke-width,stroke] duration-200 group-hover/node:stroke-ink group-hover/node:[stroke-width:4px] group-focus-visible/node:stroke-ink group-focus-visible/node:[stroke-width:4px]"
+      />
+      {words.map((word, j) => (
+        <text
+          key={j}
+          textAnchor="middle"
+          dominantBaseline="central"
+          y={(j - (words.length - 1) / 2) * 15}
+          fontWeight={current ? 700 : 550}
+          fontSize={labelSize(word, words.length > 1 ? 13.5 : 19)}
+          fill={ink}
+        >
+          {word}
+        </text>
+      ))}
+    </>
+  );
+});
+
+export function Decoration({
+  style,
+  meaning,
+  prefix,
+  ink,
+  path,
+  x,
+  y,
+  width,
+  groupRadius,
+}: Pick<FaceProps, "style" | "meaning" | "prefix"> & {
+  ink: string;
+  path?: string;
+  groupRadius?: number;
+  x: number;
+  y: number;
+  width: number;
+}) {
+  const tile = ink === "#fff" ? 1 : ink === "#000" ? 2 : 0;
+  const inset =
+    groupRadius === undefined
+      ? style.shape === "pill"
+        ? 24
+        : 15
+      : Math.max(16, groupRadius * 0.75);
+  return (
+    <g pointerEvents="none" aria-hidden="true" color={ink}>
+      {style.texture !== "none" && (
+        <path
+          d={
+            path ??
+            `M${x + inset} ${y + 5}h${width - inset * 2}v24h-${width - inset * 2}Z`
+          }
+          fill={`url(#${prefix}${tile}${style.texture})`}
+          opacity=".25"
+          mask={`url(#${prefix}edges)`}
+        />
+      )}
+      {style.border === "double" &&
+        (path ? (
+          <path
+            d={path}
+            transform="scale(.96 .86)"
+            fill="none"
+            stroke="currentColor"
+            opacity=".6"
+          />
+        ) : (
+          <rect
+            x={x + 5}
+            y={y + 5}
+            width={width - 10}
+            height={-2 * y - 10}
+            rx={style.shape === "square" ? 0 : 12}
+            fill="none"
+            stroke="currentColor"
+            opacity=".5"
+          />
+        ))}
+      <g
+        transform={`translate(${x + inset} ${y + (path ? 11 : 17)}) scale(.44)`}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinejoin="round"
+      >
+        <SymbolMark icon={style.icon} />
+      </g>
+      {style.tag !== "none" && (
+        <g
+          transform={`translate(${x + width - inset - 26} ${y + (path ? 11 : 17)})`}
+        >
+          {style.tag === "tab" && (
+            <rect
+              x="-24"
+              y="-7"
+              width="48"
+              height="14"
+              rx="3"
+              fill="currentColor"
+              opacity=".16"
+            />
+          )}
+          <text
+            textAnchor="middle"
+            y="3"
+            fontSize="9"
+            fontWeight="700"
+            fill="currentColor"
+          >
+            {meaning.toUpperCase()}
+          </text>
+        </g>
+      )}
+    </g>
+  );
+}

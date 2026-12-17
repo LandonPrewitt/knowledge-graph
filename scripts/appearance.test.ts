@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { PreferencesSchema } from "../src/schema/user-state";
+import { choices, defaults } from "../src/schema/appearance";
+import { NodeFace, contrast } from "../src/NodeFace";
+
+test("legacy preferences inherit paired icons and textures without overriding group colors", () => {
+  const prefs = PreferencesSchema.parse({ theme: "dark", mapAutoFocus: false });
+  assert.equal(prefs.theme, "dark");
+  assert.equal(prefs.mapAutoFocus, false);
+  assert.equal(prefs.appearance.concept.icon, "network");
+  assert.equal(prefs.appearance.concept.texture, "contours");
+  assert.equal(prefs.appearance.thing.icon, "cube");
+  assert.equal(prefs.appearance.thing.texture, "grid");
+  assert.equal(prefs.appearance.thing.color, undefined);
+});
+
+test("independent appearance settings survive serialization", () => {
+  const appearance = {
+    concept: {
+      icon: "none",
+      texture: "dots",
+      shape: "clipped",
+      border: "double",
+      fill: "solid",
+      color: "#125175",
+      tag: "tab",
+    },
+    thing: { ...defaults.thing, texture: "none" },
+  };
+  assert.deepEqual(
+    PreferencesSchema.parse(JSON.parse(JSON.stringify({ appearance })))
+      .appearance,
+    appearance,
+  );
+  assert.deepEqual(
+    PreferencesSchema.parse({
+      appearance: {
+        ...appearance,
+        concept: { ...appearance.concept, color: "invalid" },
+      },
+    }).appearance,
+    defaults,
+  );
+});
+
+test("every icon and texture combination keeps the label centered", () => {
+  for (const icon of choices.icon)
+    for (const texture of choices.texture) {
+      const html = renderToStaticMarkup(
+        createElement(NodeFace, {
+          style: { ...defaults.concept, icon, texture },
+          name: "RLHF",
+          meaning: "concept",
+          prefix: "demo",
+          inherited: "#abcdef",
+        }),
+      );
+      assert.match(
+        html,
+        /text-anchor="middle" dominant-baseline="central" y="0"/,
+      );
+      assert.equal(
+        html.includes("url(#demo0" + texture + ")"),
+        texture !== "none",
+      );
+      assert.equal(html.includes('fill="#abcdef"'), true);
+      assert.equal(html.includes("M-14 7"), icon === "network");
+    }
+});
+test("solid fills use contrasting ink", () => {
+  assert.equal(contrast("#111138"), "#fff");
+  assert.equal(contrast("#ffdd77"), "#000");
+});

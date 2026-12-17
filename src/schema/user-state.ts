@@ -1,3 +1,4 @@
+import { AppearanceSchema, defaults } from "./appearance";
 import { z } from "zod";
 import { SlugSchema } from "./primitives";
 
@@ -25,6 +26,7 @@ export const SubjectUserStateSchema = z.object({
 
 export const PreferencesSchema = z.object({
   version: z.literal(1).default(1),
+  appearance: AppearanceSchema.default(defaults).catch(defaults),
   theme: z.enum(["light", "dark", "system"]).default("system"),
   activeGraphSlug: SlugSchema.optional(),
   mapAutoFocus: z.boolean().default(true),

@@ -1,3 +1,5 @@
+import { NodeFace, Decoration, TextureDefs, outline } from "./NodeFace";
+import type { Appearance } from "./schema/appearance";
 import { doubleClickTarget, toggleConcept } from "./engine/selection";
 import { copyNode, pasteNode, type NodeClipboard } from "./engine/clipboard";
 import { CopyIcon } from "./components/icons/copy";
@@ -168,12 +170,6 @@ function fit(
   return { k, x: (w - k * (x1 + x2)) / 2, y: (h - k * (y1 + y2 - 40)) / 2 };
 }
 
-function lines(name: string) {
-  if (name.length <= 20) return [name];
-  const at = name.lastIndexOf(" ", 18);
-  return at < 0 ? [name] : [name.slice(0, at), name.slice(at + 1)];
-}
-
 /** A full-width list row that leads somewhere: text plus an animated trailing icon. */
 function NavRow({
   icon: Icon = ChevronRightIcon,
@@ -278,6 +274,7 @@ export type GraphProps = {
   ) => void;
   saved: boolean;
   storageMode: StorageMode;
+  appearance: Appearance;
   autoFocus: boolean;
   onChangeAutoFocus: (enabled: boolean) => void;
   expanded: Record<string, boolean>;
@@ -312,6 +309,7 @@ export default function Graph({
   onUpdateUserState,
   saved,
   storageMode,
+  appearance,
   autoFocus,
   onChangeAutoFocus,
   expanded,
@@ -2241,6 +2239,7 @@ export default function Graph({
               }
             }}
           >
+            <TextureDefs prefix="map"/>
             <defs>
               {["dim", "lit"].map((v, i) => (
                 <marker
@@ -2270,13 +2269,16 @@ export default function Graph({
               {!focus &&
                 model.containers.map((box) => {
                   const center = gesture.position(box.id, box.center);
+                  const meaning = model.entityById.get(box.id)?.meaning ?? "concept";
+                  const style = appearance[meaning];
+                  const color = style.color ?? box.color;
                   const d = box.depth;
                   const isTop = d === 0;
-                  const rx = isTop
+                  const rx = style.shape === "pill" ? 34 : isTop
                     ? Math.min(64, box.height * 0.12)
                     : Math.max(8, 26 - d * 5);
                   const topPad = isTop ? 62 : d === 1 ? 42 : 34;
-                  const sidePad = isTop ? 24 : Math.max(12, 22 - d * 3);
+                  const sidePad = style.tag !== "none" ? 84 : style.icon !== "none" ? 38 : 24;
                   const maxByHeight = isTop ? 36 : Math.max(15, topPad * 0.54);
                   const maxByWidth = Math.max(
                     11,
@@ -2312,26 +2314,22 @@ export default function Graph({
                       className={moving ? undefined : "transition-transform duration-[220ms] ease-out motion-reduce:transition-none"}
                       style={{ transform: `translate(${center.x}px, ${center.y}px)` }}
                     >
-                      <rect
+                      <path
                         data-cluster={box.id}
-                        x={-box.width / 2}
-                        y={-box.height / 2}
-                        width={box.width}
-                        height={box.height}
-                        rx={rx}
-                        fill={box.color}
+                        d={outline(box.width, box.height, rx, style.shape)}
+                        fill={color}
                         fillOpacity={
-                          isSelectedBox
+                          style.fill === "none" ? 0 : style.fill === "solid" ? .22 : isSelectedBox
                             ? Math.min(0.18, 0.09 + d * 0.02)
                             : Math.min(0.13, 0.04 + d * 0.018)
                         }
-                        stroke={preview?.target === box.id ? "var(--mint)" : box.color}
+                        stroke={preview?.target === box.id ? "var(--mint)" : color}
                         strokeOpacity={
                           preview?.target === box.id ? 1 : isSelectedBox
                             ? 0.9
                             : isNeighborBox
                               ? 0.72
-                              : Math.min(0.6, 0.28 + d * 0.08)
+                              : style.border === "none" ? 0 : Math.min(0.6, 0.28 + d * 0.08)
                         }
                         strokeWidth={
                           preview?.target === box.id ? 5 / cam.k : isSelectedBox
@@ -2340,15 +2338,16 @@ export default function Graph({
                               ? 2.4
                               : Math.max(0.9, 2.2 - d * 0.35)
                         }
-                        strokeDasharray={dash}
+                        strokeDasharray={style.border === "automatic" ? dash : style.border === "dashed" ? "8 5" : undefined}
                         className={moving ? "cursor-pointer" : boxRectClass}
                       />
+                      <Decoration {...{style,meaning}} prefix="map" ink="var(--ink)" x={-box.width/2} y={-box.height/2} width={box.width} groupRadius={rx}/>
                       <text
                         textAnchor={isTop ? "middle" : "start"}
                         x={isTop ? 0 : -box.width / 2 + sidePad}
                         data-cluster={box.id}
                         y={labelY}
-                        fill={isTop ? "var(--ink)" : box.color}
+                        fill="var(--ink)"
                         fillOpacity={isTop ? 0.96 : 0.88}
                         fontSize={labelSize}
                         fontWeight={isTop ? 650 : 600}
@@ -2550,7 +2549,6 @@ export default function Graph({
                   : tag
                     ? model.matchesTag(tree, c.id, tag)
                     : c.id === active || c.id === second;
-                const words = lines(c.name);
                 return (
                   <g
                     key={c.id}
@@ -2583,45 +2581,8 @@ export default function Graph({
                       }
                     }}
                   >
-                    <rect
-                      x="-109"
-                      y="-32"
-                      width="218"
-                      height="64"
-                      rx="15"
-                      fill="var(--plane)"
-                    />
-                    <rect
-                      x="-109"
-                      y="-32"
-                      width="218"
-                      height="64"
-                      rx="15"
-                      fill={c.color}
-                      fillOpacity={current ? 0.95 : 0.13}
-                      stroke={c.color}
-                      strokeWidth={
-                        current
-                          ? 5
-                          : isOnPath || neighbors.has(c.id)
-                            ? 3.5
-                            : 1.6
-                      }
-                      className="transition-[fill-opacity,stroke-width,stroke] duration-200 ease-out group-hover/node:stroke-ink group-hover/node:[stroke-width:4px] group-focus-visible/node:stroke-ink group-focus-visible/node:[stroke-width:4px]"
-                    />
-                    {words.map((w, j) => (
-                      <text
-                        key={j}
-                        textAnchor="middle"
-                        y={6 + (j - (words.length - 1) / 2) * 20}
-                        fontWeight={current ? 700 : 550}
-                        fontSize={w.length > 18 ? 17 : 19}
-                        fill={current ? "#11191d" : "var(--ink)"}
-                        className="transition-[fill] duration-200"
-                      >
-                        {w}
-                      </text>
-                    ))}
+                    <NodeFace style={appearance[c.meaning]} meaning={c.meaning} inherited={c.color}
+                      prefix="map" name={c.name} current={current} highlighted={isOnPath || neighbors.has(c.id)}/>
                   </g>
                 );
               })}

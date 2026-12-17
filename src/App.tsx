@@ -1,3 +1,4 @@
+import { AppearanceSettings } from "./AppearanceSettings";
 import type { NodeClipboard } from "./engine/clipboard";
 import { noMoves, type Moves } from "./engine/moves";
 import { AnimatePresence, motion } from "motion/react";
@@ -426,6 +427,7 @@ export default function App() {
         onUpdateUserState={handleUpdateUserState}
         saved={saved}
         storageMode={storageMode}
+        appearance={prefs.appearance}
         autoFocus={prefs.mapAutoFocus}
         onChangeAutoFocus={(mapAutoFocus) => setPrefs((prev) => ({ ...prev, mapAutoFocus }))}
         expanded={prefs.expandedSections}
@@ -542,6 +544,7 @@ export default function App() {
                 )}
               </span>
             </Tooltip>
+            <AppearanceSettings value={prefs.appearance} onSave={appearance => setPrefs(prev => ({ ...prev, appearance }))}/>
             <DarkContext.Provider value={isDark}>
               <IconButton
                 icon={ThemeIcon}
