@@ -316,6 +316,8 @@ export type CreateGraphInput = {
   slug?: string;
   subtitle?: string;
   scope?: string;
+  firstGroupMeaning?: "concept" | "thing";
+  firstConceptMeaning?: "concept" | "thing";
   firstGroupName?: string;
   firstConceptName?: string;
   firstConceptDefinition?: string;

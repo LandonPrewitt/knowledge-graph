@@ -580,12 +580,12 @@ export default function Graph({
   const emptyClicks = useRef(0);
   async function createConceptAt(point: Point) {
     const names = new Set(model.concepts.map(c => c.name.trim().toLowerCase()));
-    let name = "New concept";
-    for (let n = 2; names.has(name.toLowerCase()); n++) name = "New concept " + n;
+    let name = "New node";
+    for (let n = 2; names.has(name.toLowerCase()); n++) name = "New node " + n;
     const { bundle: next, id } = addNodeToBundle(pin(bundle, model), {
-      name, definition: "Add a definition for this concept.",
+      name, definition: "Add a definition for this node.",
       groupId: "", aliases: [], parentTags: [],
-      sources: [{ status: "unresolved", note: "Add a reference for this concept." }],
+      sources: [{ status: "unresolved", note: "Add a reference for this node." }],
     }, "concept");
     const placed = placeNewNode(next, model, id, "", point);
     if ((await onSaveBundle(placed, noMoves)).ok) {
@@ -599,7 +599,7 @@ export default function Graph({
     const liftChildren = group && hasChildren(id);
     if (remove || liftChildren) {
       const ok = await confirm({
-        title: remove ? "Delete this group and its links?" : "Convert this group to a concept?",
+        title: remove ? "Delete this group and its links?" : "Convert this group to a single item?",
         message: remove
           ? "Its children will move up one level. Any unsaved edits will be discarded."
           : "Its children will move up one level.",
@@ -1189,7 +1189,7 @@ export default function Graph({
   }
 
   function nodeActions(isGroup: boolean) {
-    const kind = isGroup ? "group" : "concept";
+    const kind = isGroup ? "group" : "node";
     return (
       <div className="flex shrink-0 items-center gap-1">
         <IconButton
@@ -1407,6 +1407,7 @@ export default function Graph({
           <h2 className={heading}>{selected.name}</h2>
           {nodeActions(false)}
         </div>
+        <small className={meta}>{selected.meaning === "thing" ? "Thing" : "Concept"} ? Single item</small>
         <p
           className={cn(
             reading,
@@ -1573,7 +1574,7 @@ export default function Graph({
             )}
             {!pathResult.directed && (
               <p className={note}>
-                Connected through shared concepts — some arrows point opposite to the reading order.
+                Connected through shared nodes — some arrows point opposite to the reading order.
               </p>
             )}
             <ol className="m-0 mt-4 flex list-none flex-col gap-3.5 p-0">
@@ -1605,11 +1606,12 @@ export default function Graph({
   function tagPanel() {
     return (
       <>
-        {panelTop((selectedGroup ? "Group" : "Matching concepts") + " · " + tagged.length)}
+        {panelTop((selectedGroup ? "Group" : "Matching nodes") + " · " + tagged.length)}
         <div className="flex items-center justify-between gap-4">
           <h2 className={cn(heading, categoryHeading)}>{formatTag(tag, model)}</h2>
           {selectedGroup && nodeActions(true)}
         </div>
+        {selectedGroup && <small className={meta}>{selectedGroup.meaning === "thing" ? "Thing" : "Concept"} ? Group</small>}
         {selectedGroup?.definition && (
           <p className={cn(reading, "leading-normal")}>{selectedGroup.definition}</p>
         )}
@@ -1626,7 +1628,7 @@ export default function Graph({
         {selectedGroup ? (
           section(
             "concepts",
-            "Concepts",
+            "Nodes",
             !tagged.length ? (
               <p className={cn(reading, "text-muted")}>No terms currently in this group.</p>
             ) : (
@@ -1711,14 +1713,14 @@ export default function Graph({
             {model.subject.title}
           </h1>
           <span className="text-sm text-muted">
-            {model.concepts.length} concepts · {model.relationships.length} relationships
+            {model.entityById.size} nodes · {model.relationships.length} relationships
           </span>
         </div>
         <div className="flex items-center gap-2">
           <IconButton
             icon={RouteIcon}
             label="Find path"
-            tooltip="Find the shortest chain of relationships between two concepts"
+            tooltip="Find the shortest chain of relationships between two nodes"
             size="lg"
             pressed={pathMode}
             onClick={() => {
@@ -1778,8 +1780,8 @@ export default function Graph({
             className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted"
           />
           <Combobox
-            aria-label="Search concepts"
-            placeholder="Concepts or #tags"
+            aria-label="Search nodes"
+            placeholder="Nodes or #tags"
             value={query}
             onChange={search}
             filter={false}
@@ -1828,7 +1830,7 @@ export default function Graph({
           <IconButton
             icon={FrameIcon}
             label="Auto-focus"
-            tooltip="Auto-focus: pan and zoom when selecting groups, selecting a concept again, or clearing the selection"
+            tooltip="Auto-focus: pan and zoom when selecting groups, selecting a node again, or clearing the selection"
             size="lg"
             pressed={autoFocus}
             onClick={() => onChangeAutoFocus(!autoFocus)}

@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { HexColorSchema, SlugSchema, SourceSchema } from "./primitives";
-import { NoteSchema, StudyQuestionSchema } from "./concepts";
+import { NodeMeaningSchema, type NodeMeaning, NoteSchema, StudyQuestionSchema } from "./concepts";
 
 export type Subgroup = {
   color?: string;
   id: string;
+  meaning?: NodeMeaning;
   name: string;
   aliases?: string[];
   definition?: string;
@@ -20,6 +21,7 @@ export const SubgroupSchema: z.ZodType<Subgroup> = z.lazy(() =>
   z.object({
     id: SlugSchema,
     color: HexColorSchema.optional(),
+    meaning: NodeMeaningSchema.optional(),
     name: z.string().min(1),
     aliases: z.array(z.string().min(1)).optional(),
     definition: z.string().min(20).optional(),
@@ -34,6 +36,7 @@ export const SubgroupSchema: z.ZodType<Subgroup> = z.lazy(() =>
 
 export const GroupSchema = z.object({
   id: SlugSchema,
+  meaning: NodeMeaningSchema.optional(),
   name: z.string().min(1),
   color: HexColorSchema.optional(),
   aliases: z.array(z.string().min(1)).optional(),

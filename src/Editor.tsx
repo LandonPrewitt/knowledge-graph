@@ -1,3 +1,4 @@
+import type { NodeMeaning } from "./schema";
 import { AnimatePresence, motion, type Transition } from "motion/react";
 import {
   useId,
@@ -429,24 +430,47 @@ function useRunAction(disabled: boolean, setErrors: (errors: string[]) => void) 
 
 type NodeKind = "concept" | "group";
 
-function NodeType({ value, disabled, onChange }: {
+function MeaningChoice({ value, onChange, disabled, label = "Meaning" }: {
+  value: NodeMeaning;
+  onChange: (value: NodeMeaning) => void;
+  disabled: boolean;
+  label?: string;
+}) {
+  return (
+    <div>
+      <div className="mb-1 text-sm">{label}</div>
+      <Segmented<NodeMeaning> label={label} value={value} onChange={onChange} disabled={disabled}
+        options={[{ value: "concept", label: "Concept" }, { value: "thing", label: "Thing" }]} />
+    </div>
+  );
+}
+
+function NodeType({ value, disabled, onChange, meaning, onMeaning }: {
+  meaning: NodeMeaning;
+  onMeaning: (meaning: NodeMeaning) => void;
   value: NodeKind;
   disabled: boolean;
   onChange: (kind: NodeKind) => void;
 }) {
   return (
-    <Segmented<NodeKind>
-      label="Node type"
-      value={value}
-      disabled={disabled}
-      onChange={(kind) => {
-        if (kind !== value) onChange(kind);
-      }}
-      options={[
-        { value: "concept", label: "Concept" },
-        { value: "group", label: "Group" },
-      ]}
-    />
+    <>
+      <MeaningChoice value={meaning} onChange={onMeaning} disabled={disabled} />
+      <div>
+        <div className="mb-1 text-sm">Structure</div>
+        <Segmented<NodeKind>
+          label="Structure"
+          value={value}
+          disabled={disabled}
+          onChange={(kind) => {
+            if (kind !== value) onChange(kind);
+          }}
+          options={[
+            { value: "concept", label: "Single item" },
+            { value: "group", label: "Group" },
+          ]}
+        />
+      </div>
+    </>
   );
 }
 
@@ -477,6 +501,8 @@ export function NodeEditorForm({
 }) {
   const confirm = useConfirm();
   const [kind, setKind] = useState<NodeKind>("concept");
+  const [meaning, setMeaning] = useState<NodeMeaning>(concept?.meaning ?? "concept");
+  const [newGroupMeaning, setNewGroupMeaning] = useState<NodeMeaning>("concept");
   const isGroup = kind === "group";
   const firstSource = concept?.sources[0];
   const [name, setName] = useState(concept?.name ?? "");
@@ -549,7 +575,7 @@ export function NodeEditorForm({
       sourceStatus === "verified"
         ? {
             status: "verified",
-            title: `${name.trim() || "Concept"} — ${sourcePublisher.trim() || "Reference"}`,
+            title: `${name.trim() || "Node"} — ${sourcePublisher.trim() || "Reference"}`,
             publisher: sourcePublisher.trim(),
             kind: sourceKind,
             url: sourceUrl.trim(),
@@ -561,6 +587,7 @@ export function NodeEditorForm({
 
     const extraSources = concept ? concept.sources.slice(1) : [];
     const draft: ConceptDraft = {
+      meaning, newGroupMeaning,
       name,
       aliases: aliases
         .split(",")
@@ -581,7 +608,7 @@ export function NodeEditorForm({
     const res = await onSave(draft, kind);
     setSaving(false);
     if (!res.ok) {
-      setErrors(res.errors ?? [`Could not save ${kind}.`]);
+      setErrors(res.errors ?? [`Could not save node.`]);
     }
   }
 
@@ -598,7 +625,7 @@ export function NodeEditorForm({
     const res = await onDelete();
     setSaving(false);
     if (!res.ok) {
-      setErrors(res.errors ?? ["Could not delete concept."]);
+      setErrors(res.errors ?? ["Could not delete node."]);
     }
   }
 
@@ -717,8 +744,10 @@ export function NodeEditorForm({
 
   return (
     <EditorForm onSubmit={handleSubmit} inert={busy || saving}>
-      <FormHeader heading={concept ? "Edit " + kind : "New node"} onCancel={onCancel} />
+      <FormHeader heading={concept ? "Edit node" : "New node"} onCancel={onCancel} />
       <NodeType
+        meaning={meaning}
+        onMeaning={setMeaning}
         value={kind}
         disabled={disabled}
         onChange={(value) => {
@@ -744,6 +773,7 @@ export function NodeEditorForm({
       </Field>
 
       <Reveal show={groupId === "__new__"}>
+        <MeaningChoice label="Parent group meaning" value={newGroupMeaning} onChange={setNewGroupMeaning} disabled={disabled} />
         <Field label="New parent group">
           <input
             className={fieldClass}
@@ -778,12 +808,12 @@ export function NodeEditorForm({
           icon={concept ? CheckIcon : PlusIcon}
           disabled={disabled}
         >
-          {saving ? "Saving…" : concept ? "Save changes" : isGroup ? "Create group" : "Create concept"}
+          {saving ? "Saving…" : concept ? "Save changes" : isGroup ? "Create group" : "Create node"}
         </Button>
         {concept && canEdit && onDelete && (
           <IconButton
             icon={TrashIcon}
-            label="Delete concept"
+            label="Delete node"
             variant="danger"
             size="lg"
             disabled={saving}
@@ -848,7 +878,7 @@ export function RelationshipEditorForm({
     e.preventDefault();
     setErrors([]);
     if (from === to) {
-      setErrors(["Source and target must be different concepts."]);
+      setErrors(["Source and target must be different nodes."]);
       return;
     }
     const invalid = validationErrors(e.currentTarget);
@@ -950,7 +980,7 @@ export function RelationshipEditorForm({
           rows={4}
           value={explanation}
           onChange={(e) => setExplanation(e.target.value)}
-          placeholder="Explain how or why these two concepts connect without merely restating the label…"
+          placeholder="Explain how or why these two nodes connect without merely restating the label…"
         />
       </Field>
 
@@ -1000,6 +1030,8 @@ export function NewGraphModal({
   const [title, setTitle] = useState("");
   const [customSlug, setCustomSlug] = useState("");
   const [scope, setScope] = useState("");
+  const [firstGroupMeaning, setFirstGroupMeaning] = useState<NodeMeaning>("concept");
+  const [firstConceptMeaning, setFirstConceptMeaning] = useState<NodeMeaning>("concept");
   const [firstGroupName, setFirstGroupName] = useState("Core concepts");
   const [firstConceptName, setFirstConceptName] = useState("");
   const [firstConceptDefinition, setFirstConceptDefinition] = useState("");
@@ -1031,6 +1063,8 @@ export function NewGraphModal({
         title,
         slug: customSlug.trim() || undefined,
         scope: scope.trim() || undefined,
+        firstGroupMeaning,
+        firstConceptMeaning,
         firstGroupName: firstGroupName.trim() || undefined,
         firstConceptName: firstConceptName.trim() || undefined,
         firstConceptDefinition: firstConceptDefinition.trim() || undefined,
@@ -1085,6 +1119,7 @@ export function NewGraphModal({
           </Field>
         </TwoCol>
 
+        <MeaningChoice label="First group meaning" value={firstGroupMeaning} onChange={setFirstGroupMeaning} disabled={saving} />
         <Field label="Scope">
           <input
             className={fieldClass}
@@ -1094,7 +1129,8 @@ export function NewGraphModal({
           />
         </Field>
 
-        <FieldGroup legend="Starter concept">
+        <FieldGroup legend="Starter single item">
+          <MeaningChoice value={firstConceptMeaning} onChange={setFirstConceptMeaning} disabled={saving} />
           <Field label="Name">
             <input
               className={fieldClass}
@@ -1160,6 +1196,7 @@ export function GroupEditorForm({
   onCancel: () => void;
 }) {
   const [kind, setKind] = useState<NodeKind>("group");
+  const [meaning, setMeaning] = useState<NodeMeaning>(group.meaning);
   const firstSource = group.sources[0];
   const [name, setName] = useState(group.name);
   const [definition, setDefinition] = useState(group.definition ?? "");
@@ -1226,6 +1263,7 @@ export function GroupEditorForm({
 
     setSaving(true);
     const res = await onSave({
+      meaning,
       name,
       aliases: aliases
         .split(",")
@@ -1247,8 +1285,10 @@ export function GroupEditorForm({
 
   return (
     <EditorForm onSubmit={handleSubmit} inert={busy || saving}>
-      <FormHeader heading={"Edit " + kind} onCancel={onCancel} />
+      <FormHeader heading={"Edit node"} onCancel={onCancel} />
       <NodeType
+        meaning={meaning}
+        onMeaning={setMeaning}
         value={kind}
         disabled={disabled}
         onChange={(value) => {
@@ -1270,7 +1310,7 @@ export function GroupEditorForm({
           rows={4}
           value={definition}
           onChange={(e) => setDefinition(e.target.value)}
-          placeholder="Describe what this group represents and how its concepts fit together…"
+          placeholder="Describe what this group represents and how its nodes fit together…"
         />
       </Field>
 

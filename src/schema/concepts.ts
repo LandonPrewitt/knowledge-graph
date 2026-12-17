@@ -16,8 +16,12 @@ export const NoteSchema = z.object({
  * D03, D04, D06, D07: One canonical entry per concept, referenced by stable id
  * from relationships, taxonomy, learning paths, and learner state.
  */
+export const NodeMeaningSchema = z.enum(["concept", "thing"]);
+export type NodeMeaning = z.infer<typeof NodeMeaningSchema>;
+
 export const ConceptSchema = z.object({
   id: SlugSchema,
+  meaning: NodeMeaningSchema.optional(),
   name: z.string().min(1),
   aliases: z.array(z.string().min(1)).default([]),
   groupId: SlugSchema.or(z.literal("")), // Empty for a free-standing concept.

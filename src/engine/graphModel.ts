@@ -1,3 +1,4 @@
+import type { NodeMeaning } from "../schema";
 import { manualContainers } from "./spatial";
 import { computeAutoLayout } from "./autoLayout";
 import type {
@@ -29,6 +30,7 @@ export const DEFAULT_PALETTE = [
 ];
 
 export type ConceptView = Concept & {
+  meaning: NodeMeaning;
   groupIndex: number;
   groupName: string;
   color: string;
@@ -96,6 +98,7 @@ export type NodeBounds = {
 };
 
 export type GraphEntity = {
+  meaning: NodeMeaning;
   id: string;
   name: string;
   kind: "concept" | "group";
@@ -177,6 +180,7 @@ function indexSubgroups(
     entityById.set(sg.id, {
       id: sg.id,
       name: sg.name,
+      meaning: sg.meaning ?? "concept",
       kind: "group",
       color,
       groupId: topGroupId,
@@ -223,6 +227,7 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
     entityById.set(g.id, {
       id: g.id,
       name: g.name,
+      meaning: g.meaning ?? "concept",
       kind: "group",
       color,
       groupId: g.id,
@@ -262,6 +267,7 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
 
     return {
       ...c,
+      meaning: c.meaning ?? "concept",
       qa: normalizeQa(c.qa, c.studyQuestion),
       notes: c.notes ?? [],
       groupIndex,
@@ -277,6 +283,7 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
     entityById.set(c.id, {
       id: c.id,
       name: c.name,
+      meaning: c.meaning ?? "concept",
       kind: "concept",
       color: c.color,
       groupId: c.groupId,

@@ -306,6 +306,8 @@ function createMiddleware(repoRoot: string): Connect.NextHandleFunction {
             slug?: string;
             subtitle?: string;
             scope?: string;
+            firstGroupMeaning?: "concept" | "thing";
+            firstConceptMeaning?: "concept" | "thing";
             firstGroupName?: string;
             firstConceptName?: string;
             firstConceptDefinition?: string;
@@ -368,6 +370,7 @@ function createMiddleware(repoRoot: string): Connect.NextHandleFunction {
               groups: [
                 {
                   id: firstGroupId,
+                  meaning: body.firstGroupMeaning ?? "concept",
                   name: firstGroupName,
                   color: "#54c8ed",
                 },
@@ -377,6 +380,7 @@ function createMiddleware(repoRoot: string): Connect.NextHandleFunction {
               concepts: [
                 {
                   id: firstConceptId,
+                  meaning: body.firstConceptMeaning ?? "concept",
                   name: firstConceptName,
                   aliases: [],
                   groupId: firstGroupId,
@@ -384,7 +388,7 @@ function createMiddleware(repoRoot: string): Connect.NextHandleFunction {
                   sources: [
                     {
                       status: "unresolved",
-                      note: "Add an authoritative reference for this concept.",
+                      note: "Add an authoritative reference for this node.",
                     },
                   ],
                   parentTags: [rootTag],

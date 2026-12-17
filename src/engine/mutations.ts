@@ -1,6 +1,7 @@
 import {
   toSlug,
   type Concept,
+  type NodeMeaning,
   type DatasetBundle,
   type NoteItem,
   type Relationship,
@@ -11,9 +12,11 @@ import { groupTree, membership } from "./spatial";
 import { DEFAULT_PALETTE } from "./graphModel";
 
 export type ConceptDraft = {
+  meaning?: NodeMeaning;
   name: string;
   aliases: string[];
   groupId: string;
+  newGroupMeaning?: NodeMeaning;
   newGroupName?: string;
   definition: string;
   studyQuestion?: { prompt: string; answer: string };
@@ -28,7 +31,7 @@ export function addNodeToBundle(bundle: DatasetBundle, draft: ConceptDraft, kind
   }
 
   const parent = draft.newGroupName
-    ? addGroupToBundle(bundle, draft.newGroupName)
+    ? addGroupToBundle(bundle, draft.newGroupName, "", draft.newGroupMeaning)
     : { bundle, groupId: draft.groupId };
   const added = addGroupToBundle(parent.bundle, draft.name, parent.groupId);
   return {
@@ -41,6 +44,7 @@ export function addGroupToBundle(
   bundle: DatasetBundle,
   groupName: string,
   parentId = "",
+  meaning: NodeMeaning = "concept",
 ): { bundle: DatasetBundle; groupId: string } {
   const trimmed = groupName.trim() || "New group";
   const existingIds = new Set([
@@ -59,9 +63,9 @@ export function addGroupToBundle(
   if (parentId) {
     const parent = groupTree(groups).get(parentId);
     if (!parent) throw new Error("The selected parent group no longer exists.");
-    (parent.group.subgroups ??= []).push({ id: groupId, name: trimmed });
+    (parent.group.subgroups ??= []).push({ id: groupId, meaning, name: trimmed });
   } else {
-    groups.push({ id: groupId, name: trimmed, color });
+    groups.push({ id: groupId, meaning, name: trimmed, color });
   }
   return {
     groupId,
@@ -115,7 +119,7 @@ export function addConceptToBundle(
   let working = bundle;
   let targetGroupId = draft.groupId;
   if (draft.newGroupName?.trim()) {
-    const added = addGroupToBundle(working, draft.newGroupName);
+    const added = addGroupToBundle(working, draft.newGroupName, "", draft.newGroupMeaning);
     working = added.bundle;
     targetGroupId = added.groupId;
   }
@@ -138,6 +142,7 @@ export function addConceptToBundle(
 
   const concept: Concept = {
     id,
+    ...(draft.meaning && { meaning: draft.meaning }),
     name: draft.name.trim(),
     aliases: draft.aliases.map((a) => a.trim()).filter(Boolean),
     ...membership(working.subject.groups, targetGroupId),
@@ -188,7 +193,7 @@ export function updateConceptInBundle(
   let working = bundle;
   let targetGroupId = draft.groupId;
   if (draft.newGroupName?.trim()) {
-    const added = addGroupToBundle(working, draft.newGroupName);
+    const added = addGroupToBundle(working, draft.newGroupName, "", draft.newGroupMeaning);
     working = added.bundle;
     targetGroupId = added.groupId;
   }
@@ -208,6 +213,7 @@ export function updateConceptInBundle(
     const location = membership(working.subject.groups, targetGroupId);
     return {
       ...c,
+      ...(draft.meaning && { meaning: draft.meaning }),
       name: draft.name.trim(),
       aliases: draft.aliases.map((a) => a.trim()).filter(Boolean),
       ...location,
@@ -383,6 +389,7 @@ export function deleteRelationshipFromBundle(
 }
 
 export type GroupDraft = {
+  meaning?: NodeMeaning;
   name: string;
   aliases: string[];
   definition?: string;
@@ -414,6 +421,7 @@ export function updateGroupInBundle(
     ...new Set(draft.parentTags.map(toSlug).filter((t) => t && t !== groupId)),
   ];
   const patch = {
+    ...(draft.meaning && { meaning: draft.meaning }),
     name: draft.name.trim(),
     aliases: draft.aliases.map((a) => a.trim()).filter(Boolean),
     definition: draft.definition?.trim() || undefined,
@@ -684,10 +692,10 @@ export function dissolveGroup(bundle: DatasetBundle, id: string, convert: boolea
   while (next.concepts.concepts.some(c => c.name.toLowerCase() === name.toLowerCase()))
     name = group.name + " " + suffix++;
   next.concepts.concepts.push({
-    id, name, ...membership(groups, parent),
+    id, name, meaning: group.meaning ?? "concept", ...membership(groups, parent),
     aliases: group.aliases ?? [],
-    definition: group.definition ?? "Add a definition for this concept.",
-    sources: group.sources?.length ? group.sources : [{ status: "unresolved", note: "Add a reference for this concept." }],
+    definition: group.definition ?? "Add a definition for this node.",
+    sources: group.sources?.length ? group.sources : [{ status: "unresolved", note: "Add a reference for this node." }],
     qa: group.qa ?? [], notes: group.notes ?? [], studyQuestion: group.studyQuestion,
     parentTags: tags,
   });

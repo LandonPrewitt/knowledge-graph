@@ -435,3 +435,33 @@ test("saving a populated group as a concept retains edits and lifts its children
   assert.equal(groupTree(converted.subject.groups).get("inner")!.parent, "outer");
   assert.equal(model.conceptById.get("leaf")!.subgroupId, "inner");
 });
+
+test("legacy nodes default to concept and all four choices survive reload", () => {
+  for (const entity of reload(fixture).entityById.values()) assert.equal(entity.meaning, "concept");
+  for (const meaning of ["concept", "thing"] as const) {
+    for (const kind of ["concept", "group"] as const) {
+      const { bundle, id } = addNodeToBundle(fixture, {
+        ...fixture.concepts.concepts[0], name: "Example", groupId: "inner", meaning,
+      }, kind);
+      const entity = reload(bundle).entityById.get(id)!;
+      assert.equal(entity.kind, kind);
+      assert.equal(entity.meaning, meaning);
+    }
+  }
+});
+
+test("mixed meanings survive moving a subtree and converting both ways", () => {
+  const leaf = fixture.concepts.concepts[0];
+  const edited = updateConceptInBundle(fixture, "leaf", { ...leaf, groupId: "inner", meaning: "thing" });
+  const mixed = updateGroupInBundle(edited, "middle", {
+    name: "Middle", meaning: "thing", aliases: [], sources: [], parentTags: [],
+  });
+  const moved = moveEntity(mixed, reload(mixed), "middle", "empty", { x: 500, y: 0 });
+  const grouped = conceptToGroup(moved, "leaf");
+  assert.equal(reload(grouped).entityById.get("leaf")!.meaning, "thing");
+  const restored = reload(dissolveGroup(dissolveGroup(grouped, "middle", true), "leaf", true));
+  assert.equal(restored.conceptById.get("middle")!.meaning, "thing");
+  assert.equal(restored.conceptById.get("leaf")!.meaning, "thing");
+  assert.equal(restored.conceptById.get("leaf")!.subgroupId, "inner");
+  assert.equal(restored.entityById.get("inner")!.meaning, "concept");
+});
