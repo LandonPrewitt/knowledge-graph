@@ -1,4 +1,4 @@
-import { toggleConcept } from "./engine/selection";
+import { doubleClickTarget, toggleConcept } from "./engine/selection";
 import { copyNode, pasteNode, type NodeClipboard } from "./engine/clipboard";
 import { CopyIcon } from "./components/icons/copy";
 import { Button } from "./components/ui/Button";
@@ -484,7 +484,9 @@ export default function Graph({
     return () => window.clearTimeout(timer);
   }, [notice]);
 
-  const selectedGroupId = tag.startsWith("@") ? tag.slice(1) : "";
+  const selectedGroupId = tag.startsWith("@") ? tag.slice(1)
+    : !tag && model.entityById.get(chosen)?.kind === "group" ? chosen : "";
+  const panelTag = tag || (selectedGroupId ? "@" + selectedGroupId : "");
   const copyId = tag ? selectedGroupId : chosen;
   const canCopy = !!copyId && !pathMode && !editorMode && !busy && !gesture.preview;
   function copySelection() {
@@ -582,6 +584,8 @@ export default function Graph({
   }
 
   const emptyClicks = useRef(0);
+  const firstNode = useRef({ id: "", moved: false });
+  const clickCount = useRef(0);
   async function createConceptAt(point: Point) {
     const names = new Set(model.concepts.map(c => c.name.trim().toLowerCase()));
     let name = "New node";
@@ -632,7 +636,7 @@ export default function Graph({
   );
   const { tree } = library;
   const { tags } = tree;
-  const tagged = model.concepts.filter((c) => model.matchesTag(tree, c.id, tag));
+  const tagged = model.concepts.filter((c) => model.matchesTag(tree, c.id, panelTag));
 
   function snapshot() {
     return {
@@ -931,7 +935,9 @@ export default function Graph({
   function leaveFocus() {
     clearPair();
     const view = previousView.current;
-    if (view?.id === chosen) {
+    if (selectedGroupId) {
+      filterBy("@" + selectedGroupId, true);
+    } else if (view?.id === chosen) {
       isolate("");
       glide(view.cam, true);
       arm(chosen);
@@ -1097,12 +1103,12 @@ export default function Graph({
     saved,
   );
 
-  function filterBy(t: string) {
+  function filterBy(t: string, zoom = autoFocus) {
     const wasFocused = !!focus;
     remember();
     resetOverview();
     setTag(t);
-    if (!autoFocus) return;
+    if (!zoom) return;
     if (t.startsWith("@")) {
       const box = model.boundsById.get(t.slice(1));
       if (box) {
@@ -1607,7 +1613,7 @@ export default function Graph({
     );
   }
 
-  function tagPanel() {
+  function tagPanel(tag: string) {
     return (
       <>
         {panelTop((selectedGroup ? "Group" : "Matching nodes") + " · " + tagged.length)}
@@ -2105,8 +2111,8 @@ export default function Graph({
             pathPanel()
           ) : !chosen && !tag ? (
             overviewPanel()
-          ) : tag ? (
-            tagPanel()
+          ) : panelTag ? (
+            tagPanel(panelTag)
           ) : (
             termPanel()
           )}
@@ -2173,7 +2179,9 @@ export default function Graph({
             role="group"
             aria-label="Interactive mind map"
             className="block cursor-grab touch-none select-none active:cursor-grabbing"
+            onMouseDown={(e) => { clickCount.current = e.detail; }}
             onPointerDown={(e) => {
+              clickCount.current = 0;
               stopGlide();
               if (e.target !== e.currentTarget) emptyClicks.current = 0;
               gesture.start(e);
@@ -2190,7 +2198,7 @@ export default function Graph({
               });
             }}
             onPointerMove={gesture.update}
-            onPointerCancel={gesture.cancel}
+            onPointerCancel={(e) => { firstNode.current.id = ""; gesture.cancel(e); }}
             onLostPointerCapture={gesture.cancel}
             onPointerUp={(e) => {
               if (gesture.finish(e)) {
@@ -2198,7 +2206,20 @@ export default function Graph({
                   .elementFromPoint(e.clientX, e.clientY)
                   ?.closest("[data-concept],[data-cluster],[data-link]");
                 emptyClicks.current = node ? 0 : emptyClicks.current + 1;
-                if (node?.hasAttribute("data-link"))
+                // Capture retargets clicks to the SVG. Auto-focus can move the
+                // first node away from the pointer before the second release.
+                const id = node?.getAttribute("data-concept") ?? node?.getAttribute("data-cluster") ?? "";
+                const eligible = !pathMode && !e.shiftKey;
+                const first = firstNode.current;
+                const target = doubleClickTarget(first.id, id, clickCount.current, eligible, first.moved);
+                firstNode.current = {
+                  id: eligible && clickCount.current === 1 ? id : "",
+                  moved: autoFocus && (!!focus || armed === id || !!node?.hasAttribute("data-cluster")),
+                };
+                if (target && model.entityById.has(target)) {
+                  emptyClicks.current = 0;
+                  open(target);
+                } else if (node?.hasAttribute("data-link"))
                   explain(node.getAttribute("data-link")!);
                 else if (node?.hasAttribute("data-concept"))
                   pick(node.getAttribute("data-concept")!, e.shiftKey);
@@ -2207,7 +2228,10 @@ export default function Graph({
                   if (pathMode) pick(clusterId);
                   else filterBy("@" + clusterId);
                 } else deselect();
-              } else emptyClicks.current = 0;
+              } else {
+                firstNode.current.id = "";
+                emptyClicks.current = 0;
+              }
             }}
           >
             <defs>
@@ -2489,7 +2513,7 @@ export default function Graph({
                     </g>
                   );
                 })}
-              {model.concepts.map((c) => {
+              {(focus ? [...model.entityById.values()] : model.concepts).map((c) => {
                 const point = coords.get(c.id);
                 if (!point) return null;
                 const p = gesture.position(c.id, point);
