@@ -2638,12 +2638,14 @@ export default function Graph({
               </motion.div>
             )}
           </AnimatePresence>
-          <div className={cn(toolCluster, "absolute top-3.5 left-3.5")} role="group" aria-label="View and move history">
-            <IconButton icon={ArrowLeftIcon} label="Back" tooltipSide="bottom" variant="ghost"
-              disabled={navigationDisabled || !last} onClick={() => navigate("back")} />
-            <IconButton icon={ArrowRightIcon} label="Forward" tooltipSide="bottom" variant="ghost"
-              disabled={navigationDisabled || !history.forward.length} onClick={() => navigate("forward")} />
-            {canEdit && <>
+          <div className="absolute top-3.5 left-3.5 flex gap-2">
+            <div className={toolCluster} role="group" aria-label="View history">
+              <IconButton icon={ArrowLeftIcon} label="Back" tooltipSide="bottom" variant="ghost"
+                disabled={navigationDisabled || !last} onClick={() => navigate("back")} />
+              <IconButton icon={ArrowRightIcon} label="Forward" tooltipSide="bottom" variant="ghost"
+                disabled={navigationDisabled || !history.forward.length} onClick={() => navigate("forward")} />
+            </div>
+            {canEdit && <div className={toolCluster} role="group" aria-label="Move history">
               <IconButton
                 icon={UndoIcon}
                 label="Undo move"
@@ -2664,7 +2666,7 @@ export default function Graph({
                 aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
                 onClick={() => step("redo")}
               />
-            </>}
+            </div>}
           </div>
           <div className={cn(toolCluster, "absolute bottom-3.5 left-3.5")}>
             <IconButton icon={ZoomOutIcon} label="Zoom out" variant="ghost" onClick={() => zoomStep(0.78)} />
