@@ -1,4 +1,4 @@
-﻿# Knowledge graphs for learning
+﻿# Mind Maps for learning
 
 Living design document · Version 0.18 · 16 December 2026 · Architecture phase
 
@@ -38,7 +38,7 @@ Some fields lack a single official authority. The policy for these cases is stil
 
 Choose the direction that expresses the actual relationship. Use a plain line for an association without direction, a single arrow for a one-way statement and arrows at both ends for reciprocal influence. A one-way arrow should read as a sentence from source through verb to target. Explain both directions of a feedback loop. A symmetric association alone does not imply reciprocal influence. Direction expresses the stated relationship. It does not automatically imply chronology, causality, ancestry or lesson order.
 
-Keep the graph label brief. Selecting a relationship or expanding it in the side panel must reveal the reason for that specific connection, how it works or why it matters. Restating the label adds little. Allow the learner to follow the connection to its other endpoint.
+Keep the mind map label brief. Selecting a relationship or expanding it in the side panel must reveal the reason for that specific connection, how it works or why it matters. Restating the label adds little. Allow the learner to follow the connection to its other endpoint.
 
 Example — Tokenization → produces → Tokens. A tokenizer applies splitting rules to text. The word “playing” might become one unit or two pieces, depending on those rules. That explains both the output and why it can differ between systems.
 
@@ -46,7 +46,7 @@ Example — Tokenization → produces → Tokens. A tokenizer applies splitting 
 
 Show one or more clickable hashtags as a single wrapping group below the definition. Use as many as the concept warrants. Include immediate parents, higher ancestors or both. Favor the most informative parent first. A tag should complete “This is a kind of …” or “This belongs within the broader field of …”.
 
-Exclude the term itself, narrower concepts, components, peers, applications, outcomes and merely associated words. Put those relationships in the graph where the verb makes their meaning clear. The original four labeled slots for what, where, why and how were retired. Those questions can guide the explanation without defining the tags.
+Exclude the term itself, narrower concepts, components, peers, applications, outcomes and merely associated words. Put those relationships in the mind map where the verb makes their meaning clear. The original four labeled slots for what, where, why and how were retired. Those questions can guide the explanation without defining the tags.
 
 Selecting a tag clears the single-term highlight and all incident link emphasis. Highlight every matching concept equally and show the matching set in the side panel. Selecting a result returns to individual selection. Use a Back control in both directions. It is an icon-only button showing a back arrow; its accessible name and custom tooltip name the destination, for example “Back to #caches”. (This replaces the earlier named Back button that spelled the destination out as visible text; D15 favors icons over button labels.) From a term opened from tag results, restore the tag, its highlighted set and list position. Back again restores the originating term and map view. Keep this history separate from progress through the course.
 
@@ -54,7 +54,7 @@ Example — A KV cache belongs to #attention-caches, #caches and #data-structure
 
 ### D07 · Offer a guided route without restricting exploration (10, 12)
 
-Offer an optional path through the entire graph for a complete beginner. Order concepts by what the learner needs to understand first. Introduce a foundation before building on it, group related steps and avoid unnecessary repetition. Make it easy to explore a branch and return to the same place.
+Offer an optional path through the entire mind map for a complete beginner. Order concepts by what the learner needs to understand first. Introduce a foundation before building on it, group related steps and avoid unnecessary repetition. Make it easy to explore a branch and return to the same place.
 
 Each step teaches the selected concept independently. The path provides sequencing, while the concept supplies the explanation. Reuse the same definition in guided and free exploration. Distinguish visiting every step from demonstrating mastery. The best order for a particular learner remains an empirical question.
 
@@ -72,9 +72,9 @@ Keep the selection and its direct neighbors at full contrast. Dim other nodes wi
 
 Use the highlighted concept’s color for all of its active links, including arrowheads. Keep direction legible at overview and detail scales, with small, distinct arrowheads and a visual key. The key shows each direction mode as its own drawn glyph (a plain line, a single arrow, arrows at both ends) in the link color, with the words only in its accessible name and tooltip. (This replaces the earlier text key; D15 favors visual cues over written instructions.) Keep the connecting strokes thin and quiet. Heavy lines competed with the concepts in the overview. The goal is to trace a relationship without losing the surrounding map.
 
-### D10 · Resize the graph and details together (29)
+### D10 · Resize the mind map and details together (29)
 
-Let the learner resize the details panel. As the boundary moves, reflow the text and tags, adjust the graph to its available space and keep the current subject in view. A reader should be able to give a definition more room or expand the map without losing their place.
+Let the learner resize the details panel. As the boundary moves, reflow the text and tags, adjust the mind map to its available space and keep the current subject in view. A reader should be able to give a definition more room or expand the map without losing their place.
 
 ### D11 · Remember the reading layout (33, 35)
 
@@ -88,9 +88,9 @@ Adopt option B from the second comparison, Folio. Share a compact top row betwee
 
 ### D13 · Personal classification and nested groups (45)
 
-Allow learners to add and remove tags on an individual term. Preserve the broader-category meaning from D06. A category can itself have a definition as a graph term. Let the learner move between its category view and its term view without confusing the two.
+Allow learners to add and remove tags on an individual term. Preserve the broader-category meaning from D06. A category can itself have a definition as a mind map term. Let the learner move between its category view and its term view without confusing the two.
 
-Support subgroups within groups and narrower tags within broader tags. A category may have several legitimate parents. Show meaningful levels where they clarify the subject and avoid forcing artificial subdivisions. Preserve the distinction between spatial grouping, category membership and ordinary graph edges.
+Support subgroups within groups and narrower tags within broader tags. A category may have several legitimate parents. Show meaningful levels where they clarify the subject and avoid forcing artificial subdivisions. Preserve the distinction between spatial grouping, category membership and ordinary mind map edges.
 
 ### D14 · Hide unrelated connections independently (47)
 
@@ -110,7 +110,7 @@ Never let the interface change abruptly. Animate elements smoothly when they mov
 
 ## 2. Prototype choices we can change
 
-The current map has 86 concepts, 120 relationships, eight spatial groups and a 12-chapter path. These counts describe one subject. They are not targets for future graphs.
+The current map has 86 concepts, 120 relationships, eight spatial groups and a 12-chapter path. These counts describe one subject. They are not targets for future mind maps.
 
 The interface uses a searchable, zoomable canvas, a focused view of incoming and outgoing connections, a side panel, group shortcuts, tag filtering and a way to return to the full map. Each term has a short question and answer. Color helps identify groups, while text labels convey the same information.
 
@@ -134,7 +134,7 @@ Subject — A title, scope, learning goals and meaningful groups. Give each conc
 
 Concept — One canonical entry for the displayed term, aliases, group, definition, explanatory detail, source and direct parent categories. Guided steps refer to that entry by identifier.
 
-Relationship — Two concept identifiers, a direction mode, a brief label and a relationship-specific explanation. Keep the general connections separate from the parent hierarchy. Feedback loops can be valid in a subject graph. A category cannot be its own ancestor.
+Relationship — Two concept identifiers, a direction mode, a brief label and a relationship-specific explanation. Keep the general connections separate from the parent hierarchy. Feedback loops can be valid in a subject mind map. A category cannot be its own ancestor.
 
 Learning path — A sequence of concept references arranged around prerequisites, chapter goals and optional checks. If a pair of ideas depends on each other, give the simpler introductory explanation first and return to the deeper connection later.
 
@@ -146,7 +146,7 @@ Reuse the rendering and navigation code across topics. Automate checks for missi
 
 ### Cross-subject test case
 
-For a music theory map, “Major triad” could carry #triads and #chords. The notes that form it belong in an explanation of its structure. A relationship could read “Major triad → contains → Major third” and explain the four-semitone interval from the root. A beginner would encounter notes and intervals before chord construction. This is a design test, not a second implemented graph.
+For a music theory map, “Major triad” could carry #triads and #chords. The notes that form it belong in an explanation of its structure. A relationship could read “Major triad → contains → Major third” and explain the four-semitone interval from the root. A beginner would encounter notes and intervals before chord construction. This is a design test, not a second implemented mind map.
 
 ## 4. Questions still open
 
@@ -156,7 +156,7 @@ What qualifies as sufficiently authoritative for fields without an official refe
 
 What should count as evidence that someone has mastered a topic? Options to evaluate include explaining an unseen connection, correcting a misconception and solving a new problem.
 
-Which interactions should always ship with the skill? Which should vary by subject, device or user preference? How should progress survive a change in graph content or browser?
+Which interactions should always ship with the skill? Which should vary by subject, device or user preference? How should progress survive a change in mind map content or browser?
 
 ## 5. How to maintain this record
 

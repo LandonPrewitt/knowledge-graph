@@ -2151,7 +2151,7 @@ export default function Graph({
             width="100%"
             height="100%"
             role="group"
-            aria-label="Interactive knowledge graph"
+            aria-label="Interactive mind map"
             className="block cursor-grab touch-none select-none active:cursor-grabbing"
             onPointerDown={(e) => {
               stopGlide();

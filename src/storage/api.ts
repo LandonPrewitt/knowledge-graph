@@ -120,7 +120,7 @@ export async function loadGraphBundle(slug: string): Promise<{
   const bundles = getBundledDemos();
   const bundle = bundles.get(slug);
   if (!bundle) {
-    throw new Error(`Knowledge graph "${slug}" not found.`);
+    throw new Error(`Mind map "${slug}" not found.`);
   }
   return { source: "demo", bundle };
 }
@@ -254,7 +254,7 @@ export async function saveGraphBundle(
   if (cachedMode !== "disk") {
     return {
       ok: false,
-      error: "Saving graph edits requires local disk mode (npm run dev).",
+      error: "Saving mind map edits requires local disk mode (npm run dev).",
       issues: [],
     };
   }
@@ -306,7 +306,7 @@ export async function cloneGraphToLocal(
     error?: string;
   };
   if (!res.ok || !payload.slug) {
-    throw new Error(payload.error ?? "Failed to clone graph.");
+    throw new Error(payload.error ?? "Failed to clone mind map.");
   }
   return { slug: payload.slug, title: payload.title ?? payload.slug };
 }
@@ -337,7 +337,7 @@ export async function createLocalGraph(
   };
   if (!res.ok || !payload.slug) {
     const detail = payload.issues?.length ? ` (${payload.issues.join("; ")})` : "";
-    throw new Error((payload.error ?? "Failed to create graph.") + detail);
+    throw new Error((payload.error ?? "Failed to create mind map.") + detail);
   }
   return { slug: payload.slug, title: payload.title ?? input.title };
 }

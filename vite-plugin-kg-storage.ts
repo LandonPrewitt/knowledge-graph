@@ -313,7 +313,7 @@ function createMiddleware(repoRoot: string): Connect.NextHandleFunction {
 
           const title = body.title?.trim() ?? "";
           if (!title) {
-            sendJson(res, 400, { error: "Graph title is required." });
+            sendJson(res, 400, { error: "Mind map title is required." });
             return;
           }
 
@@ -359,7 +359,7 @@ function createMiddleware(repoRoot: string): Connect.NextHandleFunction {
               ...(body.subtitle?.trim() ? { subtitle: body.subtitle.trim() } : {}),
               scope:
                 body.scope?.trim() ||
-                `Interactive knowledge graph exploring ${title} from first principles.`,
+                `Interactive mind map exploring ${title} from first principles.`,
               omissions: [],
               learningGoals: [
                 `Understand the foundational concepts of ${title} and how they connect.`,
@@ -400,7 +400,7 @@ function createMiddleware(repoRoot: string): Connect.NextHandleFunction {
           const validation = validateDataset(bundle, { expectedSlug: slug });
           if (!validation.ok) {
             sendJson(res, 400, {
-              error: "Could not initialize graph",
+              error: "Could not initialize mind map",
               issues: validation.errors.map((e) => `${e.file}: ${e.message}`),
             });
             return;
@@ -412,7 +412,7 @@ function createMiddleware(repoRoot: string): Connect.NextHandleFunction {
         }
       }
 
-      // POST /api/graphs/:slug/clone — clone a demo or local graph into ~/.knowledge-graph/graphs/
+      // POST /api/graphs/:slug/clone — clone a demo or local mind map into ~/.knowledge-graph/graphs/
       const cloneMatch = pathname.match(/^\/api\/graphs\/([^/]+)\/clone$/);
       if (req.method === "POST" && cloneMatch) {
         const sourceSlug = decodeURIComponent(cloneMatch[1]);
@@ -426,7 +426,7 @@ function createMiddleware(repoRoot: string): Connect.NextHandleFunction {
             ? path.join(demoDir, sourceSlug)
             : null;
         if (!sourceDir) {
-          sendJson(res, 404, { error: `Graph "${sourceSlug}" not found` });
+          sendJson(res, 404, { error: `Mind map "${sourceSlug}" not found` });
           return;
         }
 
@@ -467,7 +467,7 @@ function createMiddleware(repoRoot: string): Connect.NextHandleFunction {
       if (graphMatch) {
         const slug = decodeURIComponent(graphMatch[1]);
         if (!SAFE_KEY.test(slug)) {
-          sendJson(res, 400, { error: "Invalid graph slug" });
+          sendJson(res, 400, { error: "Invalid mind map slug" });
           return;
         }
 
@@ -485,7 +485,7 @@ function createMiddleware(repoRoot: string): Connect.NextHandleFunction {
             sendJson(res, 200, { source: "demo", bundle });
             return;
           }
-          sendJson(res, 404, { error: `Graph "${slug}" not found` });
+          sendJson(res, 404, { error: `Mind map "${slug}" not found` });
           return;
         }
 

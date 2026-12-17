@@ -1,19 +1,19 @@
 ---
-name: init-knowledge-graph
-description: Initialize and validate a new local subject dataset for the Knowledge Graph app in ~/.knowledge-graph/graphs/<slug>/ following the canonical Zod schema and first-principles learning rules.
+name: init-mind-map
+description: Initialize and validate a new local subject dataset for the My Mind Map app in ~/.knowledge-graph/graphs/<slug>/ following the canonical Zod schema and first-principles learning rules.
 ---
 
-# Initialize a Knowledge Graph Dataset
+# Initialize a Mind Map Dataset
 
-Use this skill when the user wants to start a new knowledge graph for a subject or topic in the Knowledge Graph application.
+Use this skill when the user wants to start a new mind map for a subject or topic in the My Mind Map application.
 
 ## Storage Rule (Important)
 
 - **Always write user datasets locally outside git:**
   - Default path: `~/.knowledge-graph/graphs/<slug>/`
   - If `KG_DATA_DIR` is set in the environment: `$KG_DATA_DIR/graphs/<slug>/`
-- **Never commit user datasets into the `knowledge-graph` git repository.** The repo only stores the built-in demo dataset (`demo/ml-llm/`).
-- Omit `layout.json` for newly initialized graphs — the app automatically computes a grouped compound layout (`elkjs`).
+- **Never commit user datasets into the `my-mind-map` git repository.** The repo only stores the built-in demo dataset (`demo/ml-llm/`).
+- Omit `layout.json` for newly initialized mind maps — the app automatically computes a grouped compound layout (`elkjs`).
 
 ## Step 1: Scope the Subject
 
@@ -111,7 +111,7 @@ Follow these quality rules for every concept:
 ### 4. `taxonomy.json`
 - Declare every broader category referenced in `concepts.json` or `taxonomy.json` that is not itself a concept.
 - Top-level root categories use `"parents": []`.
-- The combined concept + category parent graph must be a **strict DAG** (no circular ancestry).
+- The combined hierarchy of concepts and categories must be a **strict DAG** (no circular ancestry).
 
 ```json
 {
@@ -151,7 +151,7 @@ Follow these quality rules for every concept:
 
 ## Step 3: Validate Until Green
 
-From the `knowledge-graph` repository root, run:
+From the `my-mind-map` repository root, run:
 
 ```bash
 npm run validate -- <slug>
@@ -167,6 +167,6 @@ Fix every error (and review any warnings such as isolated concepts or unresolved
 
 ## Step 4: Open in the App
 
-Once validated, the graph is immediately available locally:
-- If the app is already running (`npm run dev`), click the **↻** refresh button next to the graph switcher to load `<slug>`.
+Once validated, the mind map is immediately available locally:
+- If the app is already running (`npm run dev`), click the **↻** refresh button next to the mind map switcher to load `<slug>`.
 - Otherwise start the app with `npm run dev` and select it from the top-bar switcher.

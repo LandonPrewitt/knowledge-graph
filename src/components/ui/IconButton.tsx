@@ -15,7 +15,7 @@
  *
  * @example
  *   import { RefreshCwIcon } from "../icons/refresh-cw";
- *   <IconButton icon={RefreshCwIcon} label="Rescan local graphs" onClick={rescan} />
+ *   <IconButton icon={RefreshCwIcon} label="Rescan local mind maps" onClick={rescan} />
  *
  *   <IconButton icon={isDark ? SunIcon : MoonIcon}
  *     label={isDark ? "Switch to light mode" : "Switch to dark mode"} onClick={toggle} />

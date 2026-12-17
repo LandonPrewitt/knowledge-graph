@@ -994,7 +994,7 @@ export function RelationshipEditorForm({
 }
 
 /* ------------------------------------------------------------------------- */
-/* New graph                                                                  */
+/* New mind map                                                                  */
 /* ------------------------------------------------------------------------- */
 
 export function NewGraphModal({
@@ -1014,7 +1014,7 @@ export function NewGraphModal({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  const previewSlug = toSlug(customSlug || title) || "my-graph";
+  const previewSlug = toSlug(customSlug || title) || "my-mind-map";
   const savePath = `~/.knowledge-graph/graphs/${previewSlug}/`;
 
   // The parent unmounts this component on close, so play the dialog's exit
@@ -1053,7 +1053,7 @@ export function NewGraphModal({
     <Dialog
       open={open}
       onClose={close}
-      title="New knowledge graph"
+      title="New mind map"
       dismissable={!saving}
       className="max-w-[520px]"
     >
@@ -1098,7 +1098,7 @@ export function NewGraphModal({
             className={fieldClass}
             value={scope}
             onChange={(e) => setScope(e.target.value)}
-            placeholder="What this graph covers and who it is for…"
+            placeholder="What this mind map covers and who it is for…"
           />
         </Field>
 
@@ -1136,7 +1136,7 @@ export function NewGraphModal({
 
         <div className="mt-1.5 flex justify-end">
           <Button type="submit" variant="solid" size="lg" icon={PlusIcon} disabled={saving || !title.trim()}>
-            {saving ? "Creating…" : "Create graph"}
+            {saving ? "Creating…" : "Create mind map"}
           </Button>
         </div>
       </form>
@@ -1539,9 +1539,9 @@ export function RenameGraphModal({
   }
 
   return (
-    <Dialog open title="Rename graph" closeLabel={saving ? false : "Close"} onClose={onClose} dismissable={!saving} className="max-w-[440px]">
+    <Dialog open title="Rename mind map" closeLabel={saving ? false : "Close"} onClose={onClose} dismissable={!saving} className="max-w-[440px]">
       <form className="flex flex-col gap-3 font-sans text-sm" onSubmit={submit}>
-        <Field label="Graph title">
+        <Field label="Mind map title">
           <input
             className={fieldClass}
             required

@@ -12,7 +12,7 @@
  * must show.
  *
  * @example
- *   <Tooltip content="Rescan local graphs">
+ *   <Tooltip content="Rescan local mind maps">
  *     <button type="button" onClick={rescan}>…</button>
  *   </Tooltip>
  *

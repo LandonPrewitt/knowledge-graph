@@ -6,7 +6,7 @@ Import each icon from its own file:
 ```tsx
 import { RefreshCwIcon } from "../components/icons/refresh-cw";
 
-<IconButton icon={RefreshCwIcon} label="Rescan local graphs" onClick={rescan} />
+<IconButton icon={RefreshCwIcon} label="Rescan local mind maps" onClick={rescan} />
 ```
 
 Every icon is a `forwardRef` component with the props `size` (px, default 28),

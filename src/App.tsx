@@ -228,7 +228,7 @@ export default function App() {
     savePreferences(prefs).catch(() => {});
   }, [prefs, prefsReady]);
 
-  // Load active graph bundle & per-subject state
+  // Load active mind map bundle & per-subject state
   useEffect(() => {
     if (!activeSlug) {
       setLoading(false);
@@ -294,7 +294,7 @@ export default function App() {
       nextBundle: DatasetBundle,
       moves: Moves,
     ): Promise<{ ok: boolean; errors?: string[] }> => {
-      if (!loaded) return { ok: false, errors: ["No active graph loaded."] };
+      if (!loaded) return { ok: false, errors: ["No active mind map loaded."] };
       if (pending.current) return { ok: false, errors: ["Please wait for the previous save."] };
       pending.current = true;
       setBusy(true);
@@ -381,6 +381,11 @@ export default function App() {
   };
 
   let view: ReactNode;
+  const storageLabel =
+    storageMode === "disk"
+      ? "Local · mind maps and progress in ~/.knowledge-graph/"
+      : "Browser · bundled demo, progress kept in this browser";
+
   let viewKey: string;
   const canEdit = storageMode === "disk" && loaded?.source === "local" &&
     loaded.slug === activeSlug && !loading && !error;
@@ -389,7 +394,7 @@ export default function App() {
     view = (
       <div className="px-4 py-12 text-center text-muted" role="alert">
         <h2 className="text-[32px] leading-tight font-semibold tracking-[-0.03em] text-ink">
-          Could not load knowledge graph
+          Could not load mind map
         </h2>
         <p className="mx-auto mt-3 max-w-[900px] text-[19px] text-muted">{error}</p>
       </div>
@@ -401,7 +406,7 @@ export default function App() {
         <span className="motion-safe:animate-spin">
           <LoaderCircleIcon size={28} aria-hidden="true" />
         </span>
-        <span className="sr-only">Loading knowledge graph…</span>
+        <span className="sr-only">Loading mind map…</span>
       </div>
     );
   } else if (isMap) {
@@ -462,7 +467,7 @@ export default function App() {
             <span aria-hidden="true" className="font-sans text-[34px] leading-none text-accent">
               ◈
             </span>
-            Knowledge graph
+            My Mind Map
           </div>
           <div className="flex flex-wrap items-center gap-2 text-sm leading-[1.3]">
             <AnimatePresence initial={false}>
@@ -486,7 +491,7 @@ export default function App() {
               )}
             </AnimatePresence>
             <Select
-              aria-label="Knowledge graph"
+              aria-label="Mind map"
               value={activeSlug}
               onChange={handleSelectGraph}
               disabled={busy || graphs.length === 0}
@@ -500,39 +505,31 @@ export default function App() {
             {canEdit && (
               <IconButton
                 icon={SquarePenIcon}
-                label="Rename graph"
+                label="Rename mind map"
                 disabled={busy}
                 onClick={() => setRenamingGraph(true)}
               />
             )}
             <IconButton
               icon={RefreshCwIcon}
-              label="Rescan local graphs"
+              label="Rescan local mind maps"
               onClick={() => refreshLibrary(activeSlug)}
             />
             {storageMode === "disk" && (
               <IconButton
                 icon={FolderPlusIcon}
-                label="New graph"
+                label="New mind map"
                 onClick={() => setCreatingGraph(true)}
               />
             )}
             <Tooltip
-              content={
-                storageMode === "disk"
-                  ? "Local · graphs and progress in ~/.knowledge-graph/"
-                  : "Browser · bundled demo, progress kept in this browser"
-              }
+              content={storageLabel}
               describe={false}
             >
               <span
                 tabIndex={0}
                 role="img"
-                aria-label={
-                  storageMode === "disk"
-                    ? "Local · graphs and progress in ~/.knowledge-graph/"
-                    : "Browser · bundled demo, progress kept in this browser"
-                }
+                aria-label={storageLabel}
                 className="inline-grid size-8 place-items-center rounded-full text-muted transition hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 {storageMode === "disk" ? (
@@ -610,7 +607,7 @@ export default function App() {
           onRename={async (title) => {
             const next = renameGraph(loaded.bundle, title);
             const result = await handleSaveBundle(next, loaded.moves);
-            if (!result.ok) throw new Error(result.errors?.join(" ") || "Could not rename graph.");
+            if (!result.ok) throw new Error(result.errors?.join(" ") || "Could not rename mind map.");
           }}
         />
       )}

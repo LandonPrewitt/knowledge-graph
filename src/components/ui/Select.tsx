@@ -14,7 +14,7 @@
  *
  * @example
  *   <Select
- *     aria-label="Knowledge graph"
+ *     aria-label="Mind map"
  *     value={activeSlug}
  *     onChange={handleSelectGraph}
  *     options={graphs.map((g) => ({ value: g.slug, label: g.title, hint: g.source === "demo" ? "Demo" : undefined }))}

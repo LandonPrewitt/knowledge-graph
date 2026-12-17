@@ -1,6 +1,6 @@
 /**
  * Dialog: animated modal window (backdrop fade, panel scale-in) for forms such as
- * "New graph", and the base of ConfirmDialog.
+ * "New mind map", and the base of ConfirmDialog.
  *
  * While open it traps Tab inside the panel, closes on Escape or a click on the
  * backdrop, stops the page behind it from scrolling, and afterwards returns focus
@@ -9,7 +9,7 @@
  * top-right corner unless `closeLabel={false}`.
  *
  * @example
- *   <Dialog open={creating} onClose={() => setCreating(false)} title="New knowledge graph">
+ *   <Dialog open={creating} onClose={() => setCreating(false)} title="New mind map">
  *     <form onSubmit={create}>…</form>
  *   </Dialog>
  */

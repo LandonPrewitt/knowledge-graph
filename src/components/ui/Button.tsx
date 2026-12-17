@@ -1,6 +1,6 @@
 /**
  * Button: a text button, optionally with a leading animated icon. Use it only where
- * words are genuinely needed (form submits like "Create graph", confirm dialogs,
+ * words are genuinely needed (form submits like "Create mind map", confirm dialogs,
  * destructive choices); everywhere else prefer IconButton.
  *
  * Same variants as IconButton ("outline" default, "ghost", "solid", "danger") and
@@ -8,7 +8,7 @@
  * keyboard focus. `type` defaults to "button".
  *
  * @example
- *   <Button variant="solid" icon={CheckIcon} type="submit" disabled={!title}>Create graph</Button>
+ *   <Button variant="solid" icon={CheckIcon} type="submit" disabled={!title}>Create mind map</Button>
  *   <Button variant="danger" icon={TrashIcon} onClick={remove}>Delete</Button>
  */
 import { useRef, type ButtonHTMLAttributes, type ReactNode, type Ref } from "react";
