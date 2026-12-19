@@ -105,19 +105,44 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
 
   const confirmKeys = current?.options.confirmKeys;
   useEffect(() => {
-    if (!open || !confirmKeys?.length) return;
+    if (!open) return;
     function onKeyDown(e: KeyboardEvent) {
-      if (e.repeat && confirmKeys!.includes(e.key)) {
-        e.preventDefault();
+      const focused =
+        document.activeElement === cancelRef.current
+          ? "cancel"
+          : document.activeElement === confirmRef.current
+            ? "confirm"
+            : null;
+      if (e.repeat) {
+        if (
+          confirmDialogKeyAction(
+            {
+              key: e.key,
+              defaultPrevented: e.defaultPrevented,
+              isComposing: e.isComposing,
+              altKey: e.altKey,
+              ctrlKey: e.ctrlKey,
+              metaKey: e.metaKey,
+              shiftKey: e.shiftKey,
+            },
+            confirmKeys,
+            focused,
+          )
+        ) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
         return;
       }
-      const action = confirmDialogKeyAction(e, confirmKeys);
+      const action = confirmDialogKeyAction(e, confirmKeys, focused);
       if (!action) return;
       e.preventDefault();
       e.stopPropagation();
-      settle(action === "confirm");
+      if (action === "focus-cancel") cancelRef.current?.focus({ preventScroll: true });
+      else if (action === "focus-confirm") confirmRef.current?.focus({ preventScroll: true });
+      else settle(action === "confirm");
     }
-    // Capture before focused buttons so Enter/Backspace confirm without firing Cancel or double-triggering.
+    // Capture before focused buttons so arrow keys move focus and Enter/Backspace settle without double-triggering.
     window.addEventListener("keydown", onKeyDown, { capture: true });
     return () => window.removeEventListener("keydown", onKeyDown, { capture: true });
   }, [open, confirmKeys, settle]);

@@ -36,20 +36,29 @@ export function shouldTriggerBackspaceDelete(
   );
 }
 
+export type ConfirmDialogFocus = "cancel" | "confirm" | null;
+export type ConfirmDialogAction = "confirm" | "cancel" | "focus-cancel" | "focus-confirm";
+
 export function confirmDialogKeyAction(
   e: ShortcutKeyEvent,
   confirmKeys?: readonly string[],
-): "confirm" | "cancel" | null {
+  focused: ConfirmDialogFocus = null,
+): ConfirmDialogAction | null {
   if (e.defaultPrevented || e.isComposing || e.repeat) return null;
   if (e.key === "Escape") return "cancel";
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return null;
   if (
-    confirmKeys?.includes(e.key) &&
-    !e.altKey &&
-    !e.ctrlKey &&
-    !e.metaKey &&
-    !e.shiftKey
+    e.key === "ArrowLeft" ||
+    e.key === "ArrowRight" ||
+    e.key === "ArrowUp" ||
+    e.key === "ArrowDown"
   ) {
-    return "confirm";
+    if (focused === "cancel") return "focus-confirm";
+    if (focused === "confirm") return "focus-cancel";
+    return e.key === "ArrowLeft" || e.key === "ArrowUp" ? "focus-cancel" : "focus-confirm";
+  }
+  if (confirmKeys?.includes(e.key)) {
+    return e.key === "Enter" && focused === "cancel" ? "cancel" : "confirm";
   }
   return null;
 }

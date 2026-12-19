@@ -78,8 +78,15 @@ test("Backspace shortcut triggers only for an editable, unobstructed selection",
 test("delete confirmation modal confirms on Backspace or Enter, cancels on Escape, and ignores repeats", () => {
   const keys = ["Backspace", "Enter"] as const;
   assert.equal(confirmDialogKeyAction({ key: "Backspace" }, keys), "confirm");
+  assert.equal(confirmDialogKeyAction({ key: "Backspace" }, keys, "confirm"), "confirm");
+  assert.equal(confirmDialogKeyAction({ key: "Backspace" }, keys, "cancel"), "confirm");
   assert.equal(confirmDialogKeyAction({ key: "Enter" }, keys), "confirm");
+  assert.equal(confirmDialogKeyAction({ key: "Enter" }, keys, "confirm"), "confirm");
+  assert.equal(confirmDialogKeyAction({ key: "Enter" }, keys, "cancel"), "cancel");
+  assert.equal(confirmDialogKeyAction({ key: " " }, keys, "confirm"), null);
+  assert.equal(confirmDialogKeyAction({ key: " " }, keys, "cancel"), null);
   assert.equal(confirmDialogKeyAction({ key: "Escape" }, keys), "cancel");
+  assert.equal(confirmDialogKeyAction({ key: "Escape" }), "cancel");
   assert.equal(confirmDialogKeyAction({ key: "Backspace", repeat: true }, keys), null);
   assert.equal(confirmDialogKeyAction({ key: "Enter", repeat: true }, keys), null);
   assert.equal(confirmDialogKeyAction({ key: "Enter", shiftKey: true }, keys), null);
@@ -87,4 +94,27 @@ test("delete confirmation modal confirms on Backspace or Enter, cancels on Escap
   assert.equal(confirmDialogKeyAction({ key: "Enter", isComposing: true }, keys), null);
   assert.equal(confirmDialogKeyAction({ key: "a" }, keys), null);
   assert.equal(confirmDialogKeyAction({ key: "Backspace" }), null);
+  assert.equal(confirmDialogKeyAction({ key: "Enter" }, undefined, "cancel"), null);
+  assert.equal(confirmDialogKeyAction({ key: "Enter" }, undefined, "confirm"), null);
+});
+
+test("confirm dialog arrow keys switch focus between Cancel and Confirm in all dialogs", () => {
+  for (const key of ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]) {
+    assert.equal(confirmDialogKeyAction({ key }, undefined, "confirm"), "focus-cancel");
+    assert.equal(confirmDialogKeyAction({ key }, undefined, "cancel"), "focus-confirm");
+    assert.equal(confirmDialogKeyAction({ key }, ["Backspace", "Enter"], "confirm"), "focus-cancel");
+    assert.equal(confirmDialogKeyAction({ key }, ["Backspace", "Enter"], "cancel"), "focus-confirm");
+  }
+  assert.equal(confirmDialogKeyAction({ key: "ArrowLeft" }, undefined, null), "focus-cancel");
+  assert.equal(confirmDialogKeyAction({ key: "ArrowUp" }, undefined, null), "focus-cancel");
+  assert.equal(confirmDialogKeyAction({ key: "ArrowRight" }, undefined, null), "focus-confirm");
+  assert.equal(confirmDialogKeyAction({ key: "ArrowDown" }, undefined, null), "focus-confirm");
+
+  assert.equal(confirmDialogKeyAction({ key: "ArrowLeft", repeat: true }, undefined, "confirm"), null);
+  assert.equal(confirmDialogKeyAction({ key: "ArrowLeft", altKey: true }, undefined, "confirm"), null);
+  assert.equal(confirmDialogKeyAction({ key: "ArrowRight", metaKey: true }, undefined, "cancel"), null);
+  assert.equal(confirmDialogKeyAction({ key: "ArrowLeft", ctrlKey: true }, undefined, "confirm"), null);
+  assert.equal(confirmDialogKeyAction({ key: "ArrowRight", shiftKey: true }, undefined, "cancel"), null);
+  assert.equal(confirmDialogKeyAction({ key: "ArrowLeft", isComposing: true }, undefined, "confirm"), null);
+  assert.equal(confirmDialogKeyAction({ key: "ArrowLeft", defaultPrevented: true }, undefined, "confirm"), null);
 });
