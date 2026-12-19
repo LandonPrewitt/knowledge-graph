@@ -206,33 +206,46 @@ export function ConnectionViews(props: ConnectionViewsProps) {
 
   function diagram() {
     const owner = model.entityById.get(ownerId);
-    const branch = (row: Row) => (
-      <div key={row.index} id={connectionAnchor(row.index)} className="relative py-1.5 pl-6">
-        <Connector direction={row.rel.direction} outgoing={row.outgoing} />
-        <button
-          {...toggle(row)}
-          aria-label={sentence(row)}
+    // Both halves read in the label's direction: “→ uses Attention” below, “Embeddings feed a →” above.
+    const branch = (row: Row) => {
+      const chip = (
+        <span
           className={cn(
-            "group/branch flex w-full cursor-pointer flex-wrap items-start gap-x-2.5 rounded-card text-left hover:bg-transparent",
-            focusRing,
+            "max-w-full rounded-card border-[1.5px] border-group px-[11px] py-[5px] font-sans text-[13.5px] leading-[1.3] font-semibold wrap-anywhere text-ink transition-colors",
+            "bg-[color-mix(in_srgb,var(--group-color)_14%,var(--plane))] group-hover/branch:bg-[color-mix(in_srgb,var(--group-color)_30%,var(--plane))] group-aria-expanded/branch:bg-[color-mix(in_srgb,var(--group-color)_30%,var(--plane))]",
           )}
-          style={colorVar(row.other.color)}
         >
-          <span
+          {row.other.name}
+        </span>
+      );
+      const label = (
+        <span
+          className={cn(
+            "min-w-0 py-1.5 font-serif text-sm leading-[1.3] wrap-anywhere text-muted transition-colors group-hover/branch:text-accent group-aria-expanded/branch:text-accent",
+            row.outgoing ? "pl-1.5" : "flex-[1_1_96px]",
+          )}
+        >
+          {row.rel.label}
+        </span>
+      );
+      return (
+        <div key={row.index} id={connectionAnchor(row.index)} className="relative py-1.5 pl-6">
+          <Connector direction={row.rel.direction} outgoing={row.outgoing} />
+          <button
+            {...toggle(row)}
+            aria-label={sentence(row)}
             className={cn(
-              "max-w-full rounded-card border-[1.5px] border-group px-[11px] py-[5px] font-sans text-[13.5px] leading-[1.3] font-semibold wrap-anywhere text-ink transition-colors",
-              "bg-[color-mix(in_srgb,var(--group-color)_14%,var(--plane))] group-hover/branch:bg-[color-mix(in_srgb,var(--group-color)_30%,var(--plane))] group-aria-expanded/branch:bg-[color-mix(in_srgb,var(--group-color)_30%,var(--plane))]",
+              "group/branch flex w-full cursor-pointer flex-wrap items-start gap-x-2.5 rounded-card text-left hover:bg-transparent",
+              focusRing,
             )}
+            style={colorVar(row.other.color)}
           >
-            {row.other.name}
-          </span>
-          <span className="min-w-0 flex-[1_1_96px] py-1.5 font-serif text-sm leading-[1.3] wrap-anywhere text-muted transition-colors group-hover/branch:text-accent group-aria-expanded/branch:text-accent">
-            {row.rel.label}
-          </span>
-        </button>
-        {details(row, "pt-2 pb-3", "text-[15.5px] leading-[1.6]")}
-      </div>
-    );
+            {row.outgoing ? <>{label}{chip}</> : <>{chip}{label}</>}
+          </button>
+          {details(row, "pt-2 pb-3", "text-[15.5px] leading-[1.6]")}
+        </div>
+      );
+    };
     const half = "ml-5 border-l-2 border-line py-0.5";
     return (
       <div className="pt-1.5">

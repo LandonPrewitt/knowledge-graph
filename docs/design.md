@@ -120,7 +120,7 @@ Visuals keep the app’s own accent instead of the panel’s group color (D12), 
 
 Let the learner read the connections in the side panel as a list, a paragraph or a diagram, chosen with three icon buttons in the section header. Like the open sections (D11), the choice applies to every node and group until it is changed. Start with the list.
 
-A label always reads from source to target, so every view keeps that order. In the list, outgoing rows read “→ uses Attention” and incoming rows read “Embeddings feed a →”, without repeating the current node. The diagram puts incoming nodes above the current one and outgoing nodes below it. A connection that goes both ways has an arrow at each end, and one without a direction has none.
+A label always reads from source to target, so every view keeps that order. In the list, outgoing rows read “→ uses Attention” and incoming rows read “Embeddings feed a →”, without repeating the current node. The diagram puts incoming nodes above the current one and outgoing nodes below it, with the label before an outgoing node and after an incoming one. A connection that goes both ways has an arrow at each end, and one without a direction has none.
 
 The paragraph is composed from the labels exactly as typed. Connections that go both ways or have no direction are often named with a noun, such as “service trade-off”. Placed among the one-way connections they would read as a claim about direction, so each gets its own sentence with the label in brackets.
 
