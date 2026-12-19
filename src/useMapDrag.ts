@@ -2,6 +2,7 @@ import { useRef, useState, type PointerEvent } from "react";
 import type { DatasetBundle, Point } from "./schema";
 import type { GraphModel } from "./engine/graphModel";
 import { dropTarget, members, moveEntity } from "./engine/spatial";
+import { snapGroupDrag, type AlignmentGuide } from "./engine/snap";
 
 type Camera = Point & { k: number };
 type Gesture = {
@@ -12,7 +13,7 @@ type Gesture = {
   id?: string;
   moving: Set<string>;
 };
-type Preview = { moving: Set<string>; delta: Point; target: string };
+type Preview = { moving: Set<string>; delta: Point; target: string; guides: AlignmentGuide[] };
 type Event = PointerEvent<SVGSVGElement>;
 
 export function useMapDrag(
@@ -49,9 +50,12 @@ export function useMapDrag(
       x: (e.clientX - rect.left - cam.x) / cam.k,
       y: (e.clientY - rect.top - cam.y) / cam.k,
     };
-    const delta = { x: x / cam.k, y: y / cam.k };
+    const rawDelta = { x: x / cam.k, y: y / cam.k };
     const target = e.shiftKey ? "" : dropTarget(model, d.moving, pointer);
-    const next = { delta, target, moving: d.moving };
+    const { delta, guides } = e.altKey
+      ? { delta: rawDelta, guides: [] }
+      : snapGroupDrag(model, d.id, d.moving, target, rawDelta, cam.k);
+    const next = { delta, target, moving: d.moving, guides };
     show(next);
     return next;
   }

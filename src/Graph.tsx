@@ -2699,6 +2699,58 @@ export default function Graph({
                     </g>
                   );
                 })}
+              {!focus && preview?.guides.length ? (
+                <g aria-hidden="true" className="pointer-events-none">
+                  {preview.guides.map((guide) => {
+                    const isV = guide.axis === "vertical";
+                    const tick = 4.5 / cam.k;
+                    const dotR = 3.2 / cam.k;
+                    return (
+                      <g
+                        key={`${guide.axis}:${guide.targetId}:${Math.round(guide.at * 100)}`}
+                        className="transition-opacity duration-150 ease-fluid starting:opacity-0"
+                      >
+                        <line
+                          x1={isV ? guide.at : guide.from}
+                          y1={isV ? guide.from : guide.at}
+                          x2={isV ? guide.at : guide.to}
+                          y2={isV ? guide.to : guide.at}
+                          stroke="var(--mint)"
+                          strokeWidth={1.6}
+                          strokeDasharray="6 4"
+                          strokeLinecap="round"
+                          vectorEffect="non-scaling-stroke"
+                        />
+                        {[guide.from, guide.to].map((end, i) => (
+                          <line
+                            key={i}
+                            x1={isV ? guide.at - tick : end}
+                            y1={isV ? end : guide.at - tick}
+                            x2={isV ? guide.at + tick : end}
+                            y2={isV ? end : guide.at + tick}
+                            stroke="var(--mint)"
+                            strokeWidth={1.4}
+                            strokeLinecap="round"
+                            vectorEffect="non-scaling-stroke"
+                          />
+                        ))}
+                        {guide.anchors.map((pos, i) => (
+                          <circle
+                            key={i}
+                            cx={isV ? guide.at : pos}
+                            cy={isV ? pos : guide.at}
+                            r={dotR}
+                            fill="var(--mint)"
+                            stroke="var(--plane)"
+                            strokeWidth={1.5}
+                            vectorEffect="non-scaling-stroke"
+                          />
+                        ))}
+                      </g>
+                    );
+                  })}
+                </g>
+              ) : null}
               {connectionLayers([...visible]
                 .sort((a, b) => {
                   const aLit = pathMode
