@@ -3,7 +3,8 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PreferencesSchema } from "../src/schema/user-state";
-import { choices, defaults } from "../src/schema/appearance";
+import { choices, defaults, mapFontIds } from "../src/schema/appearance";
+import { mapFonts } from "../src/mapFonts";
 import {
   borderStroke,
   Decoration,
@@ -97,6 +98,18 @@ test("legacy preferences inherit paired icons and textures without overriding gr
   assert.equal(prefs.appearance.thing.texture, "grid");
   assert.equal(prefs.appearance.thing.color, undefined);
   assert.equal(prefs.appearance.showGrid, true);
+  assert.equal(prefs.appearance.font, "system");
+});
+
+test("saved map fonts load, and a missing or unknown one only resets the font", () => {
+  const { font: _, ...saved } = { ...defaults, showGrid: false };
+  const load = (appearance: object) =>
+    PreferencesSchema.parse(JSON.parse(JSON.stringify({ appearance }))).appearance;
+  for (const font of mapFontIds)
+    assert.deepEqual(load({ ...saved, font }), { ...saved, font });
+  assert.deepEqual(load(saved), { ...saved, font: "system" });
+  for (const font of ["comic-sans", 7, null])
+    assert.deepEqual(load({ ...saved, font }), { ...saved, font: "system" });
 });
 
 test("independent appearance settings survive serialization", () => {
@@ -112,6 +125,7 @@ test("independent appearance settings survive serialization", () => {
     },
     thing: { ...defaults.thing, texture: "none" },
     showGrid: false,
+    font: "kalam",
   };
   assert.deepEqual(
     PreferencesSchema.parse(JSON.parse(JSON.stringify({ appearance })))
@@ -142,6 +156,7 @@ test("every icon and texture combination keeps the label centered", () => {
         createElement(NodeFace, {
           style: { ...defaults.concept, icon, texture },
           name: "RLHF",
+          font: "system",
           meaning: "concept",
           prefix: "demo",
           inherited: "#abcdef",
@@ -233,6 +248,10 @@ test("settings dialog organizes Nodes and Canvas sections with updated meaning l
   assert.match(canvasOnHtml, /role="switch"/);
   assert.match(canvasOnHtml, /aria-checked="true"/);
   assert.match(canvasOnHtml, /Dots &amp; grid/);
+  assert.match(canvasOnHtml, /transition-opacity[^"]* opacity-100/);
+  assert.match(canvasOnHtml, /role="combobox"/);
+  assert.equal(canvasOnHtml.includes("<select"), false);
+  assert.ok(canvasOnHtml.includes(`>${mapFonts.system.label}</span>`));
   assert.equal(canvasOnHtml.includes('type="checkbox"'), false);
 
   const canvasOffHtml = renderToStaticMarkup(
@@ -246,5 +265,5 @@ test("settings dialog organizes Nodes and Canvas sections with updated meaning l
     }),
   );
   assert.match(canvasOffHtml, /aria-checked="false"/);
-  assert.match(canvasOffHtml, />Blank</);
+  assert.match(canvasOffHtml, /transition-opacity[^"]* opacity-0"/);
 });

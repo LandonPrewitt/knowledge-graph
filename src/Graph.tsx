@@ -2,6 +2,7 @@ import { convertNode, hasChildren, previewNode, type NodePreview } from "./engin
 import { viewHistory } from "./engine/viewHistory";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { MeaningIcon, NodeFace, Decoration, TextureDefs, borderStroke, dimmedOpacity, edgeOpacity, highlightNode, nodeOpacity, outline } from "./NodeFace";
+import { estimateText, mapFonts, useMapFont } from "./mapFonts";
 import type { Appearance } from "./schema/appearance";
 import { doubleClickTarget, isUnconnectedPair, shouldTriggerBackspaceDelete, toggleConcept } from "./engine/selection";
 import { copyNode, pasteNode, type NodeClipboard } from "./engine/clipboard";
@@ -351,6 +352,7 @@ export default function Graph({
   initialSelection,
   initialQuestion,
 }: GraphProps) {
+  const mapFont = useMapFont(appearance.font);
   const [surface, bindSurface] = useState<HTMLDivElement | null>(null);
   const [size, resize] = useState({ w: 1200, h: 830 });
   const [cam, move] = useState<Camera>({ x: 0, y: 0, k: 1 });
@@ -2638,6 +2640,7 @@ export default function Graph({
             role="group"
             aria-label="Interactive mind map"
             className="relative block cursor-grab touch-none select-none active:cursor-grabbing"
+            style={{ fontFamily: mapFonts[mapFont].family }}
             onMouseDown={(e) => { clickCount.current = e.detail; }}
             onPointerDown={(e) => {
               clickCount.current = 0;
@@ -2737,7 +2740,10 @@ export default function Graph({
                   const maxByWidth = Math.max(
                     11,
                     (box.width - sidePad * 2) /
-                      Math.max(box.name.length * 0.62, 1),
+                      Math.max(
+                        estimateText(box.name, mapFont, isTop ? 650 : 600, 0.62, isTop ? 0 : 0.04),
+                        1,
+                      ),
                   );
                   const maxSize = Math.min(maxByHeight, maxByWidth);
                   const minSize = Math.min(
@@ -2903,6 +2909,7 @@ export default function Graph({
                       : from === active || to === active;
                   const marker = lit ? "url(#lit)" : "url(#dim)";
                   const caption = verb + " " + symbols[direction];
+                  const captionWidth = focus ? 15 * estimateText(caption, mapFont, 600, 8.2 / 15) + 18 : 0;
                   const dx = b.x - a.x;
                   const dy = b.y - a.y;
                   const tA =
@@ -3010,11 +3017,11 @@ export default function Graph({
                         }}
                       >
                         <rect
-                          x={-caption.length * 4.1 - 9}
+                          x={-captionWidth / 2}
                           y="-14"
                           stroke={accent}
                           strokeWidth="1.5"
-                          width={caption.length * 8.2 + 18}
+                          width={captionWidth}
                           height="28"
                           rx="8"
                           fill="var(--plane)"
@@ -3097,7 +3104,7 @@ export default function Graph({
                     }}
                   >
                     <NodeFace style={appearance[c.meaning]} meaning={c.meaning} inherited={c.color}
-                      prefix="map" name={c.name} current={current}
+                      font={mapFont} prefix="map" name={c.name} current={current}
                       highlighted={highlightNode(!!focus, isNeighbor, isOnPath) || isQuestionNode}
                       unresolved={isUnresolvedNode({ kind: "kind" in c ? c.kind : "concept", definition: c.definition })}/>
                   </g>

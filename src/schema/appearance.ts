@@ -10,6 +10,19 @@ export const choices = {
   tag: ["none", "label", "tab"],
 } as const;
 
+export const mapFontIds = [
+  "system",
+  "inter",
+  "nunito",
+  "atkinson",
+  "source-serif",
+  "roboto-slab",
+  "jetbrains-mono",
+  "roboto-condensed",
+  "kalam",
+] as const;
+export type MapFontId = (typeof mapFontIds)[number];
+
 const style = z.object({
   icon: z.enum(choices.icon),
   texture: z.enum(choices.texture),
@@ -24,6 +37,8 @@ export const AppearanceSchema = z.object({
   concept: style,
   thing: style,
   showGrid: z.boolean().default(true),
+  // An unknown font must not reset the rest of the appearance settings.
+  font: z.enum(mapFontIds).default("system").catch("system"),
 });
 export type Appearance = z.infer<typeof AppearanceSchema>;
 const base = {
@@ -36,4 +51,5 @@ export const defaults: Appearance = {
   concept: { ...base, icon: "network", texture: "contours" },
   thing: { ...base, icon: "cube", texture: "grid" },
   showGrid: true,
+  font: "system",
 };

@@ -42,6 +42,7 @@
 @layer theme, base, legacy, components, utilities;
 
 @import "tailwindcss";
+@import "./mapFonts.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 

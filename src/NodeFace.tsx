@@ -1,5 +1,6 @@
 import { memo } from "react";
-import type { NodeStyle } from "./schema/appearance";
+import { measureText } from "./mapFonts";
+import type { MapFontId, NodeStyle } from "./schema/appearance";
 
 export function borderStroke(border: NodeStyle["border"], color: string, highlight?: string) {
   return {
@@ -170,14 +171,8 @@ export function outline(
   return `M${-x + r} -${y}H${x - r}q${r} 0 ${r} ${r}V${y - r}q0 ${r} -${r} ${r}H${-x + r}q-${r} 0 -${r} -${r}V${-y + r}q0 -${r} ${r} -${r}Z`;
 }
 
-const measure =
-  typeof document === "undefined"
-    ? null
-    : document.createElement("canvas").getContext("2d");
-function labelSize(word: string, max: number) {
-  if (!measure) return max;
-  measure.font = '700 20px "Segoe UI", sans-serif';
-  return Math.min(max, (182 * 20) / measure.measureText(word).width);
+function labelSize(word: string, max: number, font: MapFontId) {
+  return Math.min(max, 182 / (measureText(word, font) ?? 1));
 }
 
 type FaceProps = {
@@ -186,6 +181,8 @@ type FaceProps = {
   inherited: string;
   prefix: string;
   name: string;
+  /** The font of the surrounding SVG, used to fit the label to the node. */
+  font: MapFontId;
   current?: boolean;
   highlighted?: boolean;
   unresolved?: boolean;
@@ -261,6 +258,7 @@ export const NodeFace = memo(function NodeFace({
   inherited,
   prefix,
   name,
+  font,
   current,
   highlighted,
   unresolved,
@@ -316,7 +314,7 @@ export const NodeFace = memo(function NodeFace({
           dominantBaseline="central"
           y={(j - (words.length - 1) / 2) * 15}
           fontWeight={current ? 700 : 550}
-          fontSize={labelSize(word, words.length > 1 ? 13.5 : 19)}
+          fontSize={labelSize(word, words.length > 1 ? 13.5 : 19, font)}
           fill={ink}
         >
           {word}

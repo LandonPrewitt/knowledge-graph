@@ -1,0 +1,54 @@
+/*
+ * Fonts for text on the map, bundled so they work offline and look the same on every OS.
+ * The browser downloads a file only once text uses its family. Latin subset only: other
+ * scripts fall back to the system font. The choices are listed in src/mapFonts.ts.
+ * The "Map " prefix keeps an installed copy of the same font from being used instead.
+ */
+@font-face {
+  font-family: "Map Inter";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Map Nunito";
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url("@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Map Atkinson Hyperlegible Next";
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Map Source Serif 4";
+  font-weight: 200 900;
+  font-display: swap;
+  src: url("@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Map Roboto Slab";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("@fontsource-variable/roboto-slab/files/roboto-slab-latin-wght-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Map JetBrains Mono";
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Map Roboto Condensed";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("@fontsource-variable/roboto-condensed/files/roboto-condensed-latin-wght-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Map Kalam";
+  font-weight: 700;
+  font-display: swap;
+  src: url("@fontsource/kalam/files/kalam-latin-700-normal.woff2") format("woff2");
+}

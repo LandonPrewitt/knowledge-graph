@@ -3,10 +3,13 @@ import { useId, useRef, useState, type ReactNode } from "react";
 import {
   choices,
   defaults,
+  mapFontIds,
   type Appearance,
+  type MapFontId,
   type NodeStyle,
 } from "./schema/appearance";
-import { NodeFace, TextureDefs } from "./NodeFace";
+import { mapFonts, useMapFont } from "./mapFonts";
+import { NodeFace, outline, TextureDefs } from "./NodeFace";
 import { cn } from "./lib/cn";
 import { FrameIcon } from "./components/icons/frame";
 import { SettingsIcon } from "./components/icons/settings";
@@ -33,6 +36,8 @@ const meanings = [
   { key: "thing", label: "Knowledge graph (thing)", sample: "Dataset" },
 ] as const;
 
+const previewColor = "#438e87";
+
 const title = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 const choiceOptions = Object.fromEntries(
@@ -48,6 +53,16 @@ const colorModeOptions: SelectOption<"group" | "custom">[] = [
   { value: "group", label: "Group color" },
   { value: "custom", label: "Custom" },
 ];
+
+const fontOptions: SelectOption<MapFontId>[] = mapFontIds.map((value) => {
+  const { label, kind, family } = mapFonts[value];
+  return {
+    value,
+    label: <span style={{ fontFamily: family }}>{label}</span>,
+    textValue: label,
+    hint: kind,
+  };
+});
 
 const fluid = { duration: 0.2, ease: [0.22, 1, 0.36, 1] as const };
 
@@ -188,6 +203,7 @@ function NodesSection({
   onChange: (next: Appearance) => void;
 }) {
   const baseId = useId();
+  const font = useMapFont(draft.font);
   return (
     <div className="grid gap-4 md:grid-cols-2">
       {meanings.map(({ key: meaning, label, sample }) => {
@@ -209,11 +225,12 @@ function NodesSection({
               className="mb-3 w-full rounded-control border border-line/60 bg-canvas"
               aria-label={label + " preview"}
               role="img"
+              style={{ fontFamily: mapFonts[font].family }}
             >
               <TextureDefs prefix={meaning} />
               <NodeFace
-                {...{ meaning, style }}
-                inherited="#438e87"
+                {...{ meaning, style, font }}
+                inherited={previewColor}
                 prefix={meaning}
                 name={sample}
               />
@@ -249,7 +266,7 @@ function NodesSection({
                   options={colorModeOptions}
                   onChange={(next) =>
                     update({
-                      color: next === "group" ? undefined : "#438e87",
+                      color: next === "group" ? undefined : previewColor,
                     })
                   }
                 />
@@ -290,12 +307,14 @@ function CanvasSection({
   onChange: (next: Appearance) => void;
 }) {
   const gridToggleId = useId();
+  const fontId = useId();
+  const font = useMapFont(draft.font);
   return (
     <div className="grid gap-4">
       <div
-        aria-label="Canvas background preview"
+        aria-label="Canvas preview"
         role="img"
-        className="relative grid h-28 w-full place-items-center overflow-hidden rounded-card border border-line bg-[color-mix(in_srgb,var(--plane)_42%,var(--bg))]"
+        className="relative grid h-44 w-full place-items-center overflow-hidden rounded-card border border-line bg-[color-mix(in_srgb,var(--plane)_42%,var(--bg))]"
       >
         <div
           aria-hidden="true"
@@ -304,14 +323,53 @@ function CanvasSection({
             draft.showGrid ? "opacity-100" : "opacity-0",
           )}
         />
-        <span
+        <svg
           aria-hidden="true"
-          className="relative rounded-control border border-line bg-surface px-3 py-1 text-xs font-medium text-muted shadow-raised"
+          viewBox="-280 -84 560 168"
+          className="relative h-full w-full"
+          style={{ fontFamily: mapFonts[font].family }}
         >
-          {draft.showGrid ? "Dots & grid" : "Blank"}
-        </span>
+          <TextureDefs prefix="canvas" />
+          <path
+            d={outline(520, 148, 20, "rounded")}
+            fill={previewColor}
+            fillOpacity={0.06}
+            stroke={previewColor}
+            strokeOpacity={0.4}
+            strokeWidth={2}
+          />
+          <text
+            textAnchor="middle"
+            y={-36}
+            fontSize={30}
+            fontWeight={650}
+            fill="var(--ink)"
+          >
+            Model architecture
+          </text>
+          {(["concept", "thing"] as const).map((meaning, i) => (
+            <g key={meaning} transform={`translate(${i ? 122 : -122} 24)`}>
+              <NodeFace
+                {...{ meaning, font }}
+                style={draft[meaning]}
+                inherited={previewColor}
+                prefix="canvas"
+                name={i ? "BigScience Workshop" : "Grouped-query attention"}
+              />
+            </g>
+          ))}
+        </svg>
       </div>
       <div className="divide-y divide-line rounded-card border border-line bg-canvas/35">
+        <SettingRow label="Font" controlId={fontId}>
+          <Select
+            id={fontId}
+            className="w-64"
+            value={draft.font}
+            options={fontOptions}
+            onChange={(font) => onChange({ ...draft, font })}
+          />
+        </SettingRow>
         <SettingRow label="Dots & grid" controlId={gridToggleId}>
           <Switch
             id={gridToggleId}

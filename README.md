@@ -15,9 +15,13 @@ Either kind of group can contain concepts, things, and nested groups. Changing a
 
 ## Node appearance
 
-Open **Node appearance** to style Concepts and Things separately across your maps. Concepts start with a small constellation over contour lines. Things start with a cube over a square grid. Both keep the name centered.
+Open **Settings** and use **Nodes** to style Concepts and Things separately across your maps. Concepts start with a small constellation over contour lines. Things start with a cube over a square grid. Both keep the name centered.
 
 Choose **None** for either the icon or the texture to use just one, or turn both off. You can also combine them with different borders, shapes, fills, colors, and labels. These preferences change how nodes look without changing what they represent.
+
+Under **Canvas** in Settings, **Font** changes all text on the map: group titles, node names, tags and relationship labels. The side panel keeps its own font. Choose the system default or one of eight bundled fonts, including a high-legibility, a monospace, a condensed and a handwritten one. They work offline, and text in a script a font doesn’t cover, such as Cyrillic, uses the system font. Labels shrink to fit their node, and nodes keep their size and position.
+
+To offer another font, add its `@fontsource` package, its file to `src/mapFonts.css`, its id to `src/schema/appearance.ts` and its name to `src/mapFonts.ts`.
 
 ## Interactive visuals
 
