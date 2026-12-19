@@ -1,3 +1,59 @@
+export type ShortcutKeyEvent = {
+  key: string;
+  repeat?: boolean;
+  defaultPrevented?: boolean;
+  isComposing?: boolean;
+  altKey?: boolean;
+  ctrlKey?: boolean;
+  metaKey?: boolean;
+  shiftKey?: boolean;
+};
+
+export type BackspaceDeleteState = {
+  canDelete: boolean;
+  isDragging: boolean;
+  hasModal: boolean;
+  isEditableTarget: boolean;
+};
+
+export function shouldTriggerBackspaceDelete(
+  e: ShortcutKeyEvent,
+  state: BackspaceDeleteState,
+): boolean {
+  return (
+    e.key === "Backspace" &&
+    !e.repeat &&
+    !e.defaultPrevented &&
+    !e.isComposing &&
+    !e.altKey &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.shiftKey &&
+    state.canDelete &&
+    !state.isDragging &&
+    !state.hasModal &&
+    !state.isEditableTarget
+  );
+}
+
+export function confirmDialogKeyAction(
+  e: ShortcutKeyEvent,
+  confirmKeys?: readonly string[],
+): "confirm" | "cancel" | null {
+  if (e.defaultPrevented || e.isComposing || e.repeat) return null;
+  if (e.key === "Escape") return "cancel";
+  if (
+    confirmKeys?.includes(e.key) &&
+    !e.altKey &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.shiftKey
+  ) {
+    return "confirm";
+  }
+  return null;
+}
+
 export function toggleConcept(first: string, second: string, id: string): [string, string] {
   if (id === first) return [second, ""];
   if (id === second) return [first, ""];

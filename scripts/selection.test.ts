@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { doubleClickTarget, isUnconnectedPair, toggleConcept } from "../src/engine/selection";
+import {
+  confirmDialogKeyAction,
+  doubleClickTarget,
+  isUnconnectedPair,
+  shouldTriggerBackspaceDelete,
+  toggleConcept,
+} from "../src/engine/selection";
 
 test("Shift selects in order and ignores a third concept", () => {
   const single = toggleConcept("", "", "a");
@@ -50,4 +56,35 @@ test("isUnconnectedPair is true only for two distinct nodes without a direct edg
   assert.equal(isUnconnectedPair("hallucination", "", edges), false);
   assert.equal(isUnconnectedPair("", "overfitting", edges), false);
   assert.equal(isUnconnectedPair("hallucination", "hallucination", edges), false);
+});
+
+test("Backspace shortcut triggers only for an editable, unobstructed selection", () => {
+  const ready = { canDelete: true, isDragging: false, hasModal: false, isEditableTarget: false };
+  assert.equal(shouldTriggerBackspaceDelete({ key: "Backspace" }, ready), true);
+  assert.equal(shouldTriggerBackspaceDelete({ key: "Backspace", repeat: true }, ready), false);
+  assert.equal(shouldTriggerBackspaceDelete({ key: "Delete" }, ready), false);
+  assert.equal(shouldTriggerBackspaceDelete({ key: "Backspace", metaKey: true }, ready), false);
+  assert.equal(shouldTriggerBackspaceDelete({ key: "Backspace", ctrlKey: true }, ready), false);
+  assert.equal(shouldTriggerBackspaceDelete({ key: "Backspace", altKey: true }, ready), false);
+  assert.equal(shouldTriggerBackspaceDelete({ key: "Backspace", shiftKey: true }, ready), false);
+  assert.equal(shouldTriggerBackspaceDelete({ key: "Backspace", isComposing: true }, ready), false);
+  assert.equal(shouldTriggerBackspaceDelete({ key: "Backspace", defaultPrevented: true }, ready), false);
+  assert.equal(shouldTriggerBackspaceDelete({ key: "Backspace" }, { ...ready, canDelete: false }), false);
+  assert.equal(shouldTriggerBackspaceDelete({ key: "Backspace" }, { ...ready, isDragging: true }), false);
+  assert.equal(shouldTriggerBackspaceDelete({ key: "Backspace" }, { ...ready, hasModal: true }), false);
+  assert.equal(shouldTriggerBackspaceDelete({ key: "Backspace" }, { ...ready, isEditableTarget: true }), false);
+});
+
+test("delete confirmation modal confirms on Backspace or Enter, cancels on Escape, and ignores repeats", () => {
+  const keys = ["Backspace", "Enter"] as const;
+  assert.equal(confirmDialogKeyAction({ key: "Backspace" }, keys), "confirm");
+  assert.equal(confirmDialogKeyAction({ key: "Enter" }, keys), "confirm");
+  assert.equal(confirmDialogKeyAction({ key: "Escape" }, keys), "cancel");
+  assert.equal(confirmDialogKeyAction({ key: "Backspace", repeat: true }, keys), null);
+  assert.equal(confirmDialogKeyAction({ key: "Enter", repeat: true }, keys), null);
+  assert.equal(confirmDialogKeyAction({ key: "Enter", shiftKey: true }, keys), null);
+  assert.equal(confirmDialogKeyAction({ key: "Backspace", metaKey: true }, keys), null);
+  assert.equal(confirmDialogKeyAction({ key: "Enter", isComposing: true }, keys), null);
+  assert.equal(confirmDialogKeyAction({ key: "a" }, keys), null);
+  assert.equal(confirmDialogKeyAction({ key: "Backspace" }), null);
 });

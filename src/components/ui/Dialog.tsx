@@ -36,6 +36,8 @@ export interface DialogProps {
   closeLabel?: string | false;
   /** Ignore Escape and backdrop clicks (e.g. while saving). */
   dismissable?: boolean;
+  /** Compact panel sizing for small confirmations. */
+  compact?: boolean;
   /** Classes for the panel (width etc.). */
   className?: string;
 }
@@ -75,6 +77,7 @@ function DialogPanel({
   initialFocus,
   closeLabel = "Close",
   dismissable = true,
+  compact = false,
   className,
 }: DialogProps) {
   const titleId = useId();
@@ -160,15 +163,23 @@ function DialogPanel({
         exit={{ opacity: 0, scale: 0.97, y: 4 }}
         transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
         className={cn(
-          "relative max-h-[calc(100vh-2rem)] w-full max-w-md overflow-auto rounded-card border border-line bg-surface p-5 font-sans text-ink shadow-popover outline-none",
+          "relative max-h-[calc(100vh-2rem)] w-full overflow-auto rounded-card border border-line bg-surface font-sans text-ink shadow-popover outline-none",
+          compact ? "max-w-xs p-4" : "max-w-md p-5",
           className,
         )}
       >
-        <h2 id={titleId} className={cn("text-lg leading-snug font-semibold", closeLabel !== false && "pr-9")}>
+        <h2
+          id={titleId}
+          className={cn(
+            "leading-snug font-semibold",
+            compact ? "text-base" : "text-lg",
+            closeLabel !== false && "pr-9",
+          )}
+        >
           {title}
         </h2>
         {description && (
-          <p id={descId} className="mt-1.5 text-sm text-muted">
+          <p id={descId} className={cn("text-sm text-muted", compact ? "mt-1" : "mt-1.5")}>
             {description}
           </p>
         )}
@@ -182,7 +193,7 @@ function DialogPanel({
             onClick={onClose}
           />
         )}
-        <div ref={body} className={cn(children != null && "mt-4")}>
+        <div ref={body} className={cn(children != null && (compact ? "mt-3" : "mt-4"))}>
           {children}
         </div>
       </motion.div>

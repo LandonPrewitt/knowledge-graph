@@ -19,8 +19,9 @@
  *     if (ok) onSaveBundle(next);
  *   }
  */
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
+import { confirmDialogKeyAction } from "../../engine/selection";
 import { CheckIcon } from "../icons/check";
 import { TrashIcon } from "../icons/trash";
 import { XIcon } from "../icons/x";
@@ -36,6 +37,10 @@ export interface ConfirmOptions {
   cancelLabel?: string;
   /** Destructive action: red confirm button, trash icon, focus starts on Cancel. */
   danger?: boolean;
+  /** Smaller modal layout for quick keyboard confirmations. */
+  compact?: boolean;
+  /** Non-repeat keys that confirm while the dialog is open (e.g. ["Backspace", "Enter"]). */
+  confirmKeys?: readonly string[];
 }
 
 export type ConfirmFn = (options: ConfirmOptions) => Promise<boolean>;
@@ -62,13 +67,16 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   const confirmRef = useRef<HTMLButtonElement>(null);
 
   const busy = useRef(false);
+  const active = useRef<Pending | null>(null);
 
   const showNext = useCallback(() => {
     const next = queue.current.shift();
     if (!next) {
       busy.current = false;
+      active.current = null;
       return;
     }
+    active.current = next;
     setCurrent(next);
     setOpen(true);
   }, []);
@@ -85,15 +93,37 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     [showNext],
   );
 
-  const settle = (ok: boolean) => {
-    if (!current || !open) return;
-    current.resolve(ok);
+  const settle = useCallback((ok: boolean) => {
+    const pending = active.current;
+    if (!pending) return;
+    active.current = null;
+    pending.resolve(ok);
     setOpen(false);
     // Let the exit animation play before the next queued dialog (if any).
     window.setTimeout(showNext, queue.current.length ? 220 : 0);
-  };
+  }, [showNext]);
+
+  const confirmKeys = current?.options.confirmKeys;
+  useEffect(() => {
+    if (!open || !confirmKeys?.length) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.repeat && confirmKeys!.includes(e.key)) {
+        e.preventDefault();
+        return;
+      }
+      const action = confirmDialogKeyAction(e, confirmKeys);
+      if (!action) return;
+      e.preventDefault();
+      e.stopPropagation();
+      settle(action === "confirm");
+    }
+    // Capture before focused buttons so Enter/Backspace confirm without firing Cancel or double-triggering.
+    window.addEventListener("keydown", onKeyDown, { capture: true });
+    return () => window.removeEventListener("keydown", onKeyDown, { capture: true });
+  }, [open, confirmKeys, settle]);
 
   const o = current?.options;
+  const buttonSize = o?.compact ? "sm" : "md";
   return (
     <ConfirmContext.Provider value={confirm}>
       {children}
@@ -104,15 +134,17 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         title={o?.title}
         description={o?.message}
         closeLabel={false}
-        initialFocus={o?.danger ? cancelRef : confirmRef}
-        className="max-w-sm"
+        compact={o?.compact}
+        initialFocus={o?.danger && !o?.confirmKeys?.includes("Enter") ? cancelRef : confirmRef}
+        className={o?.compact ? undefined : "max-w-sm"}
       >
         <div className="flex justify-end gap-2">
-          <Button ref={cancelRef} icon={XIcon} variant="ghost" onClick={() => settle(false)}>
+          <Button ref={cancelRef} size={buttonSize} icon={XIcon} variant="ghost" onClick={() => settle(false)}>
             {o?.cancelLabel ?? "Cancel"}
           </Button>
           <Button
             ref={confirmRef}
+            size={buttonSize}
             icon={o?.danger ? TrashIcon : CheckIcon}
             variant={o?.danger ? "danger" : "solid"}
             onClick={() => settle(true)}

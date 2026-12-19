@@ -3,7 +3,7 @@ import { viewHistory } from "./engine/viewHistory";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { MeaningIcon, NodeFace, Decoration, TextureDefs, borderStroke, dimmedOpacity, edgeOpacity, highlightNode, nodeOpacity, outline } from "./NodeFace";
 import type { Appearance } from "./schema/appearance";
-import { doubleClickTarget, isUnconnectedPair, toggleConcept } from "./engine/selection";
+import { doubleClickTarget, isUnconnectedPair, shouldTriggerBackspaceDelete, toggleConcept } from "./engine/selection";
 import { copyNode, pasteNode, type NodeClipboard } from "./engine/clipboard";
 import { CopyIcon } from "./components/icons/copy";
 import { Button } from "./components/ui/Button";
@@ -589,6 +589,7 @@ export default function Graph({
   const panelTag = tag || (selectedGroupId ? "@" + selectedGroupId : "");
   const copyId = tag ? selectedGroupId : chosen;
   const canCopy = !!copyId && !pathMode && !editorMode && !busy && !gesture.preview;
+  const canDelete = canModifyMap && !pathMode && !!copyId && model.entityById.has(copyId);
   function copySelection() {
     if (!canCopy || gesture.drag.current) return;
     try {
@@ -618,14 +619,57 @@ export default function Graph({
     }
   }
 
+  async function deleteSelection() {
+    if (!canDelete || gesture.drag.current) return;
+    const entity = model.entityById.get(copyId);
+    if (!entity) return;
+    const isGroup = entity.kind === "group";
+    const ok = await confirm({
+      title: `Delete “${entity.name}”?`,
+      message: isGroup
+        ? "Child items stay on the map."
+        : model.related(entity.id).length > 0
+          ? "Its links will be removed too."
+          : undefined,
+      confirmLabel: "Delete",
+      danger: true,
+      compact: true,
+      confirmKeys: ["Backspace", "Enter"],
+    });
+    if (!ok) return;
+    const pinned = pin(bundle, model);
+    const nextBundle = isGroup
+      ? convertNode(pinned, model, entity.id, true)
+      : settleEdit(deleteConceptFromBundle(pinned, entity.id), model, entity.id);
+    const result = await onSaveBundle(nextBundle, noMoves);
+    if (result.ok) {
+      cleanupRemovedAttachments(bundle, nextBundle);
+      setGroup(-1);
+      selectEdited("", false);
+    }
+  }
+
   useEffect(() => {
     if (!canModifyMap && !canCopy) return;
     function shortcut(e: KeyboardEvent) {
-      if (e.defaultPrevented || e.isComposing || e.altKey || !(e.ctrlKey || e.metaKey) ||
-          gesture.drag.current || document.querySelector('[aria-modal="true"]')) return;
       const target = e.target;
-      if (target instanceof Element && (target.closest('input,textarea,select,form,[role="textbox"],[role="dialog"],[role="combobox"][aria-expanded="true"]') ||
-          (target instanceof HTMLElement && target.isContentEditable))) return;
+      const isEditableTarget = target instanceof Element && (
+        !!target.closest('input,textarea,select,form,[role="textbox"],[role="dialog"],[role="alertdialog"],[role="combobox"][aria-expanded="true"],[role="listbox"]') ||
+        (target instanceof HTMLElement && target.isContentEditable)
+      );
+      const hasDialog = !!document.querySelector('[aria-modal="true"],[role="dialog"],[role="alertdialog"]');
+      if (shouldTriggerBackspaceDelete(e, {
+        canDelete,
+        isDragging: !!gesture.drag.current,
+        hasModal: hasDialog,
+        isEditableTarget,
+      })) {
+        e.preventDefault();
+        void deleteSelection();
+        return;
+      }
+      if (e.defaultPrevented || e.isComposing || e.altKey || !(e.ctrlKey || e.metaKey) ||
+          gesture.drag.current || document.querySelector('[aria-modal="true"]') || isEditableTarget) return;
       const key = e.key.toLowerCase();
       if (!e.shiftKey && !e.repeat && !window.getSelection()?.toString()) {
         if (key === "c" && canCopy) {
