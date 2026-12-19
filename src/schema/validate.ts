@@ -1,6 +1,7 @@
 import type { ConceptsFile } from "./concepts";
 import type { LayoutFile } from "./layout";
 import type { LearningPathFile } from "./learning-path";
+import { isUnresolvedSource } from "./primitives";
 import type { QuestionsFile } from "./questions";
 import type { RelationshipsFile } from "./relationships";
 import type { Group, Subgroup, Subject } from "./subject";
@@ -174,7 +175,7 @@ export function validateDataset(
     }
 
     for (const source of concept.sources) {
-      if (source.status === "unresolved") {
+      if (isUnresolvedSource(source)) {
         unresolvedSources++;
         issues.push({
           severity: "warning",

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SlugSchema, SourceSchema } from "./primitives";
+import { AttachmentSchema, SlugSchema, SourceSchema } from "./primitives";
 
 export const StudyQuestionSchema = z.object({
   prompt: z.string().min(1),
@@ -32,6 +32,7 @@ export const ConceptSchema = z.object({
   qa: z.array(StudyQuestionSchema).default([]),
   notes: z.array(NoteSchema).default([]),
   sources: z.array(SourceSchema).default([]),
+  attachments: z.array(AttachmentSchema).default([]),
   parentTags: z.array(SlugSchema).default([]),
 });
 

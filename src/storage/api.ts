@@ -8,6 +8,7 @@ import {
   SubjectSchema,
   SubjectUserStateSchema,
   TaxonomyFileSchema,
+  type Attachment,
   type DatasetBundle,
   type Preferences,
   type SubjectUserState,
@@ -344,4 +345,55 @@ export async function createLocalGraph(
     throw new Error((payload.error ?? "Failed to create mind map.") + detail);
   }
   return { slug: payload.slug, title: payload.title ?? input.title };
+}
+
+export function attachmentUrl(slug: string, filename: string): string {
+  return `/api/graphs/${encodeURIComponent(slug)}/attachments/${encodeURIComponent(filename)}`;
+}
+
+export async function uploadAttachment(
+  slug: string,
+  file: Blob,
+  name?: string,
+): Promise<Attachment> {
+  if (cachedMode !== "disk") {
+    throw new Error("Uploading attachments requires local disk mode (npm run dev).");
+  }
+  const fileName = name ?? (file instanceof File ? file.name : undefined);
+  const headers: Record<string, string> = {
+    "Content-Type": file.type || "image/png",
+  };
+  if (fileName) {
+    headers["X-Attachment-Name"] = encodeURIComponent(fileName);
+  }
+  const res = await fetch(`/api/graphs/${encodeURIComponent(slug)}/attachments`, {
+    method: "POST",
+    headers,
+    body: file,
+  });
+  const payload = (await res.json()) as {
+    ok?: boolean;
+    attachment?: Attachment;
+    error?: string;
+  };
+  if (!res.ok || !payload.attachment) {
+    throw new Error(payload.error ?? `Failed to upload attachment (HTTP ${res.status}).`);
+  }
+  return payload.attachment;
+}
+
+export async function deleteAttachmentFile(
+  slug: string,
+  filename: string,
+): Promise<boolean> {
+  if (cachedMode !== "disk") return false;
+  try {
+    const res = await fetch(
+      `/api/graphs/${encodeURIComponent(slug)}/attachments/${encodeURIComponent(filename)}`,
+      { method: "DELETE" },
+    );
+    return res.ok;
+  } catch {
+    return false;
+  }
 }

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SlugSchema } from "./primitives";
+import { AttachmentSchema, SlugSchema, SourceSchema } from "./primitives";
 
 export const DirectionSchema = z.enum(["one", "both", "none"]);
 
@@ -14,6 +14,8 @@ export const RelationshipSchema = z.object({
   direction: DirectionSchema.default("one"),
   label: z.string().min(1).max(48),
   explanation: z.string().default(""),
+  sources: z.array(SourceSchema).default([]),
+  attachments: z.array(AttachmentSchema).default([]),
 });
 
 export const RelationshipsFileSchema = z.object({

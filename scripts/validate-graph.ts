@@ -4,6 +4,7 @@ import path from "node:path";
 import type { z } from "zod";
 import {
   ConceptsFileSchema,
+  getSourceUrl,
   LayoutFileSchema,
   LearningPathFileSchema,
   QuestionsFileSchema,
@@ -12,6 +13,7 @@ import {
   TaxonomyFileSchema,
   validateDataset,
   type DatasetBundle,
+  type Subgroup,
   type ValidationIssue,
 } from "../src/schema/index.ts";
 
@@ -124,19 +126,39 @@ async function readAndParse<T>(
 
 async function checkUrls(bundle: DatasetBundle): Promise<ValidationIssue[]> {
   const issues: ValidationIssue[] = [];
-  const urlToConcepts = new Map<string, string[]>();
+  const urlToOwners = new Map<string, string[]>();
+
+  const recordUrl = (url: string | null, owner: string) => {
+    if (!url) return;
+    const list = urlToOwners.get(url) ?? [];
+    list.push(owner);
+    urlToOwners.set(url, list);
+  };
 
   for (const concept of bundle.concepts.concepts) {
     for (const source of concept.sources) {
-      if (source.status === "verified") {
-        const list = urlToConcepts.get(source.url) ?? [];
-        list.push(concept.id);
-        urlToConcepts.set(source.url, list);
-      }
+      recordUrl(getSourceUrl(source), concept.id);
     }
   }
 
-  const entries = [...urlToConcepts.entries()];
+  const walkGroups = (groups: Subgroup[] | undefined) => {
+    if (!groups) return;
+    for (const g of groups) {
+      for (const source of g.sources ?? []) {
+        recordUrl(getSourceUrl(source), g.id);
+      }
+      walkGroups(g.subgroups);
+    }
+  };
+  walkGroups(bundle.subject.groups);
+
+  for (const rel of bundle.relationships.relationships) {
+    for (const source of rel.sources ?? []) {
+      recordUrl(getSourceUrl(source), `${rel.from}->${rel.to}`);
+    }
+  }
+
+  const entries = [...urlToOwners.entries()];
   const concurrency = 6;
   let idx = 0;
 

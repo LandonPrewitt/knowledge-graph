@@ -2,6 +2,7 @@ import type { NodeMeaning } from "../schema";
 import { manualContainers } from "./spatial";
 import { computeAutoLayout } from "./autoLayout";
 import type {
+  Attachment,
   Chapter,
   Concept,
   DatasetBundle,
@@ -42,6 +43,7 @@ export type ConceptView = Concept & {
   /** Normalized Q&A list (merges `qa` and any legacy `studyQuestion`) */
   qa: StudyQuestion[];
   notes: NoteItem[];
+  attachments: Attachment[];
 };
 
 export type GroupView = {
@@ -113,6 +115,7 @@ export type GraphEntity = {
   qa: StudyQuestion[];
   notes: NoteItem[];
   sources: Source[];
+  attachments: Attachment[];
   parentTags: string[];
 };
 
@@ -195,6 +198,7 @@ function indexSubgroups(
       qa: normalizeQa(sg.qa, sg.studyQuestion),
       notes: sg.notes ?? [],
       sources: sg.sources ?? [],
+      attachments: sg.attachments ?? [],
       parentTags: sg.parentTags ?? [],
     });
     indexSubgroups(
@@ -242,6 +246,7 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
       qa: normalizeQa(g.qa, g.studyQuestion),
       notes: g.notes ?? [],
       sources: g.sources ?? [],
+      attachments: g.attachments ?? [],
       parentTags: g.parentTags ?? [],
     });
     const sgMap = new Map<string, { ids: string[]; names: string[] }>();
@@ -273,6 +278,7 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
       meaning: c.meaning ?? "concept",
       qa: normalizeQa(c.qa, c.studyQuestion),
       notes: c.notes ?? [],
+      attachments: c.attachments ?? [],
       groupIndex,
       groupName,
       color,
@@ -297,6 +303,7 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
       qa: c.qa,
       notes: c.notes,
       sources: c.sources,
+      attachments: c.attachments,
       parentTags: c.parentTags,
     });
   }

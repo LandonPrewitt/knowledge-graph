@@ -7,15 +7,22 @@ import {
   useMemo,
   useRef,
   useState,
+  type ClipboardEvent,
   type FormEvent,
   type ReactNode,
 } from "react";
 import { parseParentTags } from "./engine/tagLookup";
 import { ParentTagsInput } from "./ParentTagsInput";
 import type { ConceptView, GraphEntity, GraphModel, TaxonomyTree } from "./engine/graphModel";
-import type { ConceptDraft, GroupDraft } from "./engine/mutations";
-import { toSlug, type Direction, type Relationship, type Source } from "./schema";
+import type { ConceptDraft, GroupDraft, RelationshipDraft } from "./engine/mutations";
+import { toSlug, type Direction, type Relationship } from "./schema";
 import type { CreateGraphInput } from "./storage/api";
+import {
+  AttachmentsEditor,
+  LinksEditor,
+  useAttachmentsDraft,
+  useLinksDraft,
+} from "./MediaControls";
 import { cn } from "./lib/cn";
 import { Button } from "./components/ui/Button";
 import { useConfirm } from "./components/ui/ConfirmDialog";
@@ -26,29 +33,15 @@ import { Select, type SelectItems } from "./components/ui/Select";
 import { Tooltip } from "./components/ui/Tooltip";
 import type { AnimatedIcon, AnimatedIconHandle } from "./components/icons/types";
 import { ArrowRightIcon } from "./components/icons/arrow-right";
-import { BanIcon } from "./components/icons/ban";
 import { CheckIcon } from "./components/icons/check";
 import { ChevronsLeftRightIcon } from "./components/icons/chevrons-left-right";
 import { CircleHelpIcon } from "./components/icons/circle-help";
 import { FilePenLineIcon } from "./components/icons/file-pen-line";
 import { FolderPlusIcon } from "./components/icons/folder-plus";
 import { Link2Icon } from "./components/icons/link-2";
-import { LinkIcon } from "./components/icons/link";
 import { PlusIcon } from "./components/icons/plus";
 import { TrashIcon } from "./components/icons/trash";
 import { XIcon } from "./components/icons/x";
-
-const SOURCE_KINDS = [
-  "documentation",
-  "glossary",
-  "paper",
-  "standard",
-  "textbook",
-  "institution",
-  "reference",
-] as const;
-
-const SOURCE_KIND_OPTIONS = SOURCE_KINDS.map((k) => ({ value: k, label: k }));
 
 type EditorAction = () => Promise<{ ok: boolean; errors?: string[] } | undefined>;
 
@@ -72,10 +65,12 @@ const selectClass = "h-[38px] w-full rounded-lg bg-canvas font-normal";
 /** The animated form that replaces the inspector content in edit mode. */
 function EditorForm({
   onSubmit,
+  onPaste,
   inert,
   children,
 }: {
   onSubmit: (e: FormEvent<HTMLFormElement>) => void;
+  onPaste?: (e: ClipboardEvent<HTMLFormElement>) => void;
   inert?: boolean;
   children: ReactNode;
 }) {
@@ -87,6 +82,7 @@ function EditorForm({
       transition={fluid}
       className="flex flex-col gap-3 font-sans text-sm leading-[1.45]"
       onSubmit={onSubmit}
+      onPaste={onPaste}
       // A corrected field drops its error outline as soon as it is edited.
       onInput={(e) => (e.target as HTMLElement).removeAttribute("aria-invalid")}
       inert={inert}
@@ -476,12 +472,11 @@ function NodeType({ value, disabled, onChange, meaning, onMeaning }: {
   );
 }
 
-type SourceStatus = "verified" | "unresolved";
-
 export function NodeEditorForm({
   tree,
   busy,
   canEdit,
+  canUpload = canEdit,
   model,
   concept,
   selectName,
@@ -493,6 +488,7 @@ export function NodeEditorForm({
 }: {
   busy: boolean;
   canEdit: boolean;
+  canUpload?: boolean;
   tree: TaxonomyTree;
   model: GraphModel;
   concept?: ConceptView;
@@ -508,7 +504,6 @@ export function NodeEditorForm({
   const [meaning, setMeaning] = useState<NodeMeaning>(concept?.meaning ?? "concept");
   const [newGroupMeaning, setNewGroupMeaning] = useState<NodeMeaning>("concept");
   const isGroup = kind === "group";
-  const firstSource = concept?.sources[0];
   const [name, setName] = useState(concept?.name ?? "");
   const [groupId, setGroupId] = useState(
     concept?.subgroupId ?? concept?.groupId ?? initialGroup ?? "",
@@ -531,26 +526,14 @@ export function NodeEditorForm({
   const [questionAnswer, setQuestionAnswer] = useState(
     concept?.studyQuestion?.answer ?? "",
   );
-  const [sourceStatus, setSourceStatus] = useState<"none" | SourceStatus>(
-    firstSource?.status ?? "none",
-  );
-  const [sourceUrl, setSourceUrl] = useState(
-    firstSource?.status === "verified" ? firstSource.url : "",
-  );
-  const [sourcePublisher, setSourcePublisher] = useState(
-    firstSource?.status === "verified" ? firstSource.publisher : "",
-  );
-  const [sourceKind, setSourceKind] = useState<(typeof SOURCE_KINDS)[number]>(
-    firstSource?.status === "verified" ? firstSource.kind : "documentation",
-  );
-  const [sourceNote, setSourceNote] = useState(
-    firstSource?.status === "unresolved"
-      ? firstSource.note
-      : "Authoritative source pending review.",
+  const linksDraft = useLinksDraft(concept?.sources ?? []);
+  const attachmentsDraft = useAttachmentsDraft(
+    model.subject.slug,
+    concept?.attachments ?? [],
+    canUpload,
   );
   const [detailsOpen, setDetailsOpen] = useState(false);
 
-  const needsVerified = sourceStatus === "verified";
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
 
@@ -565,9 +548,14 @@ export function NodeEditorForm({
     [model, isGroup],
   );
 
+  function handleCancel() {
+    attachmentsDraft.cleanupUnsaved();
+    onCancel();
+  }
+
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (disabled) return;
+    if (disabled || attachmentsDraft.uploadingCount > 0) return;
     setErrors([]);
 
     if (!name.trim() || (groupId === "__new__" && !newGroupName.trim())) {
@@ -579,23 +567,12 @@ export function NodeEditorForm({
       setErrors(invalid);
       return;
     }
-    const source: Source | null =
-      sourceStatus === "none"
-        ? null
-        : sourceStatus === "verified"
-          ? {
-              status: "verified",
-              title: `${name.trim() || "Node"} — ${sourcePublisher.trim() || "Reference"}`,
-              publisher: sourcePublisher.trim(),
-              kind: sourceKind,
-              url: sourceUrl.trim(),
-            }
-          : {
-              status: "unresolved",
-              note: sourceNote.trim() || "Authoritative source pending review.",
-            };
+    const committedLinks = linksDraft.commitLinks();
+    if (!committedLinks.ok) {
+      setErrors([committedLinks.error]);
+      return;
+    }
 
-    const extraSources = concept ? concept.sources.slice(1) : [];
     const draft: ConceptDraft = {
       meaning, newGroupMeaning,
       name,
@@ -610,14 +587,17 @@ export function NodeEditorForm({
         questionPrompt.trim() && questionAnswer.trim()
           ? { prompt: questionPrompt, answer: questionAnswer }
           : undefined,
-      sources: source ? [source, ...extraSources] : extraSources,
+      sources: committedLinks.links,
+      attachments: attachmentsDraft.attachments,
       parentTags: parseParentTags(parentTags),
     };
 
     setSaving(true);
     const res = await onSave(draft, kind);
     setSaving(false);
-    if (!res.ok) {
+    if (res.ok) {
+      attachmentsDraft.markSaved();
+    } else {
       setErrors(res.errors ?? [`Could not save node.`]);
     }
   }
@@ -671,59 +651,29 @@ export function NodeEditorForm({
         />
       </Field>
 
-      <FieldGroup legend="Source">
-        <Segmented
-          label="Source status"
-          value={sourceStatus}
-          onChange={setSourceStatus}
-          options={[
-            { value: "none", label: "None" },
-            { value: "verified", label: "Verified URL", icon: LinkIcon },
-            { value: "unresolved", label: "Flag unresolved", icon: CircleHelpIcon },
-          ]}
+      <FieldGroup legend="Links">
+        <LinksEditor
+          links={linksDraft.links}
+          draftUrl={linksDraft.draftUrl}
+          linkError={linksDraft.linkError}
+          onChangeLinks={linksDraft.setLinks}
+          onChangeDraftUrl={linksDraft.setDraftUrl}
+          onAddUrl={linksDraft.addUrl}
+          disabled={disabled}
         />
-        <Reveal show={sourceStatus === "verified"} className="flex flex-col gap-2.5">
-          <Field label="URL">
-            <input
-              className={fieldClass}
-              type="url"
-              required={needsVerified}
-              value={sourceUrl}
-              onChange={(e) => setSourceUrl(e.target.value)}
-              placeholder="https://…"
-            />
-          </Field>
-          <TwoCol>
-            <Field label="Publisher">
-              <input
-                className={fieldClass}
-                required={needsVerified}
-                value={sourcePublisher}
-                onChange={(e) => setSourcePublisher(e.target.value)}
-                placeholder="e.g. arXiv, PyTorch"
-              />
-            </Field>
-            <Field label="Kind">
-              <Select
-                className={selectClass}
-                value={sourceKind}
-                onChange={setSourceKind}
-                options={SOURCE_KIND_OPTIONS}
-              />
-            </Field>
-          </TwoCol>
-        </Reveal>
-        <Reveal show={sourceStatus === "unresolved"}>
-          <Field label="Why unresolved?">
-            <input
-              className={fieldClass}
-              required={sourceStatus === "unresolved"}
-              value={sourceNote}
-              onChange={(e) => setSourceNote(e.target.value)}
-              placeholder="No single official standard yet…"
-            />
-          </Field>
-        </Reveal>
+      </FieldGroup>
+
+      <FieldGroup legend="Attachments">
+        <AttachmentsEditor
+          slug={model.subject.slug}
+          attachments={attachmentsDraft.attachments}
+          uploadingCount={attachmentsDraft.uploadingCount}
+          uploadError={attachmentsDraft.uploadError}
+          onUploadFiles={attachmentsDraft.uploadFiles}
+          onRemove={attachmentsDraft.removeAttachment}
+          disabled={disabled}
+          canUpload={canUpload}
+        />
       </FieldGroup>
 
       <FieldGroup legend="Study question">
@@ -749,8 +699,8 @@ export function NodeEditorForm({
   );
 
   return (
-    <EditorForm onSubmit={handleSubmit} inert={busy || saving}>
-      <FormHeader heading={concept ? "Edit node" : "New node"} onCancel={onCancel} />
+    <EditorForm onSubmit={handleSubmit} onPaste={attachmentsDraft.handlePaste} inert={busy || saving}>
+      <FormHeader heading={concept ? "Edit node" : "New node"} onCancel={handleCancel} />
       <NodeType
         meaning={meaning}
         onMeaning={setMeaning}
@@ -812,7 +762,7 @@ export function NodeEditorForm({
           variant="solid"
           size="lg"
           icon={concept ? CheckIcon : PlusIcon}
-          disabled={disabled}
+          disabled={disabled || attachmentsDraft.uploadingCount > 0}
         >
           {saving ? "Saving…" : concept ? "Save changes" : isGroup ? "Create group" : "Create node"}
         </Button>
@@ -843,6 +793,7 @@ const DIRECTION_OPTIONS: SegmentOption<Direction>[] = [
 
 export function RelationshipEditorForm({
   model,
+  canUpload = true,
   initialFrom,
   fixedTo,
   relationship,
@@ -851,10 +802,11 @@ export function RelationshipEditorForm({
   onCancel,
 }: {
   model: GraphModel;
+  canUpload?: boolean;
   initialFrom?: string;
   fixedTo?: string;
   relationship?: Relationship;
-  onSave: (rel: Relationship) => Promise<{ ok: boolean; errors?: string[] }>;
+  onSave: (rel: RelationshipDraft) => Promise<{ ok: boolean; errors?: string[] }>;
   onDelete?: () => Promise<{ ok: boolean; errors?: string[] }>;
   onCancel: () => void;
 }) {
@@ -876,12 +828,24 @@ export function RelationshipEditorForm({
   const [explanation, setExplanation] = useState(
     relationship?.explanation ?? "",
   );
+  const linksDraft = useLinksDraft(relationship?.sources ?? []);
+  const attachmentsDraft = useAttachmentsDraft(
+    model.subject.slug,
+    relationship?.attachments ?? [],
+    canUpload,
+  );
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const endpoints = useEndpointOptions(model);
 
+  function handleCancel() {
+    attachmentsDraft.cleanupUnsaved();
+    onCancel();
+  }
+
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (saving || attachmentsDraft.uploadingCount > 0) return;
     setErrors([]);
     if (from === to) {
       setErrors(["Source and target must be different nodes."]);
@@ -892,6 +856,11 @@ export function RelationshipEditorForm({
       setErrors(invalid);
       return;
     }
+    const committedLinks = linksDraft.commitLinks();
+    if (!committedLinks.ok) {
+      setErrors([committedLinks.error]);
+      return;
+    }
     setSaving(true);
     const res = await onSave({
       id: relationship?.id,
@@ -900,9 +869,13 @@ export function RelationshipEditorForm({
       direction,
       label,
       explanation,
+      sources: committedLinks.links,
+      attachments: attachmentsDraft.attachments,
     });
     setSaving(false);
-    if (!res.ok) {
+    if (res.ok) {
+      attachmentsDraft.markSaved();
+    } else {
       setErrors(res.errors ?? ["Could not save relationship."]);
     }
   }
@@ -926,10 +899,10 @@ export function RelationshipEditorForm({
   }
 
   return (
-    <EditorForm onSubmit={handleSubmit}>
+    <EditorForm onSubmit={handleSubmit} onPaste={attachmentsDraft.handlePaste}>
       <FormHeader
         heading={relationship ? "Edit relationship" : fixedTo ? "New connection" : "New relationship"}
-        onCancel={onCancel}
+        onCancel={handleCancel}
       />
 
       {fixedTo ? (
@@ -988,6 +961,31 @@ export function RelationshipEditorForm({
         />
       </Field>
 
+      <FieldGroup legend="Links">
+        <LinksEditor
+          links={linksDraft.links}
+          draftUrl={linksDraft.draftUrl}
+          linkError={linksDraft.linkError}
+          onChangeLinks={linksDraft.setLinks}
+          onChangeDraftUrl={linksDraft.setDraftUrl}
+          onAddUrl={linksDraft.addUrl}
+          disabled={saving}
+        />
+      </FieldGroup>
+
+      <FieldGroup legend="Attachments">
+        <AttachmentsEditor
+          slug={model.subject.slug}
+          attachments={attachmentsDraft.attachments}
+          uploadingCount={attachmentsDraft.uploadingCount}
+          uploadError={attachmentsDraft.uploadError}
+          onUploadFiles={attachmentsDraft.uploadFiles}
+          onRemove={attachmentsDraft.removeAttachment}
+          disabled={saving}
+          canUpload={canUpload}
+        />
+      </FieldGroup>
+
       <ErrorList errors={errors} />
 
       <FormActions>
@@ -996,7 +994,7 @@ export function RelationshipEditorForm({
           variant="solid"
           size="lg"
           icon={relationship ? CheckIcon : PlusIcon}
-          disabled={saving}
+          disabled={saving || attachmentsDraft.uploadingCount > 0}
         >
           {saving
             ? "Saving…"
@@ -1180,21 +1178,23 @@ export function NewGraphModal({
 /* Group                                                                      */
 /* ------------------------------------------------------------------------- */
 
-type GroupSource = "none" | SourceStatus;
-
 export function GroupEditorForm({
+  slug,
   tree,
   group,
   busy,
   canEdit,
+  canUpload = canEdit,
   onDelete,
   onPreview,
   onSave,
   onCancel,
 }: {
+  slug: string;
   group: GraphEntity;
   busy: boolean;
   canEdit: boolean;
+  canUpload?: boolean;
   tree: TaxonomyTree;
   onDelete: EditorAction;
   onPreview?: (draft: NodePreview) => void;
@@ -1203,7 +1203,6 @@ export function GroupEditorForm({
 }) {
   const [kind, setKind] = useState<NodeKind>("group");
   const [meaning, setMeaning] = useState<NodeMeaning>(group.meaning);
-  const firstSource = group.sources[0];
   const [name, setName] = useState(group.name);
   useLayoutEffect(() => {
     if (group) onPreview?.({ id: group.id, name, meaning, kind });
@@ -1217,58 +1216,34 @@ export function GroupEditorForm({
   const [questionAnswer, setQuestionAnswer] = useState(
     group.studyQuestion?.answer ?? "",
   );
-  const [hasSource, setHasSource] = useState(group.sources.length > 0);
-  const [sourceStatus, setSourceStatus] = useState<SourceStatus>(
-    firstSource?.status ?? "verified",
-  );
-  const [sourceUrl, setSourceUrl] = useState(
-    firstSource?.status === "verified" ? firstSource.url : "",
-  );
-  const [sourcePublisher, setSourcePublisher] = useState(
-    firstSource?.status === "verified" ? firstSource.publisher : "",
-  );
-  const [sourceKind, setSourceKind] = useState<(typeof SOURCE_KINDS)[number]>(
-    firstSource?.status === "verified" ? firstSource.kind : "documentation",
-  );
-  const [sourceNote, setSourceNote] = useState(
-    firstSource?.status === "unresolved"
-      ? firstSource.note
-      : "Authoritative source pending review.",
-  );
+  const linksDraft = useLinksDraft(group.sources);
+  const attachmentsDraft = useAttachmentsDraft(slug, group.attachments, canUpload);
 
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
 
   const disabled = busy || saving || !canEdit;
   const run = useRunAction(disabled, setErrors);
-  const source: GroupSource = hasSource ? sourceStatus : "none";
+
+  function handleCancel() {
+    attachmentsDraft.cleanupUnsaved();
+    onCancel();
+  }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (disabled) return;
+    if (disabled || attachmentsDraft.uploadingCount > 0) return;
     setErrors([]);
     const invalid = validationErrors(e.currentTarget);
     if (invalid.length) {
       setErrors(invalid);
       return;
     }
-    const sources: Source[] = hasSource
-      ? [
-          sourceStatus === "verified"
-            ? {
-                status: "verified",
-                title: `${name.trim() || group.name} — ${sourcePublisher.trim() || "Reference"}`,
-                publisher: sourcePublisher.trim(),
-                kind: sourceKind,
-                url: sourceUrl.trim(),
-              }
-            : {
-                status: "unresolved",
-                note: sourceNote.trim() || "Authoritative source pending review.",
-              },
-          ...group.sources.slice(1),
-        ]
-      : [];
+    const committedLinks = linksDraft.commitLinks();
+    if (!committedLinks.ok) {
+      setErrors([committedLinks.error]);
+      return;
+    }
 
     setSaving(true);
     const res = await onSave({
@@ -1283,18 +1258,21 @@ export function GroupEditorForm({
         questionPrompt.trim() && questionAnswer.trim()
           ? { prompt: questionPrompt, answer: questionAnswer }
           : undefined,
-      sources,
+      sources: committedLinks.links,
+      attachments: attachmentsDraft.attachments,
       parentTags: parseParentTags(parentTags),
     }, kind);
     setSaving(false);
-    if (!res.ok) {
+    if (res.ok) {
+      attachmentsDraft.markSaved();
+    } else {
       setErrors(res.errors ?? ["Could not save group."]);
     }
   }
 
   return (
-    <EditorForm onSubmit={handleSubmit} inert={busy || saving}>
-      <FormHeader heading={"Edit node"} onCancel={onCancel} />
+    <EditorForm onSubmit={handleSubmit} onPaste={attachmentsDraft.handlePaste} inert={busy || saving}>
+      <FormHeader heading={"Edit node"} onCancel={handleCancel} />
       <NodeType
         meaning={meaning}
         onMeaning={setMeaning}
@@ -1340,60 +1318,29 @@ export function GroupEditorForm({
         />
       </Field>
 
-      <FieldGroup legend="Source">
-        <Segmented<GroupSource>
-          label="Source status"
-          value={source}
-          onChange={(value) => {
-            setHasSource(value !== "none");
-            if (value !== "none") setSourceStatus(value);
-          }}
-          options={[
-            { value: "none", label: "No source", icon: BanIcon },
-            { value: "verified", label: "Verified URL", icon: LinkIcon },
-            { value: "unresolved", label: "Unresolved", icon: CircleHelpIcon },
-          ]}
+      <FieldGroup legend="Links">
+        <LinksEditor
+          links={linksDraft.links}
+          draftUrl={linksDraft.draftUrl}
+          linkError={linksDraft.linkError}
+          onChangeLinks={linksDraft.setLinks}
+          onChangeDraftUrl={linksDraft.setDraftUrl}
+          onAddUrl={linksDraft.addUrl}
+          disabled={disabled}
         />
-        <Reveal show={source === "verified"} className="flex flex-col gap-2.5">
-          <Field label="URL">
-            <input
-              className={fieldClass}
-              type="url"
-              required
-              value={sourceUrl}
-              onChange={(e) => setSourceUrl(e.target.value)}
-              placeholder="https://…"
-            />
-          </Field>
-          <TwoCol>
-            <Field label="Publisher">
-              <input
-                className={fieldClass}
-                required
-                value={sourcePublisher}
-                onChange={(e) => setSourcePublisher(e.target.value)}
-              />
-            </Field>
-            <Field label="Kind">
-              <Select
-                className={selectClass}
-                value={sourceKind}
-                onChange={setSourceKind}
-                options={SOURCE_KIND_OPTIONS}
-              />
-            </Field>
-          </TwoCol>
-        </Reveal>
-        <Reveal show={source === "unresolved"}>
-          <Field label="Note">
-            <input
-              className={fieldClass}
-              required
-              value={sourceNote}
-              onChange={(e) => setSourceNote(e.target.value)}
-            />
-          </Field>
-        </Reveal>
+      </FieldGroup>
+
+      <FieldGroup legend="Attachments">
+        <AttachmentsEditor
+          slug={slug}
+          attachments={attachmentsDraft.attachments}
+          uploadingCount={attachmentsDraft.uploadingCount}
+          uploadError={attachmentsDraft.uploadError}
+          onUploadFiles={attachmentsDraft.uploadFiles}
+          onRemove={attachmentsDraft.removeAttachment}
+          disabled={disabled}
+          canUpload={canUpload}
+        />
       </FieldGroup>
 
       <FieldGroup legend="Study question">
@@ -1417,7 +1364,13 @@ export function GroupEditorForm({
       <ErrorList errors={errors} />
 
       <FormActions>
-        <Button type="submit" variant="solid" size="lg" icon={CheckIcon} disabled={disabled}>
+        <Button
+          type="submit"
+          variant="solid"
+          size="lg"
+          icon={CheckIcon}
+          disabled={disabled || attachmentsDraft.uploadingCount > 0}
+        >
           {saving ? "Saving…" : "Save changes"}
         </Button>
         {canEdit && (

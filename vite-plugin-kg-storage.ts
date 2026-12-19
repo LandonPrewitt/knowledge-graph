@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -9,10 +10,12 @@ import {
   LearningPathFileSchema,
   QuestionsFileSchema,
   RelationshipsFileSchema,
+  SafeFilenameSchema,
   SubjectSchema,
   TaxonomyFileSchema,
   toSlug,
   validateDataset,
+  type Attachment,
   type DatasetBundle,
 } from "./src/schema/index.ts";
 
@@ -26,6 +29,50 @@ export type GraphSummary = {
 };
 
 const SAFE_KEY = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024;
+
+const MIME_TO_EXT: Record<string, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/jpg": "jpg",
+  "image/webp": "webp",
+  "image/gif": "gif",
+  "image/avif": "avif",
+  "image/svg+xml": "svg",
+  "application/pdf": "pdf",
+};
+
+const EXT_TO_MIME: Record<string, string> = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  webp: "image/webp",
+  gif: "image/gif",
+  avif: "image/avif",
+  svg: "image/svg+xml",
+  pdf: "application/pdf",
+};
+
+class HttpError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export function resolveSafeAttachmentPath(
+  graphsDir: string,
+  slug: string,
+  filename: string,
+): string | null {
+  if (!SAFE_KEY.test(slug)) return null;
+  if (!SafeFilenameSchema.safeParse(filename).success) return null;
+  const attachmentsDir = path.resolve(graphsDir, slug, "attachments");
+  const fullPath = path.resolve(attachmentsDir, filename);
+  if (!fullPath.startsWith(attachmentsDir + path.sep)) return null;
+  return fullPath;
+}
 
 function getDataDir(): string {
   return process.env.KG_DATA_DIR
@@ -47,12 +94,25 @@ async function readJsonFile(p: string): Promise<unknown> {
   return JSON.parse(raw);
 }
 
-async function readRequestBody(req: IncomingMessage): Promise<string> {
+async function readRequestBuffer(
+  req: IncomingMessage,
+  maxBytes?: number,
+): Promise<Buffer> {
   const chunks: Buffer[] = [];
+  let total = 0;
   for await (const chunk of req) {
-    chunks.push(typeof chunk === "string" ? Buffer.from(chunk) : chunk);
+    const buf = typeof chunk === "string" ? Buffer.from(chunk) : chunk;
+    total += buf.length;
+    if (maxBytes !== undefined && total > maxBytes) {
+      throw new HttpError(413, `Attachment exceeds maximum size of ${Math.round(MAX_ATTACHMENT_BYTES / (1024 * 1024))} MB.`);
+    }
+    chunks.push(buf);
   }
-  return Buffer.concat(chunks).toString("utf8");
+  return Buffer.concat(chunks);
+}
+
+async function readRequestBody(req: IncomingMessage): Promise<string> {
+  return (await readRequestBuffer(req)).toString("utf8");
 }
 
 function sendJson(res: ServerResponse, status: number, payload: unknown) {
@@ -294,7 +354,7 @@ function parseBundlePayload(raw: unknown): {
   };
 }
 
-function createMiddleware(repoRoot: string): Connect.NextHandleFunction {
+export function createStorageMiddleware(repoRoot: string): Connect.NextHandleFunction {
   const demoDir = path.join(repoRoot, "demo");
 
   return async (req, res, next) => {
@@ -417,12 +477,10 @@ function createMiddleware(repoRoot: string): Connect.NextHandleFunction {
                   aliases: [],
                   groupId: firstGroupId,
                   definition: firstConceptDefinition,
-                  sources: [
-                    {
-                      status: "unresolved",
-                      note: "Add an authoritative reference for this node.",
-                    },
-                  ],
+                  qa: [],
+                  notes: [],
+                  sources: [],
+                  attachments: [],
                   parentTags: [rootTag],
                 },
               ],
@@ -489,13 +547,157 @@ function createMiddleware(repoRoot: string): Connect.NextHandleFunction {
           },
         };
 
-        await writeBundleToDir(path.join(localGraphsDir, targetSlug), clonedBundle);
+        const targetDir = path.join(localGraphsDir, targetSlug);
+        await writeBundleToDir(targetDir, clonedBundle);
+        const sourceAttachments = path.join(sourceDir, "attachments");
+        if (await exists(sourceAttachments)) {
+          await fs.cp(sourceAttachments, path.join(targetDir, "attachments"), {
+            recursive: true,
+          });
+        }
         sendJson(res, 200, {
           ok: true,
           slug: targetSlug,
           title: clonedBundle.subject.title,
         });
         return;
+      }
+
+      // POST /api/graphs/:slug/attachments — upload an attachment file to disk
+      const attachUploadMatch = pathname.match(/^\/api\/graphs\/([^/]+)\/attachments$/);
+      if (req.method === "POST" && attachUploadMatch) {
+        const slug = decodeURIComponent(attachUploadMatch[1]);
+        if (!SAFE_KEY.test(slug)) {
+          sendJson(res, 400, { error: "Invalid mind map slug" });
+          return;
+        }
+
+        const rawContentType = (req.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
+        let buffer: Buffer;
+        let mimeType: string;
+        let originalName: string | undefined;
+
+        if (rawContentType === "application/json") {
+          const maxJsonBytes = Math.ceil(MAX_ATTACHMENT_BYTES * 1.4) + 65536;
+          const bodyText = (await readRequestBuffer(req, maxJsonBytes)).toString("utf8");
+          const body = JSON.parse(bodyText) as {
+            data?: string;
+            mimeType?: string;
+            name?: string;
+          };
+          if (typeof body.data !== "string" || !body.data.trim()) {
+            sendJson(res, 400, { error: "Missing attachment data." });
+            return;
+          }
+          const dataUrlMatch = body.data.match(/^data:([^;]+);base64,(.+)$/s);
+          const base64 = dataUrlMatch ? dataUrlMatch[2] : body.data;
+          mimeType = (body.mimeType ?? dataUrlMatch?.[1] ?? "").trim().toLowerCase();
+          buffer = Buffer.from(base64, "base64");
+          if (buffer.length > MAX_ATTACHMENT_BYTES) {
+            throw new HttpError(
+              413,
+              `Attachment exceeds maximum size of ${Math.round(MAX_ATTACHMENT_BYTES / (1024 * 1024))} MB.`,
+            );
+          }
+          originalName = typeof body.name === "string" ? body.name.trim() || undefined : undefined;
+        } else {
+          mimeType = rawContentType;
+          buffer = await readRequestBuffer(req, MAX_ATTACHMENT_BYTES);
+          const headerName = req.headers["x-attachment-name"];
+          if (typeof headerName === "string" && headerName.trim()) {
+            try {
+              originalName = decodeURIComponent(headerName).trim() || undefined;
+            } catch {
+              originalName = headerName.trim() || undefined;
+            }
+          }
+        }
+
+        const ext = MIME_TO_EXT[mimeType];
+        if (!ext) {
+          sendJson(res, 415, {
+            error: `Unsupported attachment type "${mimeType || "unknown"}".`,
+          });
+          return;
+        }
+        if (buffer.length === 0) {
+          sendJson(res, 400, { error: "Attachment file is empty." });
+          return;
+        }
+
+        const id = `att-${Date.now().toString(36)}-${crypto.randomBytes(6).toString("hex")}`;
+        const filename = `${slug}-${id}.${ext}`;
+        const targetPath = resolveSafeAttachmentPath(localGraphsDir, slug, filename);
+        if (!targetPath) {
+          sendJson(res, 400, { error: "Invalid attachment target path." });
+          return;
+        }
+
+        await fs.mkdir(path.dirname(targetPath), { recursive: true });
+        await fs.writeFile(targetPath, buffer);
+
+        const attachment: Attachment = {
+          id,
+          filename,
+          mimeType,
+          ...(originalName ? { name: originalName.slice(0, 120) } : {}),
+          createdAt: new Date().toISOString(),
+        };
+        sendJson(res, 200, { ok: true, attachment });
+        return;
+      }
+
+      // GET / DELETE /api/graphs/:slug/attachments/:filename
+      const attachFileMatch = pathname.match(/^\/api\/graphs\/([^/]+)\/attachments\/([^/]+)$/);
+      if (attachFileMatch) {
+        let slug: string;
+        let filename: string;
+        try {
+          slug = decodeURIComponent(attachFileMatch[1]);
+          filename = decodeURIComponent(attachFileMatch[2]);
+        } catch {
+          sendJson(res, 400, { error: "Invalid attachment URL encoding." });
+          return;
+        }
+
+        const localPath = resolveSafeAttachmentPath(localGraphsDir, slug, filename);
+        const demoPath = resolveSafeAttachmentPath(demoDir, slug, filename);
+        if (!localPath || !demoPath) {
+          sendJson(res, 400, { error: "Invalid attachment slug or filename." });
+          return;
+        }
+
+        if (req.method === "GET") {
+          const filePath = (await exists(localPath))
+            ? localPath
+            : (await exists(demoPath))
+              ? demoPath
+              : null;
+          if (!filePath) {
+            sendJson(res, 404, { error: "Attachment not found." });
+            return;
+          }
+          const ext = path.extname(filename).slice(1).toLowerCase();
+          const contentType = EXT_TO_MIME[ext] ?? "application/octet-stream";
+          const data = await fs.readFile(filePath);
+          res.statusCode = 200;
+          res.setHeader("Content-Type", contentType);
+          res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+          res.setHeader("X-Content-Type-Options", "nosniff");
+          res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox");
+          res.end(data);
+          return;
+        }
+
+        if (req.method === "DELETE") {
+          try {
+            await fs.unlink(localPath);
+          } catch (err) {
+            if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
+          }
+          sendJson(res, 200, { ok: true });
+          return;
+        }
       }
 
       // GET / PUT /api/graphs/:slug
@@ -586,7 +788,8 @@ function createMiddleware(repoRoot: string): Connect.NextHandleFunction {
 
       sendJson(res, 404, { error: "Unknown API endpoint" });
     } catch (err) {
-      sendJson(res, 500, {
+      const status = err instanceof HttpError ? err.status : 500;
+      sendJson(res, status, {
         error: err instanceof Error ? err.message : String(err),
       });
     }
@@ -601,10 +804,10 @@ export function kgStoragePlugin(): Plugin {
       root = config.root;
     },
     configureServer(server) {
-      server.middlewares.use(createMiddleware(root));
+      server.middlewares.use(createStorageMiddleware(root));
     },
     configurePreviewServer(server) {
-      server.middlewares.use(createMiddleware(root));
+      server.middlewares.use(createStorageMiddleware(root));
     },
   };
 }

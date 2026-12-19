@@ -40,6 +40,7 @@ import {
   addNodeToBundle,
   addQaOrNoteToBundle,
   addRelationshipToBundle,
+  collectAttachmentFilenames,
   deleteConceptFromBundle,
   deleteRelationshipFromBundle,
   removeQaOrNoteFromBundle,
@@ -59,17 +60,20 @@ import { findShortestPath } from "./engine/pathfinder";
 import { useJourney } from "./Journey";
 import {
   isQuestionAnswered,
+  type Attachment,
   type DatasetBundle,
   type Direction as RelDirection,
   type NodeMeaning,
   type NoteItem,
   type Point,
   type Relationship,
+  type Source,
   type StudyQuestion,
   type SubjectUserState,
 } from "./schema";
 import Split from "./Split";
-import type { StorageMode } from "./storage/api";
+import { deleteAttachmentFile, type StorageMode } from "./storage/api";
+import { AttachmentLightbox, AttachmentsGallery, LinksList } from "./MediaControls";
 import { cn } from "./lib/cn";
 import { Combobox } from "./components/ui/Combobox";
 import { useConfirm } from "./components/ui/ConfirmDialog";
@@ -83,7 +87,6 @@ import { ArrowLeftIcon } from "./components/icons/arrow-left";
 import { ArrowRightIcon } from "./components/icons/arrow-right";
 import { ChevronRightIcon } from "./components/icons/chevron-right";
 import { CircleHelpIcon } from "./components/icons/circle-help";
-import { ExternalLinkIcon } from "./components/icons/external-link";
 import { EyeIcon } from "./components/icons/eye";
 import { EyeOffIcon } from "./components/icons/eye-off";
 import { ExpandIcon } from "./components/icons/expand";
@@ -396,7 +399,23 @@ export default function Graph({
   const [openRelations, setOpenRelations] = useState<{ panel: string; ids: Set<string> }>(
     () => ({ panel: "", ids: new Set() }),
   );
+  const [lightbox, setLightbox] = useState<{
+    attachments: Attachment[];
+    index: number;
+  } | null>(null);
   const confirm = useConfirm();
+
+  function cleanupRemovedAttachments(prevBundle: DatasetBundle, nextBundle: DatasetBundle) {
+    if (storageMode !== "disk") return;
+    const before = collectAttachmentFilenames(prevBundle);
+    if (before.size === 0) return;
+    const after = collectAttachmentFilenames(nextBundle);
+    for (const filename of before) {
+      if (!after.has(filename)) {
+        void deleteAttachmentFile(model.subject.slug, filename);
+      }
+    }
+  }
 
   /*
    * Camera glide: programmatic view changes (fit, overview, back, zoom buttons) ease
@@ -766,6 +785,8 @@ export default function Graph({
       direction: input.direction,
       label: input.label.trim(),
       explanation: input.explanation.trim(),
+      sources: [],
+      attachments: [],
     };
     let next = addRelationshipToBundle(bundle, rel);
     if (input.questionId) {
@@ -789,8 +810,12 @@ export default function Graph({
       });
       if (!ok) return { ok: false, errors: [] };
     }
-    const result = await onSaveBundle(convertNode(next, model, id, remove), noMoves);
-    if (result.ok) selectEdited(remove ? "" : id, !group);
+    const converted = convertNode(next, model, id, remove);
+    const result = await onSaveBundle(converted, noMoves);
+    if (result.ok) {
+      cleanupRemovedAttachments(bundle, converted);
+      selectEdited(remove ? "" : id, !group);
+    }
     return result;
   }
 
@@ -1478,6 +1503,15 @@ export default function Graph({
             ) : (
               <p className={cn(reading, "text-muted")}>No explanation yet.</p>
             )}
+            {rel.attachments.length > 0 && (
+              <AttachmentsGallery
+                slug={model.subject.slug}
+                attachments={rel.attachments}
+                compact
+                onOpen={(index) => setLightbox({ attachments: rel.attachments, index })}
+              />
+            )}
+            {rel.sources.length > 0 && <LinksList links={rel.sources} compact />}
             <div className="mt-2 flex items-center gap-1">
               <IconButton
                 icon={ArrowRightIcon}
@@ -1508,43 +1542,23 @@ export default function Graph({
     );
   }
 
-  function sourcesSection(name: string, sources: { status: string; url?: string; publisher?: string; kind?: string; note?: string }[]) {
-    if (sources.length === 0) return null;
+  function attachmentsSection(attachments: Attachment[]) {
+    if (attachments.length === 0) return null;
     return section(
-      "source",
-      sources.length > 1 ? "Official resources" : "Official resource",
-      <>
-        {sources.map((src, idx) =>
-          src.status === "verified" ? (
-            <a
-              key={idx}
-              rel="noopener noreferrer"
-              target="_blank"
-              href={src.url}
-              aria-label={`Explore ${name} at ${src.publisher} (opens in a new tab)`}
-              className={cn(
-                "group/res mt-4 flex items-center gap-3 rounded-card bg-accent/7 px-3.5 py-3 font-semibold text-accent no-underline transition first:mt-0",
-                "hover:bg-accent/14 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-              )}
-            >
-              <span className="min-w-0 flex-1">
-                {src.publisher}
-                <small className="mt-0.5 block font-sans text-sm font-normal text-muted">{src.kind}</small>
-              </span>
-              <ExternalLinkIcon
-                size={16}
-                aria-hidden="true"
-                className="shrink-0 transition-transform group-hover/res:translate-x-0.5 group-hover/res:-translate-y-0.5"
-              />
-            </a>
-          ) : (
-            <p key={idx} className={cn(meta, "m-0 max-w-none")}>
-              Unresolved source: {src.note}
-            </p>
-          ),
-        )}
-      </>,
+      "attachments",
+      "Attachments",
+      <AttachmentsGallery
+        slug={model.subject.slug}
+        attachments={attachments}
+        onOpen={(index) => setLightbox({ attachments, index })}
+      />,
+      attachments.length,
     );
+  }
+
+  function linksSection(sources: Source[]) {
+    if (sources.length === 0) return null;
+    return section("source", "Links", <LinksList links={sources} />, sources.length);
   }
 
   function renderQaNotesSection(
@@ -1719,7 +1733,8 @@ export default function Graph({
           selected.qa,
           selected.notes,
         )}
-        {sourcesSection(selected.name, selected.sources)}
+        {attachmentsSection(selected.attachments)}
+        {linksSection(selected.sources)}
         {lesson &&
           section(
             "lesson",
@@ -1907,7 +1922,8 @@ export default function Graph({
         {selectedGroup && (links.length > 0 || canEdit) && connectionsSection(selectedGroup.id)}
         {selectedGroup &&
           renderQaNotesSection(selectedGroup.id, selectedGroup.name, selectedGroup.qa, selectedGroup.notes)}
-        {selectedGroup && selectedGroup.sources.length > 0 && sourcesSection(selectedGroup.name, selectedGroup.sources)}
+        {selectedGroup && attachmentsSection(selectedGroup.attachments)}
+        {selectedGroup && linksSection(selectedGroup.sources)}
         {selectedGroup ? (
           section(
             "concepts",
@@ -2261,11 +2277,13 @@ export default function Graph({
           ) : editorMode?.kind === "edit-group" &&
           model.entityById.get(editorMode.groupId) ? (
             <GroupEditorForm
+              slug={model.subject.slug}
               onPreview={onPreview}
               tree={tree}
               group={model.entityById.get(editorMode.groupId)!}
               busy={busy}
               canEdit={canEdit}
+              canUpload={canEdit && storageMode === "disk"}
               onDelete={() => changeKind(pin(bundle, model), editorMode.groupId, true)}
               onCancel={() => setEditorMode(null)}
               onSave={async (draft, kind) => {
@@ -2276,7 +2294,10 @@ export default function Graph({
                 );
                 if (kind === "concept") return changeKind(nextBundle, editorMode.groupId);
                 const res = await onSaveBundle(nextBundle);
-                if (res.ok) setEditorMode(null);
+                if (res.ok) {
+                  cleanupRemovedAttachments(bundle, nextBundle);
+                  setEditorMode(null);
+                }
                 return res;
               }}
             />
@@ -2285,6 +2306,7 @@ export default function Graph({
               tree={tree}
               busy={busy}
               canEdit={canEdit}
+              canUpload={canEdit && storageMode === "disk"}
               model={model}
               initialGroup={selectedGroupId}
               onCancel={() => setEditorMode(null)}
@@ -2302,6 +2324,7 @@ export default function Graph({
               tree={tree}
               busy={busy}
               canEdit={canEdit}
+              canUpload={canEdit && storageMode === "disk"}
               model={model}
               onPreview={onPreview}
               concept={model.conceptById.get(editorMode.conceptId)}
@@ -2328,7 +2351,10 @@ export default function Graph({
                 }
                 if (kind === "group") return changeKind(nextBundle, old.id);
                 const res = await onSaveBundle(nextBundle, nextMoves);
-                if (res.ok) setEditorMode(null);
+                if (res.ok) {
+                  cleanupRemovedAttachments(bundle, nextBundle);
+                  setEditorMode(null);
+                }
                 return res;
               }}
               onDelete={async () => {
@@ -2338,6 +2364,7 @@ export default function Graph({
                 );
                 const res = await onSaveBundle(settleEdit(nextBundle, model, editorMode.conceptId), noMoves);
                 if (res.ok) {
+                  cleanupRemovedAttachments(bundle, nextBundle);
                   setEditorMode(null);
                   choose(nextBundle.concepts.concepts[0]?.id ?? "");
                   isolate("");
@@ -2354,6 +2381,7 @@ export default function Graph({
           ) : editorMode?.kind === "add-rel" ? (
             <RelationshipEditorForm
               model={model}
+              canUpload={canEdit && storageMode === "disk"}
               initialFrom={editorMode.fromId}
               fixedTo={editorMode.fixedTo}
               onCancel={() => setEditorMode(null)}
@@ -2371,6 +2399,7 @@ export default function Graph({
           ) : editorMode?.kind === "edit-rel" ? (
             <RelationshipEditorForm
               model={model}
+              canUpload={canEdit && storageMode === "disk"}
               relationship={editorMode.rel}
               onCancel={() => setEditorMode(null)}
               onSave={async (nextRel) => {
@@ -2380,7 +2409,10 @@ export default function Graph({
                   nextRel,
                 );
                 const res = await onSaveBundle(nextBundle);
-                if (res.ok) setEditorMode(null);
+                if (res.ok) {
+                  cleanupRemovedAttachments(bundle, nextBundle);
+                  setEditorMode(null);
+                }
                 return res;
               }}
               onDelete={async () => {
@@ -2389,7 +2421,10 @@ export default function Graph({
                   editorMode.rel,
                 );
                 const res = await onSaveBundle(nextBundle);
-                if (res.ok) setEditorMode(null);
+                if (res.ok) {
+                  cleanupRemovedAttachments(bundle, nextBundle);
+                  setEditorMode(null);
+                }
                 return res;
               }}
             />
@@ -3095,6 +3130,15 @@ export default function Graph({
         </div>
       </Split>
       {legend}
+      <AttachmentLightbox
+        slug={model.subject.slug}
+        attachments={lightbox?.attachments ?? []}
+        index={lightbox?.index ?? -1}
+        onChangeIndex={(index) =>
+          setLightbox((prev) => (prev ? { ...prev, index } : null))
+        }
+        onClose={() => setLightbox(null)}
+      />
     </div>
   );
 }

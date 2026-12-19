@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { HexColorSchema, SlugSchema, SourceSchema } from "./primitives";
+import { AttachmentSchema, HexColorSchema, SlugSchema, SourceSchema } from "./primitives";
 import { NodeMeaningSchema, type NodeMeaning, NoteSchema, StudyQuestionSchema } from "./concepts";
 
 export type Subgroup = {
@@ -13,6 +13,7 @@ export type Subgroup = {
   qa?: z.infer<typeof StudyQuestionSchema>[];
   notes?: z.infer<typeof NoteSchema>[];
   sources?: z.infer<typeof SourceSchema>[];
+  attachments?: z.infer<typeof AttachmentSchema>[];
   parentTags?: string[];
   subgroups?: Subgroup[];
 };
@@ -29,6 +30,7 @@ export const SubgroupSchema: z.ZodType<Subgroup> = z.lazy(() =>
     qa: z.array(StudyQuestionSchema).optional(),
     notes: z.array(NoteSchema).optional(),
     sources: z.array(SourceSchema).optional(),
+    attachments: z.array(AttachmentSchema).optional(),
     parentTags: z.array(SlugSchema).optional(),
     subgroups: z.array(SubgroupSchema).optional(),
   }),
@@ -45,6 +47,7 @@ export const GroupSchema = z.object({
   qa: z.array(StudyQuestionSchema).optional(),
   notes: z.array(NoteSchema).optional(),
   sources: z.array(SourceSchema).optional(),
+  attachments: z.array(AttachmentSchema).optional(),
   parentTags: z.array(SlugSchema).optional(),
   subgroups: z.array(SubgroupSchema).optional(),
 });

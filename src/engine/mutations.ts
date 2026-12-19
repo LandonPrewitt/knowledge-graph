@@ -1,5 +1,6 @@
 import {
   toSlug,
+  type Attachment,
   type Concept,
   type NodeMeaning,
   type DatasetBundle,
@@ -22,7 +23,13 @@ export type ConceptDraft = {
   definition: string;
   studyQuestion?: { prompt: string; answer: string };
   sources: Source[];
+  attachments?: Attachment[];
   parentTags: string[];
+};
+
+export type RelationshipDraft = Omit<Relationship, "sources" | "attachments"> & {
+  sources?: Source[];
+  attachments?: Attachment[];
 };
 
 export function addNodeToBundle(bundle: DatasetBundle, draft: ConceptDraft, kind: "concept" | "group") {
@@ -144,6 +151,7 @@ export function addConceptToBundle(
         : [],
     notes: [],
     sources: draft.sources,
+    attachments: draft.attachments ?? [],
     parentTags,
   };
 
@@ -207,6 +215,7 @@ export function updateConceptInBundle(
             }
           : undefined,
       sources: draft.sources,
+      attachments: draft.attachments ?? c.attachments ?? [],
       parentTags,
     };
   });
@@ -326,7 +335,7 @@ export function deleteConceptFromBundle(
 
 export function addRelationshipToBundle(
   bundle: DatasetBundle,
-  rel: Relationship,
+  rel: RelationshipDraft,
 ): DatasetBundle {
   return {
     ...bundle,
@@ -337,6 +346,8 @@ export function addRelationshipToBundle(
           ...rel,
           label: rel.label.trim(),
           explanation: rel.explanation.trim(),
+          sources: rel.sources ?? [],
+          attachments: rel.attachments ?? [],
         },
       ],
     },
@@ -346,7 +357,7 @@ export function addRelationshipToBundle(
 export function updateRelationshipInBundle(
   bundle: DatasetBundle,
   target: Relationship,
-  next: Relationship,
+  next: RelationshipDraft,
 ): DatasetBundle {
   const idx = bundle.relationships.relationships.indexOf(target);
   if (idx < 0) return bundle;
@@ -355,6 +366,8 @@ export function updateRelationshipInBundle(
     ...next,
     label: next.label.trim(),
     explanation: next.explanation.trim(),
+    sources: next.sources ?? target.sources ?? [],
+    attachments: next.attachments ?? target.attachments ?? [],
   };
   return {
     ...bundle,
@@ -393,6 +406,7 @@ export type GroupDraft = {
   definition?: string;
   studyQuestion?: { prompt: string; answer: string };
   sources: Source[];
+  attachments?: Attachment[];
   parentTags: string[];
 };
 
@@ -431,6 +445,9 @@ export function updateGroupInBundle(
           }
         : undefined,
     sources: draft.sources.length ? draft.sources : undefined,
+    ...(draft.attachments !== undefined
+      ? { attachments: draft.attachments.length ? draft.attachments : undefined }
+      : {}),
     parentTags: normalizedTags.length ? normalizedTags : undefined,
   };
 
@@ -694,6 +711,7 @@ export function dissolveGroup(bundle: DatasetBundle, id: string, convert: boolea
     aliases: group.aliases ?? [],
     definition: group.definition ?? "",
     sources: group.sources ?? [],
+    attachments: group.attachments ?? [],
     qa: group.qa ?? [], notes: group.notes ?? [], studyQuestion: group.studyQuestion,
     parentTags: tags,
   });
@@ -701,4 +719,18 @@ export function dissolveGroup(bundle: DatasetBundle, id: string, convert: boolea
   if (chapters?.length && !chapters.some(ch => ch.conceptIds.includes(id)))
     chapters[chapters.length - 1].conceptIds.push(id);
   return next;
+}
+
+export function collectAttachmentFilenames(bundle: DatasetBundle): Set<string> {
+  const names = new Set<string>();
+  for (const c of bundle.concepts.concepts) {
+    for (const att of c.attachments ?? []) names.add(att.filename);
+  }
+  for (const entry of groupTree(bundle.subject.groups).values()) {
+    for (const att of entry.group.attachments ?? []) names.add(att.filename);
+  }
+  for (const r of bundle.relationships.relationships) {
+    for (const att of r.attachments ?? []) names.add(att.filename);
+  }
+  return names;
 }
