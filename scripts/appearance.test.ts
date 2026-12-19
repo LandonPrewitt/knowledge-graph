@@ -53,6 +53,12 @@ test("dimming dulls unrelated nodes and edges while keeping selected and connect
   assert.equal(edgeOpacity({ pathMode: false, tagOnly: false, lit: false, hasHighlight: true, sameGroup: false }), dimmedOpacity.edgeCrossGroup);
   assert.equal(edgeOpacity({ pathMode: false, tagOnly: false, lit: false, hasHighlight: false, sameGroup: true }), 0.29);
   assert.equal(edgeOpacity({ pathMode: false, tagOnly: false, lit: false, hasHighlight: false, sameGroup: false }), 0.13);
+
+  // Hidden mode (unconnected pair creation) hides all edges regardless of highlight state.
+  assert.equal(edgeOpacity({ hidden: true, pathMode: false, tagOnly: false, lit: true, hasHighlight: true, sameGroup: true }), 0);
+  assert.equal(edgeOpacity({ hidden: true, pathMode: false, tagOnly: false, lit: false, hasHighlight: true, sameGroup: false }), 0);
+  assert.equal(edgeOpacity({ hidden: true, pathMode: false, tagOnly: false, lit: false, hasHighlight: false, sameGroup: true }), 0);
+  assert.equal(edgeOpacity({ hidden: false, pathMode: false, tagOnly: false, lit: true, hasHighlight: true, sameGroup: true }), 0.9);
 });
 
 test("litContainers keeps ancestors and selected subtrees undimmed without lighting sibling groups", () => {

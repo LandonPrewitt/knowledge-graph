@@ -11,3 +11,14 @@ export function doubleClickTarget(
   if (!eligible || count !== 2) return "";
   return mapMoved || first === current ? first : "";
 }
+
+export function isUnconnectedPair(
+  first: string,
+  second: string,
+  relationships: ReadonlyArray<{ from: string; to: string }>,
+): boolean {
+  if (!first || !second || first === second) return false;
+  return !relationships.some(
+    (e) => (e.from === first && e.to === second) || (e.from === second && e.to === first),
+  );
+}

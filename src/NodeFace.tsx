@@ -233,18 +233,21 @@ export function nodeOpacity({
 }
 
 export function edgeOpacity({
+  hidden = false,
   pathMode,
   tagOnly,
   lit,
   hasHighlight,
   sameGroup,
 }: {
+  hidden?: boolean;
   pathMode: boolean;
   tagOnly: boolean;
   lit: boolean;
   hasHighlight: boolean;
   sameGroup: boolean;
 }) {
+  if (hidden) return 0;
   if (pathMode) return lit ? 0.96 : 0.06;
   if (tagOnly) return 0.07;
   if (lit) return 0.9;

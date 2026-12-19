@@ -3,7 +3,7 @@ import { viewHistory } from "./engine/viewHistory";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { MeaningIcon, NodeFace, Decoration, TextureDefs, borderStroke, dimmedOpacity, edgeOpacity, highlightNode, nodeOpacity, outline } from "./NodeFace";
 import type { Appearance } from "./schema/appearance";
-import { doubleClickTarget, toggleConcept } from "./engine/selection";
+import { doubleClickTarget, isUnconnectedPair, toggleConcept } from "./engine/selection";
 import { copyNode, pasteNode, type NodeClipboard } from "./engine/clipboard";
 import { CopyIcon } from "./components/icons/copy";
 import { Button } from "./components/ui/Button";
@@ -649,6 +649,24 @@ export default function Graph({
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
   });
+
+  useEffect(() => {
+    if (!second || busy) return;
+    function onEscape(e: KeyboardEvent) {
+      if (
+        e.key !== "Escape" ||
+        e.defaultPrevented ||
+        e.isComposing ||
+        gesture.drag.current ||
+        document.querySelector('[aria-modal="true"], [role="dialog"], [role="listbox"], [role="combobox"][aria-expanded="true"]')
+      ) return;
+      if (e.target instanceof Element && e.target.closest('[role="combobox"]') && query) return;
+      e.preventDefault();
+      clearPair();
+    }
+    window.addEventListener("keydown", onEscape);
+    return () => window.removeEventListener("keydown", onEscape);
+  }, [second, busy, query]);
   const { preview } = gesture;
   function bounds(id: string) {
     const b = display.boundsById.get(id);
@@ -1030,8 +1048,10 @@ export default function Graph({
   const accent = pathMode
     ? "var(--mint)"
     : (activeEntity?.color ?? model.groups[0]?.color ?? "#65eac1");
+  const activeLinks = active ? mapModel.related(active) : [];
+  const hideEdges = isUnconnectedPair(active, second, activeLinks);
   const neighbors = new Set(
-    (active ? mapModel.related(active) : []).flatMap((e) => [e.from, e.to]),
+    (hideEdges ? [] : activeLinks).flatMap((e) => [e.from, e.to]),
   );
 
   const subset = (g: number) => g < 0 ? allPoints :
@@ -2881,6 +2901,7 @@ export default function Graph({
                             direction === "none" ? "6 5" : undefined
                           }
                           opacity={edgeOpacity({
+                            hidden: hideEdges,
                             pathMode,
                             tagOnly: !!tag && !selectedGroupId,
                             lit,
@@ -2917,10 +2938,15 @@ export default function Graph({
                         key={key}
                         transform={`translate(${mx} ${my})`}
                         data-link={linkId}
-                        pointerEvents="all"
+                        pointerEvents={hideEdges ? "none" : "all"}
+                        opacity={hideEdges ? 0 : 1}
+                        aria-hidden={hideEdges || undefined}
                         role="button"
-                        tabIndex={0}
-                        className="group/link cursor-pointer outline-none"
+                        tabIndex={hideEdges ? -1 : 0}
+                        className={cn(
+                          "group/link outline-none transition-opacity duration-300 ease-fluid",
+                          hideEdges ? "pointer-events-none" : "cursor-pointer",
+                        )}
                         aria-label={
                           "Explain " +
                           (fromEntity?.name ?? from) +
