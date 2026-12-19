@@ -30,7 +30,7 @@ Choose **None** for either the icon or the texture to use just one, or turn both
 
 ## Design Document
 
-See [docs/design.md](docs/design.md) for the living design record (decisions D01–D14, schema rules, and open questions).
+See [docs/design.md](docs/design.md) for the living design record (decisions D01–D15, schema rules, and open questions).
 
 ## Getting Started
 
@@ -47,3 +47,6 @@ npm run dev
 - `npm run typecheck` — run TypeScript typechecking
 - `npm run validate` — validate `demo/` and all local datasets in `~/.knowledge-graph/graphs/`
 - `npm run validate -- <slug> [--check-urls]` — validate a specific dataset by slug or path
+- `npx tsx scripts/<name>.test.ts` — run one of the test files in `scripts/`
+
+Set `KG_DATA_DIR` to a temporary folder to run the app without touching your own maps. Coding agents should follow [AGENTS.md](AGENTS.md).
