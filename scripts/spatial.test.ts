@@ -291,7 +291,12 @@ test("ML demo separates every unrelated pair in radial, pinned and automatic lay
   assert.equal(demo.layout?.mode, "radial-groups");
   const model = await buildGraphModelWithLayout(demo);
   // Baseline from the same 86 cards in the former centered rows.
-  const originalGroups = model.groups.filter(g => !["model-research", "research-practice"].includes(g.id));
+  // Activation clipping was added after the area measurement, in an existing group.
+  const baseline = await buildGraphModelWithLayout({
+    ...demo,
+    concepts: { ...demo.concepts, concepts: demo.concepts.concepts.filter(c => c.id !== "activation-clipping") },
+  });
+  const originalGroups = baseline.groups.filter(g => !["model-research", "research-practice"].includes(g.id));
   const originalCount = originalGroups.reduce((sum, g) => sum + g.concepts.length, 0);
   assert.equal(originalCount, 86);
   const occupied = originalCount * 222 * 68;

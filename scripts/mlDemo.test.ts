@@ -22,7 +22,7 @@ test("the demo explicitly distinguishes categories and methods from real example
   const examples = new Set([
     "openai", "meta-ai", "deepmind", "anthropic", "ai2", "instructgpt-175b", "llama-2-chat",
     "gemini-pro", "olmo-7b", "bloom", "bigscience", "cai-study", "roots", "dolma", "c4",
-    "humaneval", "mmlu", "gsm8k",
+    "humaneval", "mmlu", "gsm8k", "gguf",
   ]);
   for (const node of leaves) {
     assert.equal(node.meaning, examples.delete(node.id) ? "thing" : "concept", node.id);
