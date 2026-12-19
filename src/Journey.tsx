@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+﻿import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import type { SubjectUserState } from "./schema";
 import type { GraphModel } from "./engine/graphModel";
@@ -27,6 +27,28 @@ export function useJourney(
   const [on, toggle] = useState(false);
   const path = model.learningPath;
 
+  const done = status.completedConceptIds;
+  const completed = useMemo(() => new Set(done), [done]);
+  const stepOptions = useMemo<SelectGroup[]>(() => {
+    if (!on || !path) return [];
+    let index = 0;
+    return path.chapters.map((ch, i) => ({
+      label: i + 1 + " · " + ch.title,
+      options: ch.steps.map((t) => {
+        const j = index++;
+        const text = j + 1 + ". " + (model.conceptById.get(t.conceptId)?.name ?? t.conceptId);
+        return {
+          value: String(j),
+          label: text,
+          textValue: text,
+          hint: completed.has(t.conceptId) ? (
+            <CircleCheckIcon size={13} role="img" aria-label="Completed" className="text-accent" />
+          ) : undefined,
+        };
+      }),
+    }));
+  }, [on, path, model, completed]);
+
   if (!path || path.steps.length === 0) {
     return { start: null, nav: null, aside: null, on: false, current: false };
   }
@@ -34,7 +56,6 @@ export function useJourney(
   const { chapters, steps } = path;
   const safePosition =
     status.position >= 0 && status.position < steps.length ? status.position : 0;
-  const done = status.completedConceptIds;
   const answers = status.chapterAnswers;
 
   const step = steps[safePosition];
@@ -44,7 +65,7 @@ export function useJourney(
   const answer = answers[stage.id];
   const current = on && chosenId === step.conceptId;
   const complete = done.length >= steps.length;
-  const missing = steps.findIndex((s) => !done.includes(s.conceptId));
+  const missing = on && !next ? steps.findIndex(s => !completed.has(s.conceptId)) : -1;
 
   const stepName = (conceptId: string) =>
     model.conceptById.get(conceptId)?.name ?? conceptId;
@@ -57,12 +78,12 @@ export function useJourney(
   }
 
   function advance() {
-    const updated = done.includes(step.conceptId)
+    const updated = completed.has(step.conceptId)
       ? done
       : [...done, step.conceptId];
     const destination = next
       ? safePosition + 1
-      : steps.findIndex((s) => !updated.includes(s.conceptId));
+      : steps.findIndex((s) => s.conceptId !== step.conceptId && !completed.has(s.conceptId));
     const i = destination < 0 ? safePosition : destination;
     write({ position: i, completedConceptIds: updated });
     if (destination >= 0) open(steps[i].conceptId);
@@ -101,22 +122,6 @@ export function useJourney(
         : missing >= 0 && missing !== safePosition
           ? { key: "continue", icon: ChevronRightIcon, label: "Continue unfinished steps", run: advance }
           : { key: "finish", icon: CircleCheckIcon, label: "Finish path", run: advance };
-
-  const stepOptions: SelectGroup[] = chapters.map((ch, i) => ({
-    label: i + 1 + " · " + ch.title,
-    options: ch.steps.map((t) => {
-      const j = steps.indexOf(t);
-      const text = j + 1 + ". " + stepName(t.conceptId);
-      return {
-        value: String(j),
-        label: text,
-        textValue: text,
-        hint: done.includes(t.conceptId) ? (
-          <CircleCheckIcon size={13} role="img" aria-label="Completed" className="text-accent" />
-        ) : undefined,
-      };
-    }),
-  }));
 
   const percent = Math.round((done.length / steps.length) * 100);
 

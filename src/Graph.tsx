@@ -21,6 +21,7 @@ import {
   type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
+import { cameraTransform, overscan, useCamera } from "./useCamera";
 import { useMapDrag } from "./useMapDrag";
 import { useTween } from "./useTween";
 import { packOffsets, shiftModel } from "./engine/packGroups";
@@ -362,7 +363,8 @@ export default function Graph({
   const mapFont = useMapFont(appearance.font);
   const [surface, bindSurface] = useState<HTMLDivElement | null>(null);
   const [size, resize] = useState({ w: 1200, h: 830 });
-  const [cam, move] = useState<Camera>({ x: 0, y: 0, k: 1 });
+  const camera = useCamera();
+  const { cam, camRef, move, track } = camera;
   const [chosen, choose] = useState(model.defaultConceptId);
   // Keep the displayed neighborhood independent of the inspected concept.
   const [focus, isolate] = useState("");
@@ -434,8 +436,6 @@ export default function Graph({
    * direct. A change that swaps the layout (entering or leaving the focused view) jumps
    * and cross-fades instead, since the old and new positions are unrelated.
    */
-  const camRef = useRef(cam);
-  camRef.current = cam;
   const sizeRef = useRef(size);
   sizeRef.current = size;
   const glideFrame = useRef(0);
@@ -476,7 +476,7 @@ export default function Graph({
         move(goal);
         return;
       }
-      move({ k, x: w / 2 - cx * k, y: h / 2 - cy * k });
+      track({ k, x: w / 2 - cx * k, y: h / 2 - cy * k }, sizeRef.current);
       glideFrame.current = requestAnimationFrame(tick);
     };
     glideFrame.current = requestAnimationFrame(tick);
@@ -509,7 +509,7 @@ export default function Graph({
     () => lastOffsets.current ? shiftModel(live, lastOffsets.current, packProgress) : live,
     [live, offsets, packProgress],
   );
-  const allPoints = extent(layout);
+  const allPoints = useMemo(() => extent(layout), [layout]);
   const mapModel = useMemo(() => filterConnections(layout, connectionFilter), [layout, connectionFilter]);
   const pathResult = useMemo(
     () =>
@@ -576,8 +576,13 @@ export default function Graph({
       return { ok: false, errors: [String(error)] };
     }
   }
+  function trackInput(next: Camera) {
+    // A selection can change before the deferred render records the new view.
+    if (history.current) history.current.cam = next;
+    track(next, sizeRef.current);
+  }
   const gesture = useMapDrag(model, bundle, canEdit && !busy && !packed && !pathMode && !focus && (!editorMode || !!second),
-    cam, move, next => onSaveBundle(next, recordMove(moves, bundle)));
+    camRef, trackInput, next => onSaveBundle(next, recordMove(moves, bundle)));
   const canModifyMap = canEdit && !busy && !packed && !editorMode && !gesture.preview;
   function step(direction: Direction) {
     if (!canModifyMap || gesture.drag.current) return;
@@ -902,7 +907,9 @@ export default function Graph({
   );
   const { tree } = library;
   const { tags } = tree;
-  const tagged = model.concepts.filter((c) => model.matchesTag(tree, c.id, panelTag));
+  const tagged = useMemo(() => panelTag
+    ? model.concepts.filter((c) => model.matchesTag(tree, c.id, panelTag))
+    : [], [model, tree, panelTag]);
 
   function snapshot() {
     return {
@@ -1053,7 +1060,8 @@ export default function Graph({
     : chosen
       ? model.related(chosen)
       : [];
-  const coords = focus ? neighborhood(mapModel, focus) : display.points;
+  const coords = useMemo(() => focus ? neighborhood(mapModel, focus) : display.points,
+    [focus, mapModel, display.points]);
 
   const filterKey = `kg:${model.subject.slug}:selected-links`;
   const [onlySelected, restrict] = useState(() => {
@@ -1085,7 +1093,7 @@ export default function Graph({
     }
   }, [filterKey, onlySelected]);
 
-  const visible = focus
+  const visible = useMemo(() => focus
     ? mapModel.related(focus)
     : pathMode
       ? onlySelected
@@ -1097,7 +1105,8 @@ export default function Graph({
         ? tag && !selectedGroupId
           ? []
           : mapModel.related(selectedGroupId || chosen)
-        : mapModel.relationships;
+        : mapModel.relationships,
+    [focus, mapModel, pathMode, onlySelected, pathResult, tag, selectedGroupId, chosen]);
   const active = pathMode
     ? ""
     : selectedGroupId
@@ -1109,11 +1118,11 @@ export default function Graph({
   const accent = pathMode
     ? "var(--mint)"
     : (activeEntity?.color ?? model.groups[0]?.color ?? "#65eac1");
-  const activeLinks = active ? mapModel.related(active) : [];
+  const activeLinks = useMemo(() => active ? mapModel.related(active) : [], [active, mapModel]);
   const hideEdges = isUnconnectedPair(active, second, activeLinks);
-  const neighbors = new Set(
+  const neighbors = useMemo(() => new Set(
     (hideEdges ? [] : activeLinks).flatMap((e) => [e.from, e.to]),
-  );
+  ), [hideEdges, activeLinks]);
 
   const subset = (g: number) => g < 0 ? allPoints :
     model.concepts
@@ -1294,7 +1303,7 @@ export default function Graph({
 
   function zoom(f: number, px = sizeRef.current.w / 2, py = sizeRef.current.h / 2) {
     stopGlide();
-    move((c) => zoomed(c, f, px, py));
+    trackInput(zoomed(camRef.current, f, px, py));
   }
 
   // Zoom buttons glide, building on a glide that is still running.
@@ -1377,28 +1386,27 @@ export default function Graph({
     };
   }, [surface, mapModel]);
 
+  const searchLimit = 200;
   const lowerQuery = query.toLowerCase();
-  const matches = model.concepts
-    .filter((c) =>
-      (
-        c.name +
-        " " +
-        c.aliases.join(" ") +
-        " " +
-        c.groupName +
-        " " +
-        c.definition +
-        " " +
-        (tags[c.id] ?? []).map((t) => formatTag(t, model)).join(" ")
-      )
-        .toLowerCase()
-        .includes(lowerQuery),
-    )
-    .sort(
-      (a, b) =>
-        +b.name.toLowerCase().includes(lowerQuery) -
-        +a.name.toLowerCase().includes(lowerQuery),
-    );
+  const searchIndex = useMemo(() => model.concepts.map(c => ({
+    concept: c,
+    name: c.name.toLowerCase(),
+    text: [c.name, c.aliases.join(" "), c.groupName, c.definition,
+      (tags[c.id] ?? []).map(t => formatTag(t, model)).join(" ")].join(" ").toLowerCase(),
+  })), [model, tags]);
+  const matches = useMemo(() => {
+    // Preserve dataset order within both ranks and stop once the menu is full of name hits.
+    const names = [], others = [];
+    if (!lowerQuery) return [];
+    for (const { concept, name, text } of searchIndex) {
+      if (!text.includes(lowerQuery)) continue;
+      if (name.includes(lowerQuery)) {
+        names.push(concept);
+        if (names.length === searchLimit) break;
+      } else if (others.length < searchLimit) others.push(concept);
+    }
+    return names.concat(others).slice(0, searchLimit);
+  }, [lowerQuery, searchIndex]);
 
   const journey = useJourney(
     model,
@@ -2089,9 +2097,9 @@ export default function Graph({
   const dot = cam.k * 42;
   const hovered = hover ? model.conceptById.get(hover) : undefined;
   const hoveredPoint = hovered ? coords.get(hovered.id) : undefined;
-  const edgeKeys = new Map<string, number>();
+  camera.tooltipPoint.current = hoveredPoint;
   const hasHighlight = pathMode || !!tag || questionHighlightOn || !!active;
-  const activeContainers = !focus && !preview && hasHighlight
+  const activeContainers = useMemo(() => !focus && !preview && hasHighlight
     ? litContainers(
         display.subject.groups,
         [
@@ -2125,14 +2133,292 @@ export default function Graph({
         ],
         selectedGroupId,
       )
-    : null;
+    : null, [focus, preview, hasHighlight, display, pathMode, pathNodeSet, questionHighlightOn,
+      questionNodeSet, active, neighbors, second, tag, tree, connectionFilter, selectedGroupId]);
   const contextAction = tag
     ? { key: "clear", icon: XIcon, label: tag.startsWith("@") ? "Clear group" : "Clear tag" }
     : focus
       ? { key: "locate", icon: LocateIcon, label: "Locate in map" }
       : null;
 
-  // Panning and zooming re-render Graph on every frame. These parts of the page do not
+  const containers = useMemo(() => !focus &&
+    display.containers.map((box) => {
+      const center = gesture.position(box.id, box.center);
+      const meaning = display.entityById.get(box.id)?.meaning ?? "concept";
+      const style = appearance[meaning];
+      const color = style.color ?? box.color;
+      const d = box.depth;
+      const isTop = d === 0;
+      const rx = style.shape === "pill" ? 34 : isTop
+        ? Math.min(64, box.height * 0.12)
+        : Math.max(8, 26 - d * 5);
+      const topPad = isTop ? 62 : d === 1 ? 42 : 34;
+      const sidePad = style.tag !== "none" ? 84 : style.icon !== "none" ? 38 : 24;
+      const maxByHeight = isTop ? 36 : Math.max(15, topPad * 0.54);
+      const maxByWidth = Math.max(
+        11,
+        (box.width - sidePad * 2) /
+          Math.max(
+            estimateText(box.name, mapFont, isTop ? 650 : 600, 0.62, isTop ? 0 : 0.04),
+            1,
+          ),
+      );
+      const maxSize = Math.min(maxByHeight, maxByWidth);
+      const minSize = Math.min(
+        maxSize,
+        isTop ? 22 : Math.max(11, 17 - d * 2),
+      );
+      const zoomedSize =
+        (isTop ? 15 : Math.max(9.5, 12 - d * 1.1)) / cam.k;
+      const labelSize = Math.min(
+        maxSize,
+        Math.max(minSize, zoomedSize),
+      );
+      const labelY =
+        -box.height / 2 + (topPad + labelSize * 0.68) / 2;
+      const isSelectedBox =
+        selectedGroupId === box.id ||
+        (pathMode && pathNodeSet.has(box.id));
+      const isNeighborBox = neighbors.has(box.id);
+      const moving = packMoving || preview?.moving.has(box.id);
+      const outside = outsideFilter(meaning, connectionFilter);
+      const boxDimmed = outside || (activeContainers !== null && !activeContainers.has(box.id));
+      const boxOpacity = outside ? dimmedOpacity.node : boxDimmed ? dimmedOpacity.group : 1;
+      return (
+        <g
+          key={box.id}
+          className={cn(moving ? boxClassDragging : boxClass, boxDimmed && dimmedFilter)}
+          style={{ transform: `translate(${center.x}px, ${center.y}px)` }}
+          opacity={boxOpacity}
+        >
+          <path
+            data-cluster={box.id}
+            d={outline(box.width, box.height, rx, style.shape)}
+            fill={color}
+            fillOpacity={
+              style.fill === "none" ? 0 : style.fill === "solid" ? .22 : isSelectedBox
+                ? Math.min(0.18, 0.09 + d * 0.02)
+                : Math.min(0.13, 0.04 + d * 0.018)
+            }
+            {...borderStroke(
+              style.border,
+              color,
+              preview?.target === box.id ? "var(--mint)" : isSelectedBox || isNeighborBox ? color : undefined,
+            )}
+            strokeOpacity={
+              preview?.target === box.id ? 1 : isSelectedBox
+                ? 0.9
+                : isNeighborBox
+                  ? 0.72
+                  : Math.min(0.6, 0.28 + d * 0.08)
+            }
+            strokeWidth={
+              preview?.target === box.id ? 5 / cam.k : isSelectedBox
+                ? 3.2
+                : isNeighborBox
+                  ? 2.4
+                  : Math.max(0.9, 2.2 - d * 0.35)
+            }
+            className={moving ? "cursor-pointer" : boxRectClass}
+          />
+          <Decoration {...{style,meaning}} prefix="map" ink="var(--ink)" x={-box.width/2} y={-box.height/2} width={box.width} groupRadius={rx}/>
+          <text
+            textAnchor={isTop ? "middle" : "start"}
+            x={isTop ? 0 : -box.width / 2 + sidePad}
+            data-cluster={box.id}
+            y={labelY}
+            fill="var(--ink)"
+            fillOpacity={isTop ? 0.96 : 0.88}
+            fontSize={labelSize}
+            fontWeight={isTop ? 650 : 600}
+            letterSpacing={isTop ? undefined : "0.04em"}
+            className="cursor-pointer"
+          >
+            {box.name}
+          </text>
+        </g>
+      );
+    }), [
+    focus, display, preview, appearance, mapFont, cam.k, selectedGroupId, pathMode,
+    pathNodeSet, neighbors, packMoving, connectionFilter, activeContainers,
+  ]);
+
+  // Zoom only changes path numbers. Arrow sizes are controlled by the SVG markers.
+  const stepZoom = pathEdgeIndex.size ? cam.k : 1;
+  const connections = useMemo(() => {
+    const edgeKeys = new Map<string, number>();
+    const linkIndices = new Map(focus ? display.related(focus).map((edge, i) => [edge, i]) : []);
+    return connectionLayers([...visible]
+      .sort((a, b) => {
+        const aLit = pathMode
+          ? pathEdgeIndex.has(a)
+          : a.from === active || a.to === active;
+        const bLit = pathMode
+          ? pathEdgeIndex.has(b)
+          : b.from === active || b.to === active;
+        return Number(aLit) - Number(bLit);
+      })
+      .map((edge) => {
+        const { from, to, label: verb, direction } = edge;
+        const base = from + "|" + to + "|" + verb;
+        const seen = edgeKeys.get(base) ?? 0;
+        edgeKeys.set(base, seen + 1);
+        const aBounds = focus
+          ? coords.get(from)
+            ? { center: coords.get(from)!, halfW: 111, halfH: 34 }
+            : undefined
+          : bounds(from);
+        const bBounds = focus
+          ? coords.get(to)
+            ? { center: coords.get(to)!, halfW: 111, halfH: 34 }
+            : undefined
+          : bounds(to);
+        if (!aBounds || !bBounds) return null;
+        const a = aBounds.center;
+        const b = bBounds.center;
+        const stepNum = pathEdgeIndex.get(edge);
+        const lit = pathMode
+          ? stepNum !== undefined
+          : questionHighlightOn
+            ? questionNodeSet.has(from) && questionNodeSet.has(to)
+            : from === active || to === active;
+        const marker = lit ? "url(#lit)" : "url(#dim)";
+        const caption = verb + " " + symbols[direction];
+        const captionWidth = focus ? 15 * estimateText(caption, mapFont, 600, 8.2 / 15) + 18 : 0;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const tA =
+          1 /
+          Math.max(
+            Math.abs(dx) / Math.max(aBounds.halfW, 1),
+            Math.abs(dy) / Math.max(aBounds.halfH, 1),
+            0.001,
+          );
+        const tB =
+          1 /
+          Math.max(
+            Math.abs(dx) / Math.max(bBounds.halfW, 1),
+            Math.abs(dy) / Math.max(bBounds.halfH, 1),
+            0.001,
+          );
+        const x = focus ? a.x + 111 : a.x + dx * tA;
+        const y = focus ? a.y : a.y + dy * tA;
+        const u = focus ? b.x - 111 : b.x - dx * tB;
+        const v = focus ? b.y : b.y - dy * tB;
+        const mx = (x + u) / 2;
+        const my = (y + v) / 2;
+        const linkIndex = focus ? linkIndices.get(edge) ?? -1 : -1;
+        const fromEntity = display.entityById.get(from);
+        const toEntity = display.entityById.get(to);
+        const key = base + "#" + seen;
+        return {
+          line: (
+            <g key={key} pointerEvents="none">
+              <path
+                d={
+                  focus
+                    ? `M${x} ${y} C${mx} ${y} ${mx} ${v} ${u} ${v}`
+                    : `M${x} ${y}L${u} ${v}`
+                }
+                fill="none"
+                stroke={lit ? accent : "var(--muted)"}
+                strokeWidth={
+                  stepNum !== undefined ? 2.4 : lit ? 1.45 : 0.8
+                }
+                vectorEffect="non-scaling-stroke"
+                strokeDasharray={
+                  direction === "none" ? "6 5" : undefined
+                }
+                opacity={edgeOpacity({
+                  hidden: hideEdges,
+                  pathMode,
+                  tagOnly: !!tag && !selectedGroupId,
+                  lit,
+                  hasHighlight: !!active || questionHighlightOn,
+                  sameGroup: fromEntity?.groupId === toEntity?.groupId,
+                })}
+                markerStart={direction === "both" ? marker : undefined}
+                markerEnd={direction === "none" ? undefined : marker}
+                className="transition-[opacity,stroke,stroke-width] duration-300 ease-fluid starting:opacity-0"
+              />
+              {stepNum !== undefined && !focus && (
+                <g transform={`translate(${mx} ${my})`} className="transition-opacity duration-300 starting:opacity-0">
+                  <circle
+                    r={Math.min(28, Math.max(14, 12 / stepZoom))}
+                    fill="var(--plane)"
+                    stroke="var(--mint)"
+                    strokeWidth={Math.min(4, Math.max(2, 2 / stepZoom))}
+                  />
+                  <text
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fontSize={Math.min(26, Math.max(13, 12 / stepZoom))}
+                    fontWeight="700"
+                    fill="var(--mint)"
+                  >
+                    {stepNum}
+                  </text>
+                </g>
+              )}
+            </g>
+          ),
+          label: focus && (
+            <g
+              key={key}
+              transform={`translate(${mx} ${my})`}
+              data-link={linkIndex}
+              pointerEvents={hideEdges ? "none" : "all"}
+              opacity={hideEdges ? 0 : 1}
+              aria-hidden={hideEdges || undefined}
+              role="button"
+              tabIndex={hideEdges ? -1 : 0}
+              className={cn(
+                "group/link outline-none transition-opacity duration-300 ease-fluid",
+                hideEdges ? "pointer-events-none" : "cursor-pointer",
+              )}
+              aria-label={
+                "Explain " +
+                (fromEntity?.name ?? from) +
+                " " +
+                verb +
+                " " +
+                (toEntity?.name ?? to)
+              }
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  explain(linkIndex);
+                }
+              }}
+            >
+              <rect
+                x={-captionWidth / 2}
+                y="-14"
+                stroke={accent}
+                strokeWidth="1.5"
+                width={captionWidth}
+                height="28"
+                rx="8"
+                fill="var(--plane)"
+                className="transition-[stroke-width] duration-150 group-hover/link:[stroke-width:3] group-focus-visible/link:[stroke-width:3]"
+              />
+              <text
+                textAnchor="middle"
+                y="5"
+                fontSize="15"
+                fill="var(--ink)"
+                fontWeight="600"
+              >
+                {caption}
+              </text>
+            </g>
+          ),
+        };
+      }));
+  }, [visible, display, preview, focus, coords, pathMode, pathEdgeIndex, active, questionHighlightOn,
+    questionNodeSet, mapFont, accent, hideEdges, tag, selectedGroupId, stepZoom, chosen, second, onChangeExpanded]);
+
+  // Camera movement periodically re-renders Graph. These parts of the page do not
   // depend on the camera, the viewport size or the hovered concept, so they are built once
   // per change of everything else. Handlers inside read the camera and size through refs.
   const stillDeps = [clipboard, onCopyNode, model, layout, bundle, canEdit, busy, moves, persist, userState, onUpdateUserState, saved, storageMode, autoFocus, onChangeAutoFocus, expanded, onChangeExpanded, connectionView, largeVisual, chosen, focus, group, query, tag, armed, pathMode, pathFrom, pathTo, pathDirectedOnly, editorMode, openRelations, connectionFilter, onlySelected, preview, tree, confirm, panelKey, accent, last];
@@ -2152,7 +2438,7 @@ export default function Graph({
             onChange={search}
             filter={false}
             autoHighlight
-            limit={200}
+            limit={searchLimit}
             emptyMessage="No match found."
             options={
               query
@@ -2584,11 +2870,12 @@ export default function Graph({
         <div
           ref={bindSurface}
           className={cn(
-            "space relative overflow-hidden bg-[color-mix(in_srgb,var(--plane)_42%,var(--bg))]",
+            "space relative overflow-clip bg-[color-mix(in_srgb,var(--plane)_42%,var(--bg))]",
             "min-h-0 max-[880px]:row-start-3",
           )}
         >
           <div
+            ref={camera.grid}
             aria-hidden="true"
             className={cn(
               "pointer-events-none absolute inset-0 bg-[radial-gradient(color-mix(in_srgb,var(--muted)_17%,transparent)_1px,transparent_1.2px)] transition-opacity duration-300 motion-reduce:transition-none",
@@ -2601,12 +2888,18 @@ export default function Graph({
             }}
           />
           <svg
-            width="100%"
-            height="100%"
+            ref={camera.layer}
             role="group"
             aria-label="Interactive mind map"
-            className="relative block cursor-grab touch-none select-none active:cursor-grabbing"
-            style={{ fontFamily: mapFonts[mapFont].family }}
+            className="absolute block cursor-grab touch-none select-none active:cursor-grabbing"
+            style={{
+              fontFamily: mapFonts[mapFont].family,
+              inset: -overscan,
+              width: `calc(100% + ${2 * overscan}px)`,
+              height: `calc(100% + ${2 * overscan}px)`,
+              transformOrigin: `${overscan}px ${overscan}px`,
+              willChange: "transform",
+            }}
             onMouseDown={(e) => { clickCount.current = e.detail; }}
             onPointerDown={(e) => {
               clickCount.current = 0;
@@ -2619,10 +2912,10 @@ export default function Graph({
               if (emptyClicks.current < 2 || !canEdit || busy || packed || editorMode || pathMode || focus) return;
               emptyClicks.current = 0;
               stopGlide();
-              const rect = e.currentTarget.getBoundingClientRect();
+              const rect = e.currentTarget.parentElement!.getBoundingClientRect();
               void createConceptAt({
-                x: (e.clientX - rect.left - cam.x) / cam.k,
-                y: (e.clientY - rect.top - cam.y) / cam.k,
+                x: (e.clientX - rect.left - camRef.current.x) / camRef.current.k,
+                y: (e.clientY - rect.top - camRef.current.y) / camRef.current.k,
               });
             }}
             onPointerMove={gesture.update}
@@ -2686,107 +2979,10 @@ export default function Graph({
             </defs>
             <g
               key={focus || "map"}
-              transform={`translate(${cam.x} ${cam.y}) scale(${cam.k})`}
+              transform={cameraTransform(cam)}
               className="transition-opacity duration-300 ease-fluid starting:opacity-0"
             >
-              {!focus &&
-                display.containers.map((box) => {
-                  const center = gesture.position(box.id, box.center);
-                  const meaning = display.entityById.get(box.id)?.meaning ?? "concept";
-                  const style = appearance[meaning];
-                  const color = style.color ?? box.color;
-                  const d = box.depth;
-                  const isTop = d === 0;
-                  const rx = style.shape === "pill" ? 34 : isTop
-                    ? Math.min(64, box.height * 0.12)
-                    : Math.max(8, 26 - d * 5);
-                  const topPad = isTop ? 62 : d === 1 ? 42 : 34;
-                  const sidePad = style.tag !== "none" ? 84 : style.icon !== "none" ? 38 : 24;
-                  const maxByHeight = isTop ? 36 : Math.max(15, topPad * 0.54);
-                  const maxByWidth = Math.max(
-                    11,
-                    (box.width - sidePad * 2) /
-                      Math.max(
-                        estimateText(box.name, mapFont, isTop ? 650 : 600, 0.62, isTop ? 0 : 0.04),
-                        1,
-                      ),
-                  );
-                  const maxSize = Math.min(maxByHeight, maxByWidth);
-                  const minSize = Math.min(
-                    maxSize,
-                    isTop ? 22 : Math.max(11, 17 - d * 2),
-                  );
-                  const zoomedSize =
-                    (isTop ? 15 : Math.max(9.5, 12 - d * 1.1)) / cam.k;
-                  const labelSize = Math.min(
-                    maxSize,
-                    Math.max(minSize, zoomedSize),
-                  );
-                  const labelY =
-                    -box.height / 2 + (topPad + labelSize * 0.68) / 2;
-                  const isSelectedBox =
-                    selectedGroupId === box.id ||
-                    (pathMode && pathNodeSet.has(box.id));
-                  const isNeighborBox = neighbors.has(box.id);
-                  const moving = packMoving || preview?.moving.has(box.id);
-                  const outside = outsideFilter(meaning, connectionFilter);
-                  const boxDimmed = outside || (activeContainers !== null && !activeContainers.has(box.id));
-                  const boxOpacity = outside ? dimmedOpacity.node : boxDimmed ? dimmedOpacity.group : 1;
-                  return (
-                    <g
-                      key={box.id}
-                      className={cn(moving ? boxClassDragging : boxClass, boxDimmed && dimmedFilter)}
-                      style={{ transform: `translate(${center.x}px, ${center.y}px)` }}
-                      opacity={boxOpacity}
-                    >
-                      <path
-                        data-cluster={box.id}
-                        d={outline(box.width, box.height, rx, style.shape)}
-                        fill={color}
-                        fillOpacity={
-                          style.fill === "none" ? 0 : style.fill === "solid" ? .22 : isSelectedBox
-                            ? Math.min(0.18, 0.09 + d * 0.02)
-                            : Math.min(0.13, 0.04 + d * 0.018)
-                        }
-                        {...borderStroke(
-                          style.border,
-                          color,
-                          preview?.target === box.id ? "var(--mint)" : isSelectedBox || isNeighborBox ? color : undefined,
-                        )}
-                        strokeOpacity={
-                          preview?.target === box.id ? 1 : isSelectedBox
-                            ? 0.9
-                            : isNeighborBox
-                              ? 0.72
-                              : Math.min(0.6, 0.28 + d * 0.08)
-                        }
-                        strokeWidth={
-                          preview?.target === box.id ? 5 / cam.k : isSelectedBox
-                            ? 3.2
-                            : isNeighborBox
-                              ? 2.4
-                              : Math.max(0.9, 2.2 - d * 0.35)
-                        }
-                        className={moving ? "cursor-pointer" : boxRectClass}
-                      />
-                      <Decoration {...{style,meaning}} prefix="map" ink="var(--ink)" x={-box.width/2} y={-box.height/2} width={box.width} groupRadius={rx}/>
-                      <text
-                        textAnchor={isTop ? "middle" : "start"}
-                        x={isTop ? 0 : -box.width / 2 + sidePad}
-                        data-cluster={box.id}
-                        y={labelY}
-                        fill="var(--ink)"
-                        fillOpacity={isTop ? 0.96 : 0.88}
-                        fontSize={labelSize}
-                        fontWeight={isTop ? 650 : 600}
-                        letterSpacing={isTop ? undefined : "0.04em"}
-                        className="cursor-pointer"
-                      >
-                        {box.name}
-                      </text>
-                    </g>
-                  );
-                })}
+              {containers}
               {!focus && preview?.guides.length ? (
                 <g aria-hidden="true" className="pointer-events-none">
                   {preview.guides.map((guide) => {
@@ -2839,186 +3035,18 @@ export default function Graph({
                   })}
                 </g>
               ) : null}
-              {connectionLayers([...visible]
-                .sort((a, b) => {
-                  const aLit = pathMode
-                    ? pathEdgeIndex.has(a)
-                    : a.from === active || a.to === active;
-                  const bLit = pathMode
-                    ? pathEdgeIndex.has(b)
-                    : b.from === active || b.to === active;
-                  return Number(aLit) - Number(bLit);
-                })
-                .map((edge) => {
-                  const { from, to, label: verb, direction } = edge;
-                  const base = from + "|" + to + "|" + verb;
-                  const seen = edgeKeys.get(base) ?? 0;
-                  edgeKeys.set(base, seen + 1);
-                  const aBounds = focus
-                    ? coords.get(from)
-                      ? { center: coords.get(from)!, halfW: 111, halfH: 34 }
-                      : undefined
-                    : bounds(from);
-                  const bBounds = focus
-                    ? coords.get(to)
-                      ? { center: coords.get(to)!, halfW: 111, halfH: 34 }
-                      : undefined
-                    : bounds(to);
-                  if (!aBounds || !bBounds) return null;
-                  const a = aBounds.center;
-                  const b = bBounds.center;
-                  const stepNum = pathEdgeIndex.get(edge);
-                  const lit = pathMode
-                    ? stepNum !== undefined
-                    : questionHighlightOn
-                      ? questionNodeSet.has(from) && questionNodeSet.has(to)
-                      : from === active || to === active;
-                  const marker = lit ? "url(#lit)" : "url(#dim)";
-                  const caption = verb + " " + symbols[direction];
-                  const captionWidth = focus ? 15 * estimateText(caption, mapFont, 600, 8.2 / 15) + 18 : 0;
-                  const dx = b.x - a.x;
-                  const dy = b.y - a.y;
-                  const tA =
-                    1 /
-                    Math.max(
-                      Math.abs(dx) / Math.max(aBounds.halfW, 1),
-                      Math.abs(dy) / Math.max(aBounds.halfH, 1),
-                      0.001,
-                    );
-                  const tB =
-                    1 /
-                    Math.max(
-                      Math.abs(dx) / Math.max(bBounds.halfW, 1),
-                      Math.abs(dy) / Math.max(bBounds.halfH, 1),
-                      0.001,
-                    );
-                  const x = focus ? a.x + 111 : a.x + dx * tA;
-                  const y = focus ? a.y : a.y + dy * tA;
-                  const u = focus ? b.x - 111 : b.x - dx * tB;
-                  const v = focus ? b.y : b.y - dy * tB;
-                  const mx = (x + u) / 2;
-                  const my = (y + v) / 2;
-                  const linkIndex = focus ? display.related(focus).indexOf(edge) : -1;
-                  const fromEntity = display.entityById.get(from);
-                  const toEntity = display.entityById.get(to);
-                  const key = base + "#" + seen;
-                  return {
-                    line: (
-                      <g key={key} pointerEvents="none">
-                        <path
-                          d={
-                            focus
-                              ? `M${x} ${y} C${mx} ${y} ${mx} ${v} ${u} ${v}`
-                              : `M${x} ${y}L${u} ${v}`
-                          }
-                          fill="none"
-                          stroke={lit ? accent : "var(--muted)"}
-                          strokeWidth={
-                            stepNum !== undefined ? 2.4 : lit ? 1.45 : 0.8
-                          }
-                          vectorEffect="non-scaling-stroke"
-                          strokeDasharray={
-                            direction === "none" ? "6 5" : undefined
-                          }
-                          opacity={edgeOpacity({
-                            hidden: hideEdges,
-                            pathMode,
-                            tagOnly: !!tag && !selectedGroupId,
-                            lit,
-                            hasHighlight: !!active || questionHighlightOn,
-                            sameGroup: fromEntity?.groupId === toEntity?.groupId,
-                          })}
-                          markerStart={direction === "both" ? marker : undefined}
-                          markerEnd={direction === "none" ? undefined : marker}
-                          className="transition-[opacity,stroke,stroke-width] duration-300 ease-fluid starting:opacity-0"
-                        />
-                        {stepNum !== undefined && !focus && (
-                          <g transform={`translate(${mx} ${my})`} className="transition-opacity duration-300 starting:opacity-0">
-                            <circle
-                              r={Math.min(28, Math.max(14, 12 / cam.k))}
-                              fill="var(--plane)"
-                              stroke="var(--mint)"
-                              strokeWidth={Math.min(4, Math.max(2, 2 / cam.k))}
-                            />
-                            <text
-                              textAnchor="middle"
-                              dominantBaseline="central"
-                              fontSize={Math.min(26, Math.max(13, 12 / cam.k))}
-                              fontWeight="700"
-                              fill="var(--mint)"
-                            >
-                              {stepNum}
-                            </text>
-                          </g>
-                        )}
-                      </g>
-                    ),
-                    label: focus && (
-                      <g
-                        key={key}
-                        transform={`translate(${mx} ${my})`}
-                        data-link={linkIndex}
-                        pointerEvents={hideEdges ? "none" : "all"}
-                        opacity={hideEdges ? 0 : 1}
-                        aria-hidden={hideEdges || undefined}
-                        role="button"
-                        tabIndex={hideEdges ? -1 : 0}
-                        className={cn(
-                          "group/link outline-none transition-opacity duration-300 ease-fluid",
-                          hideEdges ? "pointer-events-none" : "cursor-pointer",
-                        )}
-                        aria-label={
-                          "Explain " +
-                          (fromEntity?.name ?? from) +
-                          " " +
-                          verb +
-                          " " +
-                          (toEntity?.name ?? to)
-                        }
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            explain(linkIndex);
-                          }
-                        }}
-                      >
-                        <rect
-                          x={-captionWidth / 2}
-                          y="-14"
-                          stroke={accent}
-                          strokeWidth="1.5"
-                          width={captionWidth}
-                          height="28"
-                          rx="8"
-                          fill="var(--plane)"
-                          className="transition-[stroke-width] duration-150 group-hover/link:[stroke-width:3] group-focus-visible/link:[stroke-width:3]"
-                        />
-                        <text
-                          textAnchor="middle"
-                          y="5"
-                          fontSize="15"
-                          fill="var(--ink)"
-                          fontWeight="600"
-                        >
-                          {caption}
-                        </text>
-                      </g>
-                    ),
-                  };
-                }))}
+              {connections}
               {(focus ? [...display.entityById.values()] : display.concepts).map((c) => {
                 const point = coords.get(c.id);
                 if (!point) return null;
                 const p = gesture.position(c.id, point);
-                if (
-                  surface &&
-                  (cam.x + (p.x + 111) * cam.k < 0 ||
-                    cam.x + (p.x - 111) * cam.k > size.w ||
-                    cam.y + (p.y + 34) * cam.k < 0 ||
-                    cam.y + (p.y - 34) * cam.k > size.h)
-                ) {
-                  return null;
-                }
+                const x = cam.x + p.x * cam.k;
+                const y = cam.y + p.y * cam.k;
+                const outsideBy = Math.max(
+                  Math.max(-x, x - size.w) - 111 * cam.k,
+                  Math.max(-y, y - size.h) - 34 * cam.k,
+                );
+                if (surface && outsideBy > overscan) return null;
                 const isPathEndpoint =
                   pathMode &&
                   (c.id === pathFrom ||
@@ -3057,7 +3085,8 @@ export default function Graph({
                     onPointerEnter={() => peek(c.id)}
                     onPointerLeave={() => peek("")}
                     role="button"
-                    tabIndex={0}
+                    tabIndex={outsideBy > 0 ? -1 : 0}
+                    aria-hidden={outsideBy > 0 || undefined}
                     aria-label={c.name}
                     opacity={opacity}
                     aria-pressed={!pathMode && !tag && (c.id === chosen || c.id === second)}
@@ -3081,6 +3110,7 @@ export default function Graph({
           <AnimatePresence>
             {hovered && hoveredPoint && !preview && (
               <motion.div
+                ref={camera.tooltip}
                 key={hovered.id}
                 aria-hidden="true"
                 initial={{ opacity: 0, y: 4, scale: 0.97 }}
@@ -3199,7 +3229,7 @@ export default function Graph({
                         : overview(group)
                 }
               >
-                {Math.round(cam.k * 100)}%
+                <span ref={camera.percentage}>{Math.round(cam.k * 100) + "%"}</span>
               </button>
             </Tooltip>
             <IconButton icon={ZoomInIcon} label="Zoom in" variant="ghost" onClick={() => zoomStep(1.28)} />

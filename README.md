@@ -66,4 +66,10 @@ npm run dev
 - `npm run validate -- <slug> [--check-urls]` — validate a specific dataset by slug or path
 - `npx tsx scripts/<name>.test.ts` — run one of the test files in `scripts/`
 
+### Measuring map responsiveness
+
+The app loads the ELK layout engine only when opening a map that needs automatic layout. Pan and zoom move a padded SVG immediately. React refreshes visible nodes, label sizes and arrows as the view moves beyond the padding, changes scale substantially or comes to rest.
+
+With the demo freshly loaded in an isolated Playwright CLI session, run `playwright-cli run-code --filename=scripts/benchmark-camera.js` in that session. Use the same browser, viewport and build for both runs. The script alternates small wheel events, discards six warmups, measures 60 updates and checks for zoom drift. It reports time to update the DOM transform and time between animation frames in milliseconds. Neither measures physical display latency.
+
 Set `KG_DATA_DIR` to a temporary folder to run the app without touching your own maps. Coding agents should follow [AGENTS.md](AGENTS.md).

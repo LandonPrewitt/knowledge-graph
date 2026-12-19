@@ -18,7 +18,7 @@ type Event = PointerEvent<SVGSVGElement>;
 
 export function useMapDrag(
   model: GraphModel, bundle: DatasetBundle, enabled: boolean,
-  cam: Camera, pan: (cam: Camera) => void,
+  camera: { current: Camera }, pan: (cam: Camera) => void,
   save: (bundle: DatasetBundle) => Promise<unknown>,
 ) {
   const drag = useRef<Gesture | null>(null);
@@ -29,7 +29,7 @@ export function useMapDrag(
     const node = (e.target as Element).closest("[data-concept],[data-cluster]");
     const id = enabled && node ? node.getAttribute("data-concept") ?? node.getAttribute("data-cluster") : null;
     drag.current = {
-      pointer: e.pointerId, start: { x: e.clientX, y: e.clientY }, cam, moved: false,
+      pointer: e.pointerId, start: { x: e.clientX, y: e.clientY }, cam: camera.current, moved: false,
       id: id ?? undefined, moving: id ? members(model, id) : new Set(),
     };
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -45,7 +45,8 @@ export function useMapDrag(
       pan({ ...d.cam, x: d.cam.x + x, y: d.cam.y + y });
       return;
     }
-    const rect = e.currentTarget.getBoundingClientRect();
+    const cam = camera.current;
+    const rect = e.currentTarget.parentElement!.getBoundingClientRect();
     const pointer = {
       x: (e.clientX - rect.left - cam.x) / cam.k,
       y: (e.clientY - rect.top - cam.y) / cam.k,

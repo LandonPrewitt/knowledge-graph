@@ -1,6 +1,5 @@
 import type { NodeMeaning } from "../schema";
 import { manualContainers } from "./spatial";
-import { computeAutoLayout } from "./autoLayout";
 import type {
   Attachment,
   Chapter,
@@ -559,6 +558,7 @@ export async function buildGraphModelWithLayout(
   const mode = bundle.layout?.mode ?? "auto";
   if (mode !== "auto") return base;
 
+  const { computeAutoLayout } = await import("./autoLayout");
   const { points, containers: rawContainers } = await computeAutoLayout(bundle);
   const mergedPoints = new Map(base.points);
   for (const [id, pt] of points.entries()) {
