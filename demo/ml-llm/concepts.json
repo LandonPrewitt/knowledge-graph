@@ -10,7 +10,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Dataset — Google ML Glossary",
+          "title": "Dataset \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#data-set-or-dataset"
@@ -39,7 +39,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Features — Google ML Glossary",
+          "title": "Features \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#feature"
@@ -64,11 +64,11 @@
       "aliases": [],
       "groupId": "data-tasks",
       "subgroupId": "data-essentials",
-      "definition": "Target values attached to examples. A label can be a category like “spam” or a number like the actual selling price of a house.",
+      "definition": "Target values attached to examples. A label can be a category like \u201cspam\u201d or a number like the actual selling price of a house.",
       "sources": [
         {
           "status": "verified",
-          "title": "Labels — Google ML Glossary",
+          "title": "Labels \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#label"
@@ -97,7 +97,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Supervised learning — Google ML Glossary",
+          "title": "Supervised learning \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#supervised-machine-learning"
@@ -126,7 +126,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Classification — Google ML Glossary",
+          "title": "Classification \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#classification-model"
@@ -155,7 +155,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Regression — Google ML Glossary",
+          "title": "Regression \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#regression-model"
@@ -184,7 +184,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Unsupervised learning — Google ML Glossary",
+          "title": "Unsupervised learning \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#unsupervised-machine-learning"
@@ -213,7 +213,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Clustering — Google ML Glossary",
+          "title": "Clustering \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#clustering"
@@ -242,7 +242,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Self-supervision — Google ML Glossary",
+          "title": "Self-supervision \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#self-supervised-learning"
@@ -271,7 +271,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Data cleaning — Google",
+          "title": "Data cleaning \u2014 Google",
           "publisher": "Google",
           "kind": "documentation",
           "url": "https://developers.google.com/machine-learning/crash-course/numerical-data/scrubbing"
@@ -300,7 +300,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Machine learning — Google ML Glossary",
+          "title": "Machine learning \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#machine-learning"
@@ -329,7 +329,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Neural network — Google ML Glossary",
+          "title": "Neural network \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#neural-network"
@@ -358,7 +358,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Weights — Google ML Glossary",
+          "title": "Weights \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#weight"
@@ -370,7 +370,7 @@
       "qa": [
         {
           "prompt": "What does one weight do?",
-          "answer": "A weight multiplies one input signal before it is combined with others. A negative weight reverses the contribution’s sign. A zero weight removes that direct contribution.",
+          "answer": "A weight multiplies one input signal before it is combined with others. A negative weight reverses the contribution\u2019s sign. A zero weight removes that direct contribution.",
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
@@ -387,7 +387,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Loss — Google ML Glossary",
+          "title": "Loss \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#loss"
@@ -416,7 +416,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Cross-entropy — Google ML Glossary",
+          "title": "Cross-entropy \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#cross-entropy"
@@ -446,7 +446,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Backpropagation — Google ML Glossary",
+          "title": "Backpropagation \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#backpropagation"
@@ -475,7 +475,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Gradient — Google ML Glossary",
+          "title": "Gradient \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#gradient"
@@ -504,7 +504,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Gradient descent — Google ML Glossary",
+          "title": "Gradient descent \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#gradient-descent"
@@ -529,11 +529,11 @@
       "aliases": [],
       "groupId": "learning-math",
       "subgroupId": "updates",
-      "definition": "A training setting that multiplies the optimizer’s proposed update. A very small rate slows progress, while a very large one can overshoot useful solutions.",
+      "definition": "A training setting that multiplies the optimizer\u2019s proposed update. A very small rate slows progress, while a very large one can overshoot useful solutions.",
       "sources": [
         {
           "status": "verified",
-          "title": "Learning rate — Google ML Glossary",
+          "title": "Learning rate \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#learning-rate"
@@ -562,7 +562,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "AdamW — PyTorch",
+          "title": "AdamW \u2014 PyTorch",
           "publisher": "PyTorch",
           "kind": "documentation",
           "url": "https://docs.pytorch.org/docs/stable/generated/torch.optim.AdamW.html"
@@ -591,7 +591,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Batch — Google ML Glossary",
+          "title": "Batch \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#batch"
@@ -621,7 +621,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Epoch — Google ML Glossary",
+          "title": "Epoch \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#epoch"
@@ -650,7 +650,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Tokenization — Google ML Glossary",
+          "title": "Tokenization \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#tokenizer"
@@ -662,7 +662,7 @@
       "qa": [
         {
           "prompt": "Does tokenization understand meaning?",
-          "answer": "Its immediate job is to encode text as IDs using consistent rules. Representations that reflect meaning are learned through the model’s subsequent calculations.",
+          "answer": "Its immediate job is to encode text as IDs using consistent rules. Representations that reflect meaning are learned through the model\u2019s subsequent calculations.",
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
@@ -675,11 +675,11 @@
       "aliases": [],
       "groupId": "text-meaning",
       "subgroupId": "text-units",
-      "definition": "Individual units in a model’s input or output sequence. A token ID can represent a word, a fragment, a byte, punctuation or a special instruction like end of text.",
+      "definition": "Individual units in a model\u2019s input or output sequence. A token ID can represent a word, a fragment, a byte, punctuation or a special instruction like end of text.",
       "sources": [
         {
           "status": "verified",
-          "title": "Tokens — Google ML Glossary",
+          "title": "Tokens \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#token"
@@ -708,7 +708,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Vocabulary — Hugging Face",
+          "title": "Vocabulary \u2014 Hugging Face",
           "publisher": "Hugging Face",
           "kind": "documentation",
           "url": "https://huggingface.co/docs/tokenizers/api/tokenizer"
@@ -737,7 +737,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Embeddings — Google ML Glossary",
+          "title": "Embeddings \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#embedding-vector"
@@ -766,7 +766,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Vector — Google ML Glossary",
+          "title": "Vector \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#vector"
@@ -791,11 +791,11 @@
       "aliases": [],
       "groupId": "text-meaning",
       "subgroupId": "meaning-retrieval",
-      "definition": "The dot product of two nonzero vectors divided by the product of their lengths. It measures alignment from −1 for opposite directions to 1 for the same direction.",
+      "definition": "The dot product of two nonzero vectors divided by the product of their lengths. It measures alignment from \u22121 for opposite directions to 1 for the same direction.",
       "sources": [
         {
           "status": "verified",
-          "title": "Cosine similarity — scikit-learn",
+          "title": "Cosine similarity \u2014 scikit-learn",
           "publisher": "scikit-learn",
           "kind": "documentation",
           "url": "https://scikit-learn.org/stable/modules/generated/sklearn.metrics.pairwise.cosine_similarity.html"
@@ -824,7 +824,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Semantic search — SentenceTransformers",
+          "title": "Semantic search \u2014 SentenceTransformers",
           "publisher": "SentenceTransformers",
           "kind": "documentation",
           "url": "https://www.sbert.net/examples/sentence_transformer/applications/semantic-search/README.html"
@@ -853,7 +853,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Position encoding — Google ML Glossary",
+          "title": "Position encoding \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#positional-encoding"
@@ -882,7 +882,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Context window — Google ML Glossary",
+          "title": "Context window \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#context-window"
@@ -911,7 +911,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Transformer — Google ML Glossary",
+          "title": "Transformer \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#transformer"
@@ -940,7 +940,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Attention — Original paper",
+          "title": "Attention \u2014 Original paper",
           "publisher": "arXiv",
           "kind": "paper",
           "url": "https://arxiv.org/abs/1706.03762"
@@ -965,11 +965,11 @@
       "aliases": [],
       "groupId": "model-architecture",
       "subgroupId": "matching-content",
-      "definition": "In attention, a vector computed from the representation at the position requesting information. Its match with other positions’ keys determines how much attention they get.",
+      "definition": "In attention, a vector computed from the representation at the position requesting information. Its match with other positions\u2019 keys determines how much attention they get.",
       "sources": [
         {
           "status": "verified",
-          "title": "Query — Original paper",
+          "title": "Query \u2014 Original paper",
           "publisher": "arXiv",
           "kind": "paper",
           "url": "https://arxiv.org/abs/1706.03762"
@@ -998,7 +998,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Key — Original paper",
+          "title": "Key \u2014 Original paper",
           "publisher": "arXiv",
           "kind": "paper",
           "url": "https://arxiv.org/abs/1706.03762"
@@ -1023,11 +1023,11 @@
       "aliases": [],
       "groupId": "model-architecture",
       "subgroupId": "matching-content",
-      "definition": "In attention, a vector containing information to pass from a source position. The output is a weighted sum of these vectors, with weights determined by query–key matches.",
+      "definition": "In attention, a vector containing information to pass from a source position. The output is a weighted sum of these vectors, with weights determined by query\u2013key matches.",
       "sources": [
         {
           "status": "verified",
-          "title": "Value — Original paper",
+          "title": "Value \u2014 Original paper",
           "publisher": "arXiv",
           "kind": "paper",
           "url": "https://arxiv.org/abs/1706.03762"
@@ -1056,7 +1056,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Causal mask — Original paper",
+          "title": "Causal mask \u2014 Original paper",
           "publisher": "arXiv",
           "kind": "paper",
           "url": "https://arxiv.org/abs/1706.03762"
@@ -1085,7 +1085,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Feed-forward layer — Original paper",
+          "title": "Feed-forward layer \u2014 Original paper",
           "publisher": "arXiv",
           "kind": "paper",
           "url": "https://arxiv.org/abs/1706.03762"
@@ -1110,11 +1110,11 @@
       "aliases": [],
       "groupId": "model-architecture",
       "subgroupId": "transformer-blocks",
-      "definition": "A shortcut that adds a block’s input to its transformed output. A block can learn a correction to the existing representation while keeping a direct path for signals and gradients.",
+      "definition": "A shortcut that adds a block\u2019s input to its transformed output. A block can learn a correction to the existing representation while keeping a direct path for signals and gradients.",
       "sources": [
         {
           "status": "verified",
-          "title": "Residual connection — Original paper",
+          "title": "Residual connection \u2014 Original paper",
           "publisher": "arXiv",
           "kind": "paper",
           "url": "https://arxiv.org/abs/1706.03762"
@@ -1143,7 +1143,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Mixture of experts — Original paper",
+          "title": "Mixture of experts \u2014 Original paper",
           "publisher": "arXiv",
           "kind": "paper",
           "url": "https://arxiv.org/abs/1701.06538"
@@ -1160,7 +1160,7 @@
         },
         {
           "prompt": "Does an MoE model only need the active experts in memory, or must the entire model still be loaded?",
-          "answer": "The entire model—all experts plus shared layers—still needs to be loaded in memory for normal-speed inference, because the router selects different experts for every individual token at every layer. MoE saves compute (FLOPs) and speeds up generation rather than shrinking memory. Overflow experts can be offloaded to slower CPU RAM or SSD, at the cost of slower generation.",
+          "answer": "The entire model\u2014all experts plus shared layers\u2014still needs to be loaded in memory for normal-speed inference, because the router selects different experts for every individual token at every layer. MoE saves compute (FLOPs) and speeds up generation rather than shrinking memory. Overflow experts can be offloaded to slower CPU RAM or SSD, at the cost of slower generation.",
           "createdAt": "2026-12-14T07:55:52.061Z"
         }
       ],
@@ -1173,11 +1173,11 @@
       "aliases": [],
       "groupId": "model-architecture",
       "subgroupId": "expert-routing",
-      "definition": "A learned scoring function in a mixture of experts. It uses a token’s current representation to select experts and usually assigns weights to their outputs.",
+      "definition": "A learned scoring function in a mixture of experts. It uses a token\u2019s current representation to select experts and usually assigns weights to their outputs.",
       "sources": [
         {
           "status": "verified",
-          "title": "Router — Original paper",
+          "title": "Router \u2014 Original paper",
           "publisher": "arXiv",
           "kind": "paper",
           "url": "https://arxiv.org/abs/1701.06538"
@@ -1206,7 +1206,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Grouped-query attention — Original paper",
+          "title": "Grouped-query attention \u2014 Original paper",
           "publisher": "arXiv",
           "kind": "paper",
           "url": "https://arxiv.org/abs/2305.13245"
@@ -1235,7 +1235,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "LLM — Google ML Glossary",
+          "title": "LLM \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#large-language-model"
@@ -1265,7 +1265,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Pretraining — Google ML Glossary",
+          "title": "Pretraining \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#pre-training"
@@ -1294,7 +1294,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Next-token prediction — Google ML Glossary",
+          "title": "Next-token prediction \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#causal-language-model"
@@ -1323,7 +1323,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Logits — Google ML Glossary",
+          "title": "Logits \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#logits"
@@ -1352,7 +1352,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Softmax — Google ML Glossary",
+          "title": "Softmax \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#softmax"
@@ -1382,7 +1382,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Temperature — Google ML Glossary",
+          "title": "Temperature \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#temperature"
@@ -1407,11 +1407,11 @@
       "aliases": [],
       "groupId": "language-generation",
       "subgroupId": "decoding",
-      "definition": "A random draw from a probability distribution. If “blue” has probability 0.7, it should be chosen about 70% of the time over many independent draws from that same distribution.",
+      "definition": "A random draw from a probability distribution. If \u201cblue\u201d has probability 0.7, it should be chosen about 70% of the time over many independent draws from that same distribution.",
       "sources": [
         {
           "status": "verified",
-          "title": "Sampling — Hugging Face",
+          "title": "Sampling \u2014 Hugging Face",
           "publisher": "Hugging Face",
           "kind": "documentation",
           "url": "https://huggingface.co/docs/transformers/generation_strategies"
@@ -1440,7 +1440,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Top-p sampling — Original paper",
+          "title": "Top-p sampling \u2014 Original paper",
           "publisher": "arXiv",
           "kind": "paper",
           "url": "https://arxiv.org/abs/1904.09751"
@@ -1469,7 +1469,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Greedy decoding — Hugging Face",
+          "title": "Greedy decoding \u2014 Hugging Face",
           "publisher": "Hugging Face",
           "kind": "documentation",
           "url": "https://huggingface.co/docs/transformers/generation_strategies"
@@ -1498,7 +1498,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Inference — Google ML Glossary",
+          "title": "Inference \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#inference"
@@ -1527,7 +1527,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Fine-tuning — Google ML Glossary",
+          "title": "Fine-tuning \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#fine-tuning"
@@ -1556,7 +1556,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Instruction tuning — Google ML Glossary",
+          "title": "Instruction tuning \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#instruction-tuning"
@@ -1585,7 +1585,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "LoRA — Google ML Glossary",
+          "title": "LoRA \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#low-rank-adaptability-lora"
@@ -1614,7 +1614,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "QLoRA — Original paper",
+          "title": "QLoRA \u2014 Original paper",
           "publisher": "arXiv",
           "kind": "paper",
           "url": "https://arxiv.org/abs/2305.14314"
@@ -1639,11 +1639,11 @@
       "aliases": [],
       "groupId": "model-refinement",
       "subgroupId": "adaptation",
-      "definition": "Training a student to reproduce a teacher’s behavior. The student can learn from output probabilities, complete generated answers or intermediate representations. A smaller student may cost less to run.",
+      "definition": "Training a student to reproduce a teacher\u2019s behavior. The student can learn from output probabilities, complete generated answers or intermediate representations. A smaller student may cost less to run.",
       "sources": [
         {
           "status": "verified",
-          "title": "Distillation — Google ML Glossary",
+          "title": "Distillation \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#distillation"
@@ -1673,7 +1673,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Preference data — Original paper",
+          "title": "Preference data \u2014 Original paper",
           "publisher": "arXiv",
           "kind": "paper",
           "url": "https://arxiv.org/abs/2305.18290"
@@ -1702,7 +1702,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Reward model — Original paper",
+          "title": "Reward model \u2014 Original paper",
           "publisher": "arXiv",
           "kind": "paper",
           "url": "https://arxiv.org/abs/2203.02155"
@@ -1731,7 +1731,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Reinforcement learning — Google ML Glossary",
+          "title": "Reinforcement learning \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#reinforcement-learning-rl"
@@ -1760,7 +1760,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "RLHF — Google ML Glossary",
+          "title": "RLHF \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#reinforcement-learning-from-human-feedback-rlhf"
@@ -1790,7 +1790,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "DPO — Original paper",
+          "title": "DPO \u2014 Original paper",
           "publisher": "arXiv",
           "kind": "paper",
           "url": "https://arxiv.org/abs/2305.18290"
@@ -1820,7 +1820,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "GRPO — Original paper",
+          "title": "GRPO \u2014 Original paper",
           "publisher": "arXiv",
           "kind": "paper",
           "url": "https://arxiv.org/abs/2402.03300"
@@ -1849,7 +1849,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Verifier — Original paper",
+          "title": "Verifier \u2014 Original paper",
           "publisher": "arXiv",
           "kind": "paper",
           "url": "https://arxiv.org/abs/2110.14168"
@@ -1878,7 +1878,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Quantization — Google ML Glossary",
+          "title": "Quantization \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#quantization"
@@ -1907,7 +1907,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Pruning — PyTorch",
+          "title": "Pruning \u2014 PyTorch",
           "publisher": "PyTorch",
           "kind": "documentation",
           "url": "https://docs.pytorch.org/tutorials/intermediate/pruning_tutorial.html"
@@ -1932,11 +1932,11 @@
       "aliases": [],
       "groupId": "efficiency-memory",
       "subgroupId": "compression",
-      "definition": "Here, the bytes needed to store a model’s parameters. An 8-billion-parameter model at two bytes per parameter needs about 16 GB for raw weights, before temporary working memory.",
+      "definition": "Here, the bytes needed to store a model\u2019s parameters. An 8-billion-parameter model at two bytes per parameter needs about 16 GB for raw weights, before temporary working memory.",
       "sources": [
         {
           "status": "verified",
-          "title": "Model size — Hugging Face",
+          "title": "Model size \u2014 Hugging Face",
           "publisher": "Hugging Face",
           "kind": "documentation",
           "url": "https://huggingface.co/docs/transformers/model_memory_anatomy"
@@ -1961,11 +1961,11 @@
       "aliases": [],
       "groupId": "efficiency-memory",
       "subgroupId": "attention-efficiency",
-      "definition": "A key–value cache retains the key and value vectors computed for earlier tokens at each attention layer. During generation, new queries reuse them instead of recomputing past projections.",
+      "definition": "A key\u2013value cache retains the key and value vectors computed for earlier tokens at each attention layer. During generation, new queries reuse them instead of recomputing past projections.",
       "sources": [
         {
           "status": "verified",
-          "title": "KV cache — Hugging Face",
+          "title": "KV cache \u2014 Hugging Face",
           "publisher": "Hugging Face",
           "kind": "documentation",
           "url": "https://huggingface.co/docs/transformers/cache_explanation"
@@ -1994,7 +1994,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Cache quantization — Original paper",
+          "title": "Cache quantization \u2014 Original paper",
           "publisher": "arXiv",
           "kind": "paper",
           "url": "https://arxiv.org/abs/2402.02750"
@@ -2024,7 +2024,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "FlashAttention — Original paper",
+          "title": "FlashAttention \u2014 Original paper",
           "publisher": "arXiv",
           "kind": "paper",
           "url": "https://arxiv.org/abs/2205.14135"
@@ -2053,7 +2053,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Speculative decoding — Original paper",
+          "title": "Speculative decoding \u2014 Original paper",
           "publisher": "arXiv",
           "kind": "paper",
           "url": "https://arxiv.org/abs/2211.17192"
@@ -2083,7 +2083,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Batching — Hugging Face",
+          "title": "Batching \u2014 Hugging Face",
           "publisher": "Hugging Face",
           "kind": "documentation",
           "url": "https://huggingface.co/docs/transformers/continuous_batching"
@@ -2112,7 +2112,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Throughput — NVIDIA",
+          "title": "Throughput \u2014 NVIDIA",
           "publisher": "NVIDIA",
           "kind": "documentation",
           "url": "https://docs.nvidia.com/nim/benchmarking/llm/latest/metrics.html"
@@ -2141,7 +2141,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Latency — Google ML Glossary",
+          "title": "Latency \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#latency"
@@ -2170,7 +2170,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "GPU memory — Hugging Face",
+          "title": "GPU memory \u2014 Hugging Face",
           "publisher": "Hugging Face",
           "kind": "documentation",
           "url": "https://huggingface.co/docs/transformers/model_memory_anatomy"
@@ -2182,7 +2182,7 @@
       "qa": [
         {
           "prompt": "What occupies memory besides weights?",
-          "answer": "Intermediate results, temporary workspaces and stored attention history take space during inference. Training often adds gradients and the optimizer’s running statistics.",
+          "answer": "Intermediate results, temporary workspaces and stored attention history take space during inference. Training often adds gradients and the optimizer\u2019s running statistics.",
           "createdAt": "2026-12-13T18:00:00.000Z"
         }
       ],
@@ -2199,7 +2199,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Evaluation — Google ML Glossary",
+          "title": "Evaluation \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#evaluation"
@@ -2228,7 +2228,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Validation set — Google ML Glossary",
+          "title": "Validation set \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#validation-set"
@@ -2257,7 +2257,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Test set — Google ML Glossary",
+          "title": "Test set \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#test-set"
@@ -2286,7 +2286,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Generalization — Google ML Glossary",
+          "title": "Generalization \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#generalization"
@@ -2315,7 +2315,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Overfitting — Google ML Glossary",
+          "title": "Overfitting \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#overfitting"
@@ -2344,7 +2344,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Regularization — Google ML Glossary",
+          "title": "Regularization \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#regularization"
@@ -2373,7 +2373,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Dropout — Google ML Glossary",
+          "title": "Dropout \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#dropout-regularization"
@@ -2402,7 +2402,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Accuracy — Google ML Glossary",
+          "title": "Accuracy \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#accuracy"
@@ -2431,7 +2431,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Perplexity — Google ML Glossary",
+          "title": "Perplexity \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#perplexity"
@@ -2460,7 +2460,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Hallucination — Google ML Glossary",
+          "title": "Hallucination \u2014 Google ML Glossary",
           "publisher": "Google",
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#hallucination"
@@ -2489,7 +2489,7 @@
       "sources": [
         {
           "status": "verified",
-          "title": "Benchmark — MLCommons",
+          "title": "Benchmark \u2014 MLCommons",
           "publisher": "MLCommons",
           "kind": "standard",
           "url": "https://mlcommons.org/benchmarks/inference-datacenter/"
@@ -2839,7 +2839,7 @@
       "id": "cai-study",
       "name": "Constitutional AI study",
       "meaning": "thing",
-      "definition": "Anthropic’s 2022 experiment trained assistants to revise harmful answers, then used AI comparisons guided by principles to train a preference model.",
+      "definition": "Anthropic\u2019s 2022 experiment trained assistants to revise harmful answers, then used AI comparisons guided by principles to train a preference model.",
       "sources": [
         {
           "status": "verified",
@@ -2897,7 +2897,7 @@
       "id": "dolma",
       "name": "Dolma",
       "meaning": "thing",
-      "definition": "Ai2’s open pretraining corpus combines web pages, scientific papers, code and other sources into roughly three trillion tokens.",
+      "definition": "Ai2\u2019s open pretraining corpus combines web pages, scientific papers, code and other sources into roughly three trillion tokens.",
       "sources": [
         {
           "status": "verified",
@@ -3044,7 +3044,7 @@
       "id": "humaneval",
       "name": "HumanEval",
       "meaning": "thing",
-      "definition": "OpenAI’s set of 164 handwritten Python programming problems. Unit tests check whether generated functions behave as specified.",
+      "definition": "OpenAI\u2019s set of 164 handwritten Python programming problems. Unit tests check whether generated functions behave as specified.",
       "sources": [
         {
           "status": "verified",
@@ -3128,6 +3128,30 @@
       "aliases": [],
       "groupId": "research-practice",
       "subgroupId": "benchmark-suites"
+    },
+    {
+      "id": "activation-clipping",
+      "meaning": "concept",
+      "name": "Activation clipping",
+      "aliases": [],
+      "groupId": "efficiency-memory",
+      "definition": "",
+      "qa": [],
+      "notes": [],
+      "sources": [],
+      "parentTags": []
+    },
+    {
+      "id": "gguf",
+      "meaning": "thing",
+      "name": "GGUF",
+      "aliases": [],
+      "groupId": "model-research",
+      "definition": "",
+      "qa": [],
+      "notes": [],
+      "sources": [],
+      "parentTags": []
     }
   ]
 }

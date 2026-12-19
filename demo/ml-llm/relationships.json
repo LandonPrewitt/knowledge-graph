@@ -54,14 +54,14 @@
       "to": "classification",
       "direction": "one",
       "label": "feed",
-      "explanation": "A spam filter might use the sender’s domain and the frequency of certain words. It combines those clues to estimate which category fits."
+      "explanation": "A spam filter might use the sender\u2019s domain and the frequency of certain words. It combines those clues to estimate which category fits."
     },
     {
       "from": "features",
       "to": "regression",
       "direction": "one",
       "label": "feed",
-      "explanation": "An estimate of a home’s value can depend on area and location. Changes in those inputs can shift the predicted price by a numerical amount."
+      "explanation": "An estimate of a home\u2019s value can depend on area and location. Changes in those inputs can shift the predicted price by a numerical amount."
     },
     {
       "from": "supervised-learning",
@@ -96,7 +96,7 @@
       "to": "self-supervision",
       "direction": "one",
       "label": "supplies examples for",
-      "explanation": "Raw text provides both sides of a learning example. From “a cat sleeps,” the system can construct “a cat” as the prompt and “sleeps” as its target."
+      "explanation": "Raw text provides both sides of a learning example. From \u201ca cat sleeps,\u201d the system can construct \u201ca cat\u201d as the prompt and \u201csleeps\u201d as its target."
     },
     {
       "from": "machine-learning",
@@ -222,7 +222,7 @@
       "to": "tokens",
       "direction": "one",
       "label": "produces",
-      "explanation": "A tokenizer applies its learned or fixed splitting rules to text. “Playing” could be one piece or split into “play” and “ing,” depending on the tokenizer."
+      "explanation": "A tokenizer applies its learned or fixed splitting rules to text. \u201cPlaying\u201d could be one piece or split into \u201cplay\u201d and \u201cing,\u201d depending on the tokenizer."
     },
     {
       "from": "vocabulary",
@@ -264,14 +264,14 @@
       "to": "semantic-search",
       "direction": "one",
       "label": "support",
-      "explanation": "Training on related texts can bring paraphrases close together. A search for “repair a bike” can then retrieve a passage that says “fix a bicycle.”"
+      "explanation": "Training on related texts can bring paraphrases close together. A search for \u201crepair a bike\u201d can then retrieve a passage that says \u201cfix a bicycle.\u201d"
     },
     {
       "from": "position-encoding",
       "to": "transformer",
       "direction": "one",
       "label": "adds order information to",
-      "explanation": "The same words in a different order can reverse a meaning. Position signals help a transformer distinguish “cats chase dogs” from “dogs chase cats.”"
+      "explanation": "The same words in a different order can reverse a meaning. Position signals help a transformer distinguish \u201ccats chase dogs\u201d from \u201cdogs chase cats.\u201d"
     },
     {
       "from": "context-window",
@@ -299,7 +299,7 @@
       "to": "attention",
       "direction": "one",
       "label": "uses",
-      "explanation": "Attention lets information move between positions. While processing “it” in a sentence, a head may draw information from a noun mentioned earlier."
+      "explanation": "Attention lets information move between positions. While processing \u201cit\u201d in a sentence, a head may draw information from a noun mentioned earlier."
     },
     {
       "from": "query",
@@ -376,7 +376,7 @@
       "to": "kv-cache",
       "direction": "one",
       "label": "can shrink the",
-      "explanation": "With 32 query heads and 8 key–value heads, four queries share each stored pair. At fixed head width, layers and precision the raw cache is one quarter of a 32-pair design."
+      "explanation": "With 32 query heads and 8 key\u2013value heads, four queries share each stored pair. At fixed head width, layers and precision the raw cache is one quarter of a 32-pair design."
     },
     {
       "from": "attention",
@@ -390,7 +390,7 @@
       "to": "llm",
       "direction": "one",
       "label": "commonly powers an",
-      "explanation": "Many generative language models stack transformer decoder blocks. The last block’s representation is converted into scores for the vocabulary."
+      "explanation": "Many generative language models stack transformer decoder blocks. The last block\u2019s representation is converted into scores for the vocabulary."
     },
     {
       "from": "pretraining",
@@ -551,7 +551,7 @@
       "to": "logits",
       "direction": "one",
       "label": "can use teacher",
-      "explanation": "A teacher’s scores can be softened into probabilities. Matching this distribution communicates which alternatives were plausible, even when the winning answer was obvious."
+      "explanation": "A teacher\u2019s scores can be softened into probabilities. Matching this distribution communicates which alternatives were plausible, even when the winning answer was obvious."
     },
     {
       "from": "distillation",
@@ -572,7 +572,7 @@
       "to": "dpo",
       "direction": "one",
       "label": "feeds",
-      "explanation": "Each comparison specifies which reply to favor. DPO increases the chosen reply’s relative likelihood against the rejected reply, accounting for the reference model’s original preferences."
+      "explanation": "Each comparison specifies which reply to favor. DPO increases the chosen reply\u2019s relative likelihood against the rejected reply, accounting for the reference model\u2019s original preferences."
     },
     {
       "from": "reward-model",
@@ -649,7 +649,7 @@
       "to": "key",
       "direction": "one",
       "label": "can retain a",
-      "explanation": "A previously computed key remains available for comparison with each new query. For causal attention, appending a later token leaves earlier positions’ representations unchanged."
+      "explanation": "A previously computed key remains available for comparison with each new query. For causal attention, appending a later token leaves earlier positions\u2019 representations unchanged."
     },
     {
       "from": "kv-cache",
@@ -712,7 +712,7 @@
       "to": "throughput",
       "direction": "one",
       "label": "can improve",
-      "explanation": "Several users’ tokens can share one read of a large weight matrix. Better use of parallel hardware can raise total tokens produced per second."
+      "explanation": "Several users\u2019 tokens can share one read of a large weight matrix. Better use of parallel hardware can raise total tokens produced per second."
     },
     {
       "from": "batching",
@@ -733,7 +733,7 @@
       "to": "speculative-decoding",
       "direction": "one",
       "label": "can use",
-      "explanation": "The decoding loop changes at serving time. A proposal mechanism and a verification pass can accelerate generation without updating the target model’s weights."
+      "explanation": "The decoding loop changes at serving time. A proposal mechanism and a verification pass can accelerate generation without updating the target model\u2019s weights."
     },
     {
       "from": "validation-set",
@@ -1084,6 +1084,22 @@
       "label": "is a",
       "explanation": "BLOOM generates text by predicting tokens with a large Transformer network.",
       "direction": "one"
+    },
+    {
+      "id": "activation-clipping-stabilizes-quantization",
+      "from": "activation-clipping",
+      "to": "quantization",
+      "direction": "one",
+      "label": "stabilizes",
+      "explanation": ""
+    },
+    {
+      "id": "gguf-packages-quantization",
+      "from": "gguf",
+      "to": "quantization",
+      "direction": "one",
+      "label": "packages",
+      "explanation": ""
     }
   ]
 }

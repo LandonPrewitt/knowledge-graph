@@ -1,0 +1,152 @@
+{
+  "questions": [
+    {
+      "id": "how-do-query-key-and-value-work-in-attention",
+      "prompt": "How do Query, Key, and Value interact inside Attention?",
+      "answer": "Attention compares each Query against every Key, turns those scores into probabilities with Softmax, and blends the paired Value vectors. During decoding, the KV cache stores past Keys and Values so they do not have to be recomputed.",
+      "createdAt": "2026-12-14T16:30:00.000Z",
+      "answeredAt": "2026-12-14T17:05:00.000Z",
+      "nodeIds": [
+        "query",
+        "key",
+        "value",
+        "attention",
+        "softmax",
+        "kv-cache"
+      ],
+      "unlinkedNodeIds": [],
+      "relationshipIds": [
+        "key->value:none:paired per position",
+        "query->key:one:is compared with a",
+        "attention->value:one:combines each"
+      ]
+    },
+    {
+      "id": "how-did-openai-align-instructgpt-175b",
+      "prompt": "How did OpenAI align InstructGPT 175B compared to standard Fine-tuning?",
+      "answer": "OpenAI used RLHF on InstructGPT 175B: after supervised fine-tuning, human rankings became Preference data used to train a Reward model that guided Reinforcement learning.",
+      "createdAt": "2026-12-15T11:10:00.000Z",
+      "answeredAt": "2026-12-15T11:45:00.000Z",
+      "nodeIds": [
+        "openai",
+        "instructgpt-175b",
+        "fine-tuning",
+        "rlhf",
+        "preference-data",
+        "reward-model",
+        "reinforcement-learning"
+      ],
+      "unlinkedNodeIds": [],
+      "relationshipIds": [
+        "openai->instructgpt-175b:one:trained",
+        "instructgpt-175b->rlhf:one:aligned using",
+        "rlhf->reinforcement-learning:one:is a form of"
+      ]
+    },
+    {
+      "id": "why-does-gemini-1-5-pro-use-mixture-of-experts",
+      "prompt": "Why did Google DeepMind build Gemini 1.5 Pro with Mixture of experts in its Model architecture?",
+      "answer": "In Mixture of experts, a Router sends each token to only a small subset of experts instead of activating the entire Feed-forward layer, letting Gemini 1.5 Pro scale capacity while keeping GPU memory and compute per token manageable.",
+      "createdAt": "2026-12-15T18:20:00.000Z",
+      "answeredAt": "2026-12-15T19:00:00.000Z",
+      "nodeIds": [
+        "deepmind",
+        "gemini-pro",
+        "mixture-of-experts",
+        "model-architecture",
+        "router",
+        "feed-forward-layer",
+        "gpu-memory"
+      ],
+      "unlinkedNodeIds": [],
+      "relationshipIds": [
+        "deepmind->gemini-pro:one:developed",
+        "gemini-pro->mixture-of-experts:one:uses"
+      ]
+    },
+    {
+      "id": "how-does-qlora-combine-lora-and-quantization",
+      "prompt": "How does QLoRA combine LoRA and Quantization to fit Fine-tuning on one GPU?",
+      "answer": "QLoRA applies Quantization to compress base Weights and shrink Model size in GPU memory, then trains small LoRA adapter matrices during Fine-tuning instead of updating every parameter.",
+      "createdAt": "2026-12-16T07:50:00.000Z",
+      "answeredAt": "2026-12-16T08:15:00.000Z",
+      "nodeIds": [
+        "qlora",
+        "lora",
+        "quantization",
+        "fine-tuning",
+        "weights",
+        "model-size",
+        "gpu-memory"
+      ],
+      "unlinkedNodeIds": [],
+      "relationshipIds": [
+        "qlora->lora:one:uses",
+        "qlora->quantization:one:uses",
+        "quantization->weights:one:can compress",
+        "quantization->model-size:one:can reduce"
+      ]
+    },
+    {
+      "id": "how-do-weights-and-loss-adjust-each-other",
+      "prompt": "How do Weights and Loss keep adjusting each other through Backpropagation and Gradient descent?",
+      "createdAt": "2026-12-16T09:15:00.000Z",
+      "nodeIds": [
+        "weights",
+        "loss",
+        "backpropagation",
+        "gradient-descent"
+      ],
+      "unlinkedNodeIds": [],
+      "relationshipIds": [
+        "weights->loss:both:training feedback",
+        "loss->backpropagation:one:is differentiated by",
+        "gradient-descent->weights:one:updates"
+      ]
+    },
+    {
+      "id": "how-does-activation-clipping-stabilize-quantization",
+      "prompt": "How does Activation clipping stabilize Quantization inside Efficiency & memory?",
+      "createdAt": "2026-12-16T14:40:00.000Z",
+      "nodeIds": [
+        "activation-clipping",
+        "quantization",
+        "efficiency-memory"
+      ],
+      "unlinkedNodeIds": [],
+      "relationshipIds": [
+        "activation-clipping-stabilizes-quantization"
+      ]
+    },
+    {
+      "id": "how-does-gguf-package-quantization-for-llama-2-chat",
+      "prompt": "How does GGUF package Quantization weights for running Llama 2 Chat 7B on limited GPU memory?",
+      "createdAt": "2026-12-17T10:20:00.000Z",
+      "nodeIds": [
+        "gguf",
+        "quantization",
+        "weights",
+        "llama-2-chat",
+        "gpu-memory"
+      ],
+      "unlinkedNodeIds": [],
+      "relationshipIds": [
+        "gguf-packages-quantization"
+      ]
+    },
+    {
+      "id": "why-does-batching-trade-off-throughput-and-latency",
+      "prompt": "Why does increasing Batching create a service trade-off between Throughput and Latency?",
+      "createdAt": "2026-12-18T08:05:00.000Z",
+      "nodeIds": [
+        "batching",
+        "throughput",
+        "latency"
+      ],
+      "unlinkedNodeIds": [],
+      "relationshipIds": [
+        "throughput->latency:none:service trade-off"
+      ]
+    }
+  ]
+}

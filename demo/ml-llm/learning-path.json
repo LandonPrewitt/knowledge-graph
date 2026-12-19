@@ -88,7 +88,7 @@
           "It falls"
         ],
         "correctIndex": 0,
-        "reason": "The penalty is the negative logarithm of the correct answer’s probability. Confident mistakes cost more."
+        "reason": "The penalty is the negative logarithm of the correct answer\u2019s probability. Confident mistakes cost more."
       }
     },
     {
@@ -337,7 +337,9 @@
       "conceptIds": [
         "humaneval",
         "mmlu",
-        "gsm8k"
+        "gsm8k",
+        "activation-clipping",
+        "gguf"
       ],
       "check": {
         "question": "Which test runs generated Python functions?",
