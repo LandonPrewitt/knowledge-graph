@@ -154,9 +154,6 @@ const nodeClass =
 const nodeClassStill = nodeClass + "transition-[opacity,filter] duration-150 ease-out";
 const nodeClassMoving =
   nodeClass + "transition-[opacity,filter,transform] duration-[220ms] ease-out motion-reduce:transition-[opacity,filter]";
-// Map and toolbar heights: the map and the panel share the space under the header.
-const paneHeight = "h-[max(510px,calc(100dvh-275px))]";
-const paneHeightTall = "min-[881px]:h-[max(510px,calc(100dvh-402px))]";
 
 function neighborhood(model: GraphModel, conceptId: string) {
   const coords = new Map<string, Point>([[conceptId, { x: 0, y: 0 }]]);
@@ -2081,7 +2078,6 @@ export default function Graph({
   } as React.CSSProperties;
 
   const dot = cam.k * 42;
-  const tall = journey.on || pathMode;
   const hovered = hover ? model.conceptById.get(hover) : undefined;
   const hoveredPoint = hovered ? coords.get(hovered.id) : undefined;
   const edgeKeys = new Map<string, number>();
@@ -2131,53 +2127,9 @@ export default function Graph({
   // depend on the camera, the viewport size or the hovered concept, so they are built once
   // per change of everything else. Handlers inside read the camera and size through refs.
   const stillDeps = [clipboard, onCopyNode, model, layout, bundle, canEdit, busy, moves, persist, userState, onUpdateUserState, saved, storageMode, autoFocus, onChangeAutoFocus, expanded, onChangeExpanded, largeVisual, chosen, focus, group, query, tag, armed, pathMode, pathFrom, pathTo, pathDirectedOnly, editorMode, openRelations, connectionFilter, onlySelected, preview, tree, confirm, panelKey, accent, last];
-  const headerStart = useMemo(() => (
-    <>
-        <div className="mr-auto min-w-0 max-[880px]:w-full">
-          <h1 className="m-0 mb-[5px] font-serif text-[clamp(24px,2.3vw,34px)] leading-[1.1] font-normal tracking-[-0.035em] text-ink">
-            {model.subject.title}
-          </h1>
-          <span className="text-sm text-muted">
-            {model.entityById.size} nodes · {model.relationships.length} relationships
-          </span>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {canEdit && (
-            <>
-              {clipboard && (
-                <Button
-                  size="lg"
-                  title={editorMode ? "Save or cancel your edits before pasting" : "Paste “" + clipboard.name + "”"}
-                  aria-keyshortcuts="Control+V Meta+V"
-                  disabled={!canModifyMap}
-                  onClick={pasteSelection}
-                >
-                  Paste
-                </Button>
-              )}
-              <IconButton
-                icon={LinkIcon}
-                label="Add relationship"
-                caption
-                size="lg"
-                pressed={editorMode?.kind === "add-rel"}
-                onClick={() => {
-                  setPathMode(false);
-                  setTag("");
-                  setEditorMode({
-                    kind: "add-rel",
-                    fromId: selectedGroupId || chosen || model.defaultConceptId,
-                  });
-                }}
-              />
-            </>
-          )}
-        </div>
-    </>
-  ), stillDeps);
   const mapControls = useMemo(() => (
     <>
-      <div className="pointer-events-auto col-span-full row-start-2 mx-auto flex w-full max-w-[540px] items-center gap-2 @[800px]:col-span-1 @[800px]:col-start-2 @[800px]:row-start-1">
+      <div className="pointer-events-auto col-span-full row-start-2 mx-auto flex w-full max-w-[540px] items-center gap-2 @[960px]:col-span-1 @[960px]:col-start-2 @[960px]:row-start-1">
         <div className="relative min-w-0 flex-1 rounded-xl bg-surface shadow-raised">
           <SearchIcon
             size={18}
@@ -2231,7 +2183,7 @@ export default function Graph({
           <option value="thing">Knowledge Graph</option>
         </select>
       </div>
-      <div className={cn(toolCluster, "pointer-events-auto col-start-2 row-start-1 justify-self-end @[800px]:col-start-3")} role="group" aria-label="Map controls">
+      <div className={cn(toolCluster, "pointer-events-auto col-start-2 row-start-1 justify-self-end @[960px]:col-start-3")} role="group" aria-label="Map controls">
         {canEdit && (
           <IconButton
             icon={PlusIcon}
@@ -2242,6 +2194,22 @@ export default function Graph({
             onClick={() => {
               setPathMode(false);
               setEditorMode({ kind: "add-node" });
+            }}
+          />
+        )}
+        {canEdit && (
+          <IconButton
+            icon={LinkIcon}
+            label="Add relationship"
+            variant="ghost" tooltipSide="bottom"
+            pressed={editorMode?.kind === "add-rel"}
+            onClick={() => {
+              setPathMode(false);
+              setTag("");
+              setEditorMode({
+                kind: "add-rel",
+                fromId: selectedGroupId || chosen || model.defaultConceptId,
+              });
             }}
           />
         )}
@@ -2566,36 +2534,10 @@ export default function Graph({
           )}
     </>
   ), [...stillDeps, journey.aside]);
-  const legend = useMemo(() => (
-    <>
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1" role="group" aria-label="Groups">
-        {model.groups.map((grp, i) => (
-          <button
-            key={grp.id}
-            type="button"
-            aria-pressed={group === i || tag === "@" + grp.id}
-            onClick={() => filterBy("@" + grp.id)}
-            className={cn(
-              "flex cursor-pointer items-center gap-2 rounded-control px-2 py-1.5 text-sm text-ink transition",
-              "decoration-accent/60 underline-offset-4 hover:bg-accent/7 hover:text-accent",
-              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-              "aria-pressed:text-accent aria-pressed:underline",
-            )}
-          >
-            <i aria-hidden="true" className="size-[11px] rounded-full" style={{ background: grp.color }} />
-            {grp.name} <small className={meta}>{grp.concepts.length}</small>
-          </button>
-        ))}
-      </div>
-    </>
-  ), stillDeps);
 
   return (
-    <div className="atlas">
-      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface/70 px-3 py-2 max-[880px]:p-2">
-        {headerStart}
-        {journey.start}
-      </div>
+    // Fills the space App leaves under its header; the map takes whatever the bars above it don't use.
+    <div className="atlas min-[881px]:flex min-[881px]:min-h-0 min-[881px]:flex-1 min-[881px]:flex-col">
       {notice && !saveError && (
         <div role="status" className="pointer-events-none fixed bottom-5 left-1/2 z-50 max-w-[90vw] -translate-x-1/2 rounded-card border border-line bg-surface px-4 py-3 text-sm wrap-anywhere text-ink shadow-popover">
           {notice.message}
@@ -2634,10 +2576,7 @@ export default function Graph({
           ref={bindSurface}
           className={cn(
             "space relative overflow-hidden bg-[color-mix(in_srgb,var(--plane)_42%,var(--bg))]",
-            "transition-[height] duration-300 motion-reduce:transition-none",
-            paneHeight,
-            tall && paneHeightTall,
-            "max-[880px]:row-start-3 max-[880px]:h-auto max-[880px]:min-h-0",
+            "min-h-0 max-[880px]:row-start-3",
           )}
         >
           <div
@@ -3150,7 +3089,7 @@ export default function Graph({
             )}
           </AnimatePresence>
           <div className="@container pointer-events-none absolute inset-x-3.5 top-3.5">
-            <div className="grid grid-cols-[1fr_auto] items-start gap-2 @[800px]:grid-cols-[minmax(160px,1fr)_minmax(0,540px)_minmax(max-content,1fr)]">
+            <div className="grid grid-cols-[1fr_auto] items-start gap-2 @[960px]:grid-cols-[minmax(160px,1fr)_minmax(0,540px)_minmax(max-content,1fr)]">
               <div className="col-start-1 row-start-1 flex flex-wrap gap-2 [&>*]:pointer-events-auto">
                 <div className={toolCluster} role="group" aria-label="Questions pane">
                   <div className="relative">
@@ -3175,6 +3114,7 @@ export default function Graph({
                     )}
                   </div>
                 </div>
+                {journey.start && <div className={toolCluster} role="group" aria-label="Guided tour">{journey.start}</div>}
                 <div className={toolCluster} role="group" aria-label="View history">
                   <IconButton icon={ArrowLeftIcon} label="Back" tooltipSide="bottom" variant="ghost"
                     disabled={navigationDisabled || !last} onClick={() => navigate("back")} />
@@ -3203,6 +3143,19 @@ export default function Graph({
                     onClick={() => step("redo")}
                   />
                 </div>}
+                {canEdit && clipboard && (
+                  <div className={toolCluster}>
+                    <Button
+                      variant="ghost"
+                      title={editorMode ? "Save or cancel your edits before pasting" : "Paste “" + clipboard.name + "”"}
+                      aria-keyshortcuts="Control+V Meta+V"
+                      disabled={!canModifyMap}
+                      onClick={pasteSelection}
+                    >
+                      Paste
+                    </Button>
+                  </div>
+                )}
               </div>
               {mapControls}
             </div>
@@ -3297,11 +3250,9 @@ export default function Graph({
           className={cn(
             "inspector variant1 border-t-[3px] border-group min-w-0 overflow-auto wrap-anywhere @container",
             folioTint,
-            "bg-surface text-ink transition-[background-color,height] duration-300 motion-reduce:transition-none",
+            "bg-surface text-ink transition-[background-color] duration-300 motion-reduce:transition-none",
             "p-[clamp(18px,calc(var(--panel)*0.055),32px)]",
-            paneHeight,
-            tall && paneHeightTall,
-            "max-[880px]:row-start-1 max-[880px]:h-auto max-[880px]:min-h-0",
+            "min-h-0 max-[880px]:row-start-1",
           )}
         >
           <motion.div
@@ -3314,7 +3265,6 @@ export default function Graph({
           </motion.div>
         </div>
       </Split>
-      {legend}
       <AttachmentLightbox
         slug={model.subject.slug}
         attachments={lightbox?.attachments ?? []}

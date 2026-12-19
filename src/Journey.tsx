@@ -73,14 +73,11 @@ export function useJourney(
     <IconButton
       icon={on ? XIcon : GraduationCapIcon}
       label={path.title}
-      caption={tourAction + " tour"}
-      size="lg"
       pressed={on}
-      variant={on ? "outline" : "solid"}
-      tooltip={tourAction + " " + path.title.toLowerCase()}
+      variant={on ? "ghost" : "solid"}
+      tooltip={tourAction + " tour: " + path.title}
+      tooltipSide="bottom"
       onClick={() => (on ? toggle(false) : visit(safePosition))}
-      // graph.css tints every span in the map header muted; keep the icon in the button's color.
-      className="*:text-inherit"
     />
   );
 
@@ -128,7 +125,6 @@ export function useJourney(
       {on && (
         <motion.div
           key="journey"
-          // "journey" stays as a hook: graph.css shortens the map while the guide is open.
           className="journey overflow-hidden"
           role="region"
           aria-label={path.title}

@@ -67,6 +67,7 @@ export default function Split({
       // "graphbody" stays as a hook for graph.css rules that place the map and the panel.
       className={cn(
         "graphbody grid overflow-hidden rounded-card border border-line bg-surface shadow-raised",
+        "min-[881px]:min-h-0 min-[881px]:flex-1 min-[881px]:grid-rows-[minmax(0,1fr)]",
         hasLeft
           ? "grid-cols-[var(--left)_minmax(0,1fr)_12px_var(--panel)]"
           : "grid-cols-[minmax(0,1fr)_12px_var(--panel)]",

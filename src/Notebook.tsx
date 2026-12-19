@@ -215,10 +215,9 @@ export function Notebook({
     <section className="mx-auto max-w-[1120px]">
       <div className="mb-6 flex flex-col gap-4">
         <div>
-          <h1 className="mb-1 text-[34px] leading-[1.1] font-semibold tracking-[-0.035em]">
+          <h2 className="text-[34px] leading-[1.1] font-semibold tracking-[-0.035em]">
             Q&amp;A + Notes
-          </h1>
-          <span className="text-sm text-muted">{model.subject.title}</span>
+          </h2>
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
           <label
