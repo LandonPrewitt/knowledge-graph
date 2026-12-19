@@ -28,6 +28,12 @@ export const AttachmentSchema = z.object({
 });
 
 /**
+ * Interactive visuals shown on a node, by id from src/visuals/catalog.ts. Unknown ids
+ * still load (the validator warns), so a map made for a newer app opens here.
+ */
+export const VisualsSchema = z.array(SlugSchema).transform((ids) => [...new Set(ids)]);
+
+/**
  * Links / sources attached to a node, group, or relationship.
  * Supports simple URL links (`{ url, label? }`) alongside legacy verified/unresolved
  * entries so existing datasets remain 100% backwards-compatible.

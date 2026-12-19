@@ -1149,6 +1149,9 @@
           "url": "https://arxiv.org/abs/1701.06538"
         }
       ],
+      "visuals": [
+        "mixture-of-experts"
+      ],
       "parentTags": [
         "model-architectures"
       ],
@@ -1241,6 +1244,9 @@
           "url": "https://developers.google.com/machine-learning/glossary#large-language-model"
         }
       ],
+      "visuals": [
+        "next-word-prediction"
+      ],
       "parentTags": [
         "language-models",
         "generative-models"
@@ -1270,6 +1276,9 @@
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#pre-training"
         }
+      ],
+      "visuals": [
+        "pretraining"
       ],
       "parentTags": [
         "training-stages"
@@ -1533,6 +1542,9 @@
           "url": "https://developers.google.com/machine-learning/glossary#fine-tuning"
         }
       ],
+      "visuals": [
+        "fine-tuning"
+      ],
       "parentTags": [
         "model-adaptation"
       ],
@@ -1648,6 +1660,9 @@
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#distillation"
         }
+      ],
+      "visuals": [
+        "distillation"
       ],
       "parentTags": [
         "knowledge-transfer",
@@ -1826,6 +1841,9 @@
           "url": "https://arxiv.org/abs/2402.03300"
         }
       ],
+      "visuals": [
+        "learning-from-rewards"
+      ],
       "parentTags": [
         "policy-optimization"
       ],
@@ -1883,6 +1901,9 @@
           "kind": "glossary",
           "url": "https://developers.google.com/machine-learning/glossary#quantization"
         }
+      ],
+      "visuals": [
+        "quantization"
       ],
       "parentTags": [
         "numerical-compression"
@@ -1970,6 +1991,9 @@
           "kind": "documentation",
           "url": "https://huggingface.co/docs/transformers/cache_explanation"
         }
+      ],
+      "visuals": [
+        "kv-cache"
       ],
       "parentTags": [
         "attention-caches"

@@ -1,11 +1,9 @@
-import { motion, useReducedMotion } from "motion/react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { motion } from "motion/react";
+import { useEffect, useRef, type ReactNode } from "react";
 
-import { ArrowRightIcon } from "../../components/icons/arrow-right";
 import { CheckIcon } from "../../components/icons/check";
 import { CircleCheckIcon } from "../../components/icons/circle-check";
 import { ExternalLinkIcon } from "../../components/icons/external-link";
-import { HomeIcon } from "../../components/icons/home";
 import { RotateCcwIcon } from "../../components/icons/rotate-ccw";
 import { SparklesIcon } from "../../components/icons/sparkles";
 import type { AnimatedIconHandle } from "../../components/icons/types";
@@ -14,7 +12,8 @@ import { Disclosure } from "../../components/ui/Disclosure";
 import { IconButton } from "../../components/ui/IconButton";
 import { cn } from "../../lib/cn";
 import { Legend, Segmented, Slider } from "./controls";
-import { Intro, Check, path, lessons } from "./Guide";
+import type { VisualProps } from "../types";
+import { Check, lessons, type LabId } from "./Guide";
 import { useTween } from "./useTween";
 import {
   bar,
@@ -33,65 +32,67 @@ import {
   notes,
   noteHeading,
   noteText,
-  page,
   plot,
   side,
   title,
 } from "./styles";
 
-const topics = [
-  [
-    "KV cache",
-    "Each generated token leaves keys and values in memory. Reusing them saves computation, but every live sequence adds to the cache.",
-    "Grouped-query attention",
-    "2305.13245",
-  ],
-  [
-    "Quantization",
-    "Store a smaller integer for each weight and multiply by a scale to recover an approximation. Fewer bits leave wider gaps between representable values.",
-    "QLoRA and 4-bit weights",
-    "2305.14314",
-  ],
-  [
-    "Fine-tuning",
-    "Supervised fine-tuning trains on example responses. Low-rank adaptation (LoRA) freezes the original matrix and learns a correction through two smaller matrices.",
-    "QLoRA",
-    "2305.14314",
-  ],
-  [
-    "Distillation",
-    "A teacher assigns probability to many possible next tokens. A smaller model can learn those relative preferences, even among answers that rarely win.",
-    "Knowledge distillation",
-    "1503.02531",
-  ],
-  [
-    "Learning from rewards",
-    "Group Relative Policy Optimization (GRPO) samples several answers to one problem. A verifier scores them, then each answer is compared with its group.",
-    "DeepSeek-R1",
-    "2501.12948",
-  ],
-  [
-    "Experts",
-    "A router scores specialist feed-forward networks for each token. Only the highest-ranked routed experts run, while the rest remain available for other tokens.",
-    "DeepSeek-V3",
-    "2412.19437",
-  ],
-  [
-    "Pretraining",
-    "A dense decoder predicts the next token, measures its error and backpropagates gradients. Optimizer steps adjust the weights across many batches.",
-    "Compute-optimal training",
-    "2203.15556",
-  ],
-];
-const defaults = [
-  [15, 1, 8, 16],
-  [8, 8],
-  [32, 16],
-  [1, 0],
-  [3],
-  [2, 0],
-  [8, 2],
-];
+/** A closing summary and the paper behind each experiment. */
+const papers: Record<LabId, { summary: string; title: string; arxiv: string }> = {
+  "kv-cache": {
+    summary:
+      "Each generated token leaves keys and values in memory. Reusing them saves computation, but every live sequence adds to the cache.",
+    title: "Grouped-query attention",
+    arxiv: "2305.13245",
+  },
+  quantization: {
+    summary:
+      "Store a smaller integer for each weight and multiply by a scale to recover an approximation. Fewer bits leave wider gaps between representable values.",
+    title: "QLoRA and 4-bit weights",
+    arxiv: "2305.14314",
+  },
+  "fine-tuning": {
+    summary:
+      "Supervised fine-tuning trains on example responses. Low-rank adaptation (LoRA) freezes the original matrix and learns a correction through two smaller matrices.",
+    title: "QLoRA",
+    arxiv: "2305.14314",
+  },
+  distillation: {
+    summary:
+      "A teacher assigns probability to many possible next tokens. A smaller model can learn those relative preferences, even among answers that rarely win.",
+    title: "Knowledge distillation",
+    arxiv: "1503.02531",
+  },
+  "learning-from-rewards": {
+    summary:
+      "Group Relative Policy Optimization (GRPO) samples several answers to one problem. A verifier scores them, then each answer is compared with its group.",
+    title: "DeepSeek-R1",
+    arxiv: "2501.12948",
+  },
+  "mixture-of-experts": {
+    summary:
+      "A router scores specialist feed-forward networks for each token. Only the highest-ranked routed experts run, while the rest remain available for other tokens.",
+    title: "DeepSeek-V3",
+    arxiv: "2412.19437",
+  },
+  pretraining: {
+    summary:
+      "A dense decoder predicts the next token, measures its error and backpropagates gradients. Optimizer steps adjust the weights across many batches.",
+    title: "Compute-optimal training",
+    arxiv: "2203.15556",
+  },
+};
+
+/** The control values each experiment opens with. */
+export const labStart: Record<LabId, number[]> = {
+  "kv-cache": [15, 1, 8, 16],
+  quantization: [8, 8],
+  "fine-tuning": [32, 16],
+  distillation: [1, 0],
+  "learning-from-rewards": [3],
+  "mixture-of-experts": [2, 0],
+  pretraining: [8, 2],
+};
 const seq = (n: number) => Array.from({ length: n }, (_, i) => i);
 const fmt = (x: number) => +x.toFixed(3) + "";
 const pct = (x: number) => fmt(x * 100) + "%";
@@ -166,7 +167,7 @@ function Towers({
           );
         })}
       </svg>
-      <div className="flex justify-around font-semibold tabular-nums">
+      <div className="flex justify-around gap-2 text-center font-semibold tabular-nums @max-[640px]/visual:text-sm">
         {values.map((v, i) => (
           <span key={i} style={{ color: colors[i] }}>
             {names[i]} · {fmt(v)} {unit}
@@ -189,7 +190,14 @@ function WeightPlot({ x, y }: { x: number[]; y: number[] }) {
     >
       {[-1, -0.5, 0, 0.5, 1].map((t) => (
         <g key={t}>
-          <text x="8" y={165 - t * 140 + 5} fill="currentColor">
+          <text
+            x="50"
+            y={165 - t * 140}
+            textAnchor="end"
+            dominantBaseline="central"
+            fill="currentColor"
+            className="text-[17px] @max-[640px]/visual:text-[28px]"
+          >
             {t}
           </text>
           <path
@@ -217,7 +225,7 @@ function WeightPlot({ x, y }: { x: number[]; y: number[] }) {
 }
 
 function experiment(
-  id: number,
+  id: LabId,
   v: number[],
   set: (i: number, n: number) => void,
 ) {
@@ -282,7 +290,7 @@ function experiment(
       ))}
     </div>
   );
-  if (id === 0) {
+  if (id === "kv-cache") {
     const tokens = 2 ** a,
       cache = (2 * 32 * c * 128 * tokens * b * d) / 8 / 2 ** 30,
       weights = (8e9 * 2) / 2 ** 30;
@@ -326,7 +334,7 @@ function experiment(
       ],
     };
   }
-  if (id === 1) {
+  if (id === "quantization") {
     const x = seq(41).map(
         (i) => 0.62 * Math.sin(i * 0.37) + 0.27 * Math.sin(i * 1.3),
       ),
@@ -360,7 +368,7 @@ function experiment(
       note: "Post-training quantization rounds an existing model. Quantization-aware training simulates rounding while learning so the model can adapt. Error on these sample weights cannot predict benchmark accuracy.",
     };
   }
-  if (id === 2) {
+  if (id === "fine-tuning") {
     const n = 4096,
       r = 2 * n * a;
     return {
@@ -378,7 +386,7 @@ function experiment(
         </>
       ),
       fig: (
-        <div className="flex flex-wrap items-center justify-center gap-[22px] text-center max-[900px]:[zoom:0.72]">
+        <div className="flex flex-wrap items-center justify-center gap-[22px] text-center @max-[900px]/visual:[zoom:0.72]">
           {["Frozen W", "B", "A"].map((s, i) => (
             <div
               key={s}
@@ -418,7 +426,7 @@ function experiment(
       note: "QLoRA passes gradients through a frozen quantized base into higher-precision adapters. Increasing rank allows more independent directions of change and adds optimizer state.",
     };
   }
-  if (id === 3) {
+  if (id === "distillation") {
     const soft = (x: number[]) => {
       const z = x.map((t) => Math.exp(t / a));
       return z.map((t) => t / z.reduce((s, k) => s + k, 0));
@@ -460,7 +468,7 @@ function experiment(
       ],
     };
   }
-  if (id === 4) {
+  if (id === "learning-from-rewards") {
     const p = a / 6,
       adv = seq(6).map((i) =>
         p === 0 || p === 1 ? 0 : ((i < a ? 1 : 0) - p) / Math.sqrt(p * (1 - p)),
@@ -498,7 +506,7 @@ function experiment(
       note: "A group with identical rewards gives no relative preference signal. Tasks near the model’s current ability can provide a mix of successes and failures. A verifier that rewards shortcuts can also teach shortcuts.",
     };
   }
-  if (id === 5) {
+  if (id === "mixture-of-experts") {
     const scores = seq(8).map((i) => Math.sin(i * 32 + b * 15 + 1) * 0.4 + 0.5),
       order = seq(8).sort((i, j) => scores[j] - scores[i]);
     return {
@@ -530,7 +538,7 @@ function experiment(
                 )}
               >
                 E{i + 1}
-                <small className="block font-mono text-sm tabular-nums">
+                <small className="block font-mono text-sm text-inherit tabular-nums @max-[640px]/visual:text-xs">
                   {s.toFixed(2)}
                 </small>
               </div>
@@ -575,26 +583,6 @@ function experiment(
     note: "With a fixed compute budget you can train a larger network or feed a smaller one more tokens. Data quality, repetition and the eventual cost of inference also matter.",
   };
 }
-
-export const mlLlmTabs = [
-  { id: "intro", label: "Start here" },
-  ...path.map((topicIdx, orderIdx) => ({
-    id: String(topicIdx),
-    prefix: `0${orderIdx + 1}`,
-    label: topics[topicIdx][0],
-  })),
-];
-
-export const mlLlmConceptLessons: Record<string, string> = {
-  "kv-cache": "0",
-  quantization: "1",
-  "fine-tuning": "2",
-  distillation: "3",
-  grpo: "4",
-  "mixture-of-experts": "5",
-  pretraining: "6",
-  llm: "intro",
-};
 
 /** The goal box: a sparkle while open, a drawn check once the goal is met. */
 function Challenge({ done, children }: { done: boolean; children: ReactNode }) {
@@ -645,80 +633,25 @@ function SourceLink({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-export function MlLlmLabView({
-  tabId,
-  onSelectTab,
-}: {
-  tabId: string;
-  onSelectTab: (tabId: string) => void;
-}) {
-  const [state, update] = useState(defaults);
-  const reduceMotion = useReducedMotion();
-  const id = tabId === "intro" ? -1 : Number(tabId);
-  const set = (i: number, n: number) =>
-    update((old) =>
-      old.map((row, k) =>
-        k === id ? row.map((x, j) => (j === i ? n : x)) : row,
-      ),
-    );
-  const idx = path.indexOf(id);
-  const next = path[idx + 1];
+export function Lab({ id, state, onChange }: VisualProps & { id: LabId }) {
+  const start = labStart[id];
   const lesson = lessons[id];
-  const go = (n: number) => {
-    onSelectTab(n < 0 ? "intro" : String(n));
-    window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
-  };
-  const e = id < 0 ? null : experiment(id, state[id], set);
-  const [name, desc, paper, url] = topics[id] ?? [];
-
-  if (!e || !lesson) {
-    return <Intro start={() => go(path[0])} />;
-  }
-
-  const changed = state[id].some((x, j) => x !== defaults[id][j]);
+  const { summary, title: paper, arxiv } = papers[id];
+  const setValues = (next: (values: number[]) => number[]) =>
+    onChange((old) => ({ ...old, values: next(old.values) }));
+  const e = experiment(id, state.values, (i, n) =>
+    setValues((values) => values.map((x, j) => (j === i ? n : x))),
+  );
+  const changed = state.values.some((x, j) => x !== start[j]);
 
   return (
-    <motion.section
-      key={id}
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: fluid }}
-      className={page}
-    >
-      <div className="mb-3 flex items-center gap-3">
-        <div
-          role="img"
-          aria-label={"Lesson " + (idx + 1) + " of " + path.length}
-          className="flex gap-1"
-        >
-          {path.map((_, k) => (
-            <span
-              key={k}
-              className={cn(
-                "h-1.5 w-5 rounded-full transition-colors duration-300",
-                k <= idx ? "bg-accent" : "bg-line",
-              )}
-            />
-          ))}
-        </div>
-        <span className={eyebrow + " text-accent"}>{name}</span>
-      </div>
-      <h1 className={title}>{lesson.goal}</h1>
+    <section>
+      <h3 className={title}>{lesson.goal}</h3>
       <p className={lead}>{lesson.why}</p>
-      <div className={notes + " mt-6"}>
-        <div>
-          <h3 className={noteHeading}>How it works</h3>
-          <p className={noteText}>{lesson.how}</p>
-        </div>
-        <div>
-          <h3 className={noteHeading}>What to look for</h3>
-          <p className={noteText}>{lesson.guide}</p>
-        </div>
-      </div>
       <article className={card}>
         <div className={plot}>
           <div className={eyebrow}>{e.title}</div>
-          <h2 aria-live="polite" className={metric}>
+          <div aria-live="polite" className={metric}>
             <motion.span
               key={e.metric}
               initial={{ opacity: 0.35, y: -4 }}
@@ -728,8 +661,8 @@ export function MlLlmLabView({
             >
               {e.metric}
             </motion.span>
-          </h2>
-          <div className="grid min-h-[345px] flex-1 items-center max-[900px]:min-h-[200px]">
+          </div>
+          <div className="grid min-h-[345px] flex-1 items-center @max-[900px]/visual:min-h-[200px] @max-[640px]/visual:min-h-0">
             {e.fig}
           </div>
           <footer
@@ -745,50 +678,46 @@ export function MlLlmLabView({
               label="Reset experiment"
               variant="ghost"
               disabled={!changed}
-              onClick={() =>
-                update(state.map((x, i) => (i === id ? defaults[i] : x)))
-              }
+              onClick={() => setValues(() => start)}
             />
           </div>
           {e.controls}
           <Challenge done={e.success}>{e.tryIt}</Challenge>
         </aside>
       </article>
-      <Check id={id} />
+      <div className={notes}>
+        <div>
+          <h4 className={noteHeading}>How it works</h4>
+          <p className={noteText}>{lesson.how}</p>
+        </div>
+        <div>
+          <h4 className={noteHeading}>What to look for</h4>
+          <p className={noteText}>{lesson.guide}</p>
+        </div>
+      </div>
+      <Check id={id} state={state} onChange={onChange} />
       <Disclosure
         title="Go deeper"
         chevronStart
         className="mt-7 border-t border-line pt-5"
         headerClassName="rounded-md text-muted hover:text-accent"
       >
-        <p className={lead}>{desc}</p>
+        <p className={lead}>{summary}</p>
         <div className={notes + " mt-6"}>
           <div>
-            <h3 className={noteHeading}>What changes</h3>
+            <h4 className={noteHeading}>What changes</h4>
             <p className={noteText}>{e.note}</p>
           </div>
           <div>
-            <h3 className={noteHeading}>Behind the numbers</h3>
+            <h4 className={noteHeading}>Behind the numbers</h4>
             <p className={noteText}>{e.math}</p>
           </div>
         </div>
       </Disclosure>
       <div className={footerRow}>
-        <SourceLink href={"https://arxiv.org/abs/" + url}>{paper}</SourceLink>
+        <SourceLink href={"https://arxiv.org/abs/" + arxiv}>{paper}</SourceLink>
         {e.extra && <SourceLink href={e.extra[1]}>{e.extra[0]}</SourceLink>}
-        <IconButton
-          icon={next === undefined ? HomeIcon : ArrowRightIcon}
-          label={
-            next === undefined
-              ? "Back to the start"
-              : "Next lesson: " + topics[next][0]
-          }
-          variant="solid"
-          size="lg"
-          className="ml-auto"
-          onClick={() => go(next ?? -1)}
-        />
       </div>
-    </motion.section>
+    </section>
   );
 }

@@ -23,6 +23,7 @@ import {
   useAttachmentsDraft,
   useLinksDraft,
 } from "./MediaControls";
+import { VisualsEditor } from "./visuals/VisualsEditor";
 import { cn } from "./lib/cn";
 import { Button } from "./components/ui/Button";
 import { useConfirm } from "./components/ui/ConfirmDialog";
@@ -532,6 +533,7 @@ export function NodeEditorForm({
     concept?.attachments ?? [],
     canUpload,
   );
+  const [visuals, setVisuals] = useState(concept?.visuals ?? []);
   const [detailsOpen, setDetailsOpen] = useState(false);
 
   const [saving, setSaving] = useState(false);
@@ -589,6 +591,7 @@ export function NodeEditorForm({
           : undefined,
       sources: committedLinks.links,
       attachments: attachmentsDraft.attachments,
+      visuals,
       parentTags: parseParentTags(parentTags),
     };
 
@@ -674,6 +677,10 @@ export function NodeEditorForm({
           disabled={disabled}
           canUpload={canUpload}
         />
+      </FieldGroup>
+
+      <FieldGroup legend="Visuals">
+        <VisualsEditor visuals={visuals} onChange={setVisuals} disabled={disabled} />
       </FieldGroup>
 
       <FieldGroup legend="Study question">
@@ -1218,6 +1225,7 @@ export function GroupEditorForm({
   );
   const linksDraft = useLinksDraft(group.sources);
   const attachmentsDraft = useAttachmentsDraft(slug, group.attachments, canUpload);
+  const [visuals, setVisuals] = useState(group.visuals);
 
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
@@ -1260,6 +1268,7 @@ export function GroupEditorForm({
           : undefined,
       sources: committedLinks.links,
       attachments: attachmentsDraft.attachments,
+      visuals,
       parentTags: parseParentTags(parentTags),
     }, kind);
     setSaving(false);
@@ -1341,6 +1350,10 @@ export function GroupEditorForm({
           disabled={disabled}
           canUpload={canUpload}
         />
+      </FieldGroup>
+
+      <FieldGroup legend="Visuals">
+        <VisualsEditor visuals={visuals} onChange={setVisuals} disabled={disabled} />
       </FieldGroup>
 
       <FieldGroup legend="Study question">

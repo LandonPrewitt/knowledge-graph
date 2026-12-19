@@ -1,12 +1,11 @@
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
 
-import { ArrowRightIcon } from "../../components/icons/arrow-right";
 import { CircleHelpIcon } from "../../components/icons/circle-help";
 import { PlayIcon } from "../../components/icons/play";
 import { RotateCcwIcon } from "../../components/icons/rotate-ccw";
 import { IconButton } from "../../components/ui/IconButton";
 import { cn } from "../../lib/cn";
+import type { VisualProps } from "../types";
 import { Legend } from "./controls";
 import {
   bar,
@@ -18,27 +17,25 @@ import {
   card,
   challenge,
   eyebrow,
-  footerRow,
   lead,
   metric,
   notes,
   noteHeading,
   noteText,
-  page,
   plot,
   side,
   sideHeading,
   title,
 } from "./styles";
 
-export const path = [6, 5, 2, 4, 3, 1, 0];
-export const lessons = [
-  {
+/** The words around each experiment: the question it answers, how it works, a short check. */
+export const lessons = {
+  "kv-cache": {
     goal: "How can a model keep up with a long chat?",
     why: "Imagine asking about a detail from page one of a long book. Each new word can depend on earlier pages. Repeating all the earlier work would make each reply more expensive.",
     how: "Attention lets a model look back at earlier text. For each token it saves a key (what to match) and a value (information to use). This temporary store is the KV cache. It grows with the conversation and can be cleared without erasing learned skills.",
     guide:
-      "Double the tokens in one chat. The purple stack doubles while the green model weights stay fixed. GiB measures memory. A sequence is one chat, and a head is one way of looking back. Sharing heads or storing fewer bits per number saves space.",
+      "Double the tokens in one chat. The KV cache stack doubles while the model weights stay fixed. GiB measures memory. A sequence is one chat, and a head is one way of looking back. Sharing heads or storing fewer bits per number saves space.",
     check:
       "If you clear a chat’s KV cache, what must be rebuilt to continue that chat?",
     answers: [
@@ -49,7 +46,7 @@ export const lessons = [
     reason:
       "The text can be processed again with the same trained model. The cache belongs to the current input.",
   },
-  {
+  quantization: {
     goal: "Can a large model fit on a smaller device?",
     why: "A laptop might have enough memory for a smaller copy of a model. One way to shrink it is to write each learned number with fewer bits, the 0s and 1s a computer stores.",
     how: "Quantization is like recording 3.14159 as 3.14. The stored number is close, but a little information is lost. A 4-bit code has only 16 possible patterns, so many weights must share a value.",
@@ -61,7 +58,7 @@ export const lessons = [
     reason:
       "Each number takes half as many bits. There are still just as many numbers. Test real tasks to see whether rounding hurts quality.",
   },
-  {
+  "fine-tuning": {
     goal: "How do you teach a model to be a tutor?",
     why: "A general model might answer “12” when a student needs a hint. You can show it examples like “What is 3 × 4?” → “Try adding four three times.” This teaches a response style without starting over.",
     how: "Fine-tuning continues training on selected examples. In low-rank adaptation (LoRA), the old weights stay fixed. Two smaller tables of numbers learn a change to one large table, called a matrix. These extra tables form an adapter.",
@@ -77,7 +74,7 @@ export const lessons = [
     reason:
       "Each adapter stores a learned change to the same base weights. The base must remain compatible with both.",
   },
-  {
+  distillation: {
     goal: "Can a small model learn from a larger one?",
     why: "Suppose a strong tutor is too expensive to run for every student. You can train a smaller student model to imitate it. This transfer is called distillation.",
     how: "For “The sky is …” the teacher may favor “blue” but also consider “clear.” Learning the full set of chances tells the student more than seeing just the winning word. Another approach trains on complete answers written by the teacher.",
@@ -93,7 +90,7 @@ export const lessons = [
     reason:
       "Two models could both choose blue, even if one gives it a 51% chance and the other gives it 99%.",
   },
-  {
+  "learning-from-rewards": {
     goal: "Can a model learn from getting answers right?",
     why: "For a math problem you may know the answer without having a perfect worked example. Let the model try several times and use a checker to reward correct results. This is one kind of reinforcement learning (RL).",
     how: "For 3 × 4, give attempts ending in 12 a score of 1 and others 0. One method called GRPO compares each attempt with its group. An above-average score encourages that answer pattern. A below-average score discourages it.",
@@ -105,7 +102,7 @@ export const lessons = [
     reason:
       "Mixed scores distinguish attempts. This only helps if the checker actually rewards what you want the model to learn.",
   },
-  {
+  "mixture-of-experts": {
     goal: "Does every word need the whole model?",
     why: "A large model can store many patterns. Using every part for every token costs time and energy. A mixture of experts (MoE) can keep many parts available while using only a few per token.",
     how: "An expert is a block of learned calculations. A smaller learned component called a router scores each block. The highest scores decide which blocks handle the current token. Experts can share skills and rarely map neatly onto school subjects.",
@@ -118,12 +115,12 @@ export const lessons = [
     reason:
       "The next token may need different experts. Selective use saves calculations while the remaining weights still need storage.",
   },
-  {
+  pretraining: {
     goal: "How much work does learning take?",
     why: "To build a general language model, repeat the prediction exercise across books, articles, code and other text. This first broad learning phase is called pretraining.",
     how: "A parameter is an adjustable number inside the model. Most are called weights. More parameters give the model more room to represent patterns. Training tokens count how much text it practices on, including repeats.",
     guide:
-      "Double the amount of practice text from 2 to 4 trillion tokens. Compare the purple stack with the fixed green example. FLOPs count arithmetic operations. Z means 10²¹ and Y means 10²⁴, so 1 YFLOP equals 1,000 ZFLOP.",
+      "Double the amount of practice text from 2 to 4 trillion tokens. Compare the stack for your run with the fixed 2 trillion example. FLOPs count arithmetic operations. Z means 10²¹ and Y means 10²⁴, so 1 YFLOP equals 1,000 ZFLOP.",
     check:
       "With the same model, what happens to the estimated work if you double the training text?",
     answers: ["It stays the same", "It roughly doubles"],
@@ -131,29 +128,32 @@ export const lessons = [
     reason:
       "Each extra token requires another prediction and learning calculation. Twice the work does not guarantee twice the ability.",
   },
-];
+};
+
+export type LabId = keyof typeof lessons;
+
 const fluid = [0.22, 1, 0.36, 1] as const;
 
 /** A short multiple-choice question with an animated explanation once answered. */
-export function Check({ id }: { id: number }) {
-  const [answer, pick] = useState(-1),
-    l = lessons[id];
+export function Check({ id, state, onChange }: VisualProps & { id: LabId }) {
+  const l = lessons[id],
+    { answer } = state;
   return (
-    <div className="mt-2">
-      <h3 className={sideHeading + " flex items-start gap-3"}>
+    <div className="mt-8 @max-[640px]/visual:mt-5">
+      <h4 className={sideHeading + " flex items-start gap-3"}>
         <CircleHelpIcon size={26} aria-hidden="true" className="mt-1 text-accent" />
         <span>
           <span className="sr-only">Check your understanding: </span>
           {l.check}
         </span>
-      </h3>
+      </h4>
       <div className="mt-3.5 flex flex-wrap gap-2.5">
         {l.answers.map((a, i) => (
           <button
             key={a}
             type="button"
             aria-pressed={answer === i}
-            onClick={() => pick(i)}
+            onClick={() => onChange((old) => ({ ...old, answer: i }))}
             className={cn(
               "cursor-pointer rounded-control border px-[18px] py-3 text-left font-semibold transition-colors",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
@@ -202,8 +202,11 @@ function probabilities(weights: number[]) {
     sum = exp.reduce((a, b) => a + b, 0);
   return exp.map((x) => x / sum);
 }
-export function Intro({ start }: { start: () => void }) {
-  const [step, advance] = useState(0);
+
+/** The smallest possible training loop: one blank, four endings, eight examples. */
+export function Intro({ state, onChange }: VisualProps) {
+  const step = state.values[0];
+  const advance = (n: number) => onChange((old) => ({ ...old, values: [n] }));
   let w = words.map(() => 0);
   for (const target of targets.slice(0, step)) {
     const p = probabilities(w);
@@ -213,14 +216,8 @@ export function Intro({ start }: { start: () => void }) {
     finished = step === targets.length,
     last = step ? targets[step - 1] : -1;
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: fluid }}
-      className={page}
-    >
-      <div className={eyebrow + " mb-3 text-accent"}>One prediction at a time</div>
-      <h1 className={title}>How does a language model learn?</h1>
+    <section>
+      <h3 className={title}>How does a language model learn?</h3>
       <p className={lead}>
         A large language model (LLM) is a program that learns patterns in text.
         Its basic job is to predict what might come next. Repeating that simple
@@ -229,7 +226,7 @@ export function Intro({ start }: { start: () => void }) {
       <article className={card}>
         <div className={plot}>
           <div className={eyebrow}>A tiny model with four possible endings</div>
-          <h2 className={metric}>
+          <div className={metric}>
             The sky is{" "}
             <AnimatePresence mode="wait" initial={false}>
               <motion.span
@@ -243,7 +240,7 @@ export function Intro({ start }: { start: () => void }) {
                 {step ? words[last] : "…"}
               </motion.span>
             </AnimatePresence>
-          </h2>
+          </div>
           <div className={bars(true)} aria-live="polite">
             {words.map((word, i) => (
               <div key={word} className={barRow}>
@@ -298,7 +295,7 @@ export function Intro({ start }: { start: () => void }) {
               icon={RotateCcwIcon}
               label="Reset"
               variant="ghost"
-              disabled={!step}
+              disabled={!step || finished}
               onClick={() => advance(0)}
             />
           </div>
@@ -311,11 +308,11 @@ export function Intro({ start }: { start: () => void }) {
                 exit={{ opacity: 0, x: -8 }}
                 transition={{ duration: 0.18, ease: fluid }}
               >
-                <h3 className={sideHeading}>
+                <h4 className={sideHeading}>
                   {finished
                     ? "Now it prefers “blue.”"
                     : "Next example: “The sky is " + words[targets[step]] + ".”"}
-                </h3>
+                </h4>
                 {finished && (
                   <p className="mt-2">
                     Blue appeared five times. The model learned a preference, but
@@ -325,13 +322,13 @@ export function Intro({ start }: { start: () => void }) {
               </motion.div>
             </AnimatePresence>
             <IconButton
-              icon={finished ? ArrowRightIcon : PlayIcon}
-              label={finished ? "Explore pretraining" : "Learn from this example"}
+              icon={finished ? RotateCcwIcon : PlayIcon}
+              label={finished ? "Start again" : "Learn from this example"}
               variant="solid"
               size="lg"
               className="size-12"
               iconSize={22}
-              onClick={() => (finished ? start() : advance(step + 1))}
+              onClick={() => advance(finished ? 0 : step + 1)}
             />
           </div>
           <div className={challenge()}>
@@ -346,7 +343,7 @@ export function Intro({ start }: { start: () => void }) {
       </article>
       <div className={notes}>
         <div>
-          <h3 className={noteHeading}>Training means learning</h3>
+          <h4 className={noteHeading}>Training means learning</h4>
           <p className={noteText}>
             Text is split into pieces called tokens. A token might be a word,
             part of a word or punctuation. Real models use many layers of
@@ -354,7 +351,7 @@ export function Intro({ start }: { start: () => void }) {
           </p>
         </div>
         <div>
-          <h3 className={noteHeading}>Inference means using what was learned</h3>
+          <h4 className={noteHeading}>Inference means using what was learned</h4>
           <p className={noteText}>
             When you ask a question, the model uses its weights to choose a
             token, adds it to the text, then repeats. An ordinary reply leaves
@@ -378,20 +375,11 @@ export function Intro({ start }: { start: () => void }) {
           ],
         ].map(([h, p]) => (
           <div key={h}>
-            <h3 className={noteHeading}>{h}</h3>
+            <h4 className={noteHeading}>{h}</h4>
             <p className={noteText}>{p}</p>
           </div>
         ))}
       </div>
-      <div className={footerRow + " justify-end"}>
-        <IconButton
-          icon={ArrowRightIcon}
-          label="Explore pretraining"
-          variant="solid"
-          size="lg"
-          onClick={start}
-        />
-      </div>
-    </motion.section>
+    </section>
   );
 }

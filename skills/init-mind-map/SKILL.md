@@ -60,6 +60,7 @@ Follow these quality rules for every concept:
 - **Study question (`studyQuestion`):** Include a concise `{ "prompt", "answer" }` that checks or deepens intuition.
 - **Authoritative sources (D04):** Link to official documentation, standards bodies, institutional glossaries, or original papers (`status: "verified"`). If a field has no single authoritative online source, explicitly use `{ "status": "unresolved", "note": "..." }` instead of citing an unofficial blog.
 - **Direct parent categories only (`parentTags`, D06):** Every tag must complete *"This is a kind of …"* or *"This belongs within the broader field of …"*. Never include the concept itself, narrower concepts, components, peers, or outcomes.
+- **Interactive visuals (`visuals`, D16, optional):** A list of ids from `src/visuals/catalog.ts` in the app repo, e.g. `"visuals": ["kv-cache"]`. Groups and subgroups in `subject.json` accept it too. Add one only when an existing visual teaches that exact node; otherwise leave the field out. Don't invent ids: the validator warns about unknown ones.
 
 ```json
 {

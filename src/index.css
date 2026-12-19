@@ -91,7 +91,9 @@
     --ink: #202c31;
     --muted: #525e63;
     --line: #d5d5cc;
-    --mint: #14645e;
+    /* The app's accent. --mint starts as this; the reading panel re-tints --mint only. */
+    --brand: #14645e;
+    --mint: var(--brand);
     --iris: #406185;
     --gold: #b96412;
     --inverse: #fff;
@@ -110,7 +112,8 @@
     --ink: #eef5f3;
     --muted: #a4b4b9;
     --line: #3d484a;
-    --mint: #87d7c5;
+    --brand: #87d7c5;
+    --mint: var(--brand);
     --iris: #a7c7ea;
     --gold: #ffc070;
     --inverse: #0d1817;

@@ -44,6 +44,7 @@ export type ConceptView = Concept & {
   qa: StudyQuestion[];
   notes: NoteItem[];
   attachments: Attachment[];
+  visuals: string[];
 };
 
 export type GroupView = {
@@ -116,6 +117,7 @@ export type GraphEntity = {
   notes: NoteItem[];
   sources: Source[];
   attachments: Attachment[];
+  visuals: string[];
   parentTags: string[];
 };
 
@@ -199,6 +201,7 @@ function indexSubgroups(
       notes: sg.notes ?? [],
       sources: sg.sources ?? [],
       attachments: sg.attachments ?? [],
+      visuals: sg.visuals ?? [],
       parentTags: sg.parentTags ?? [],
     });
     indexSubgroups(
@@ -247,6 +250,7 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
       notes: g.notes ?? [],
       sources: g.sources ?? [],
       attachments: g.attachments ?? [],
+      visuals: g.visuals ?? [],
       parentTags: g.parentTags ?? [],
     });
     const sgMap = new Map<string, { ids: string[]; names: string[] }>();
@@ -279,6 +283,7 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
       qa: normalizeQa(c.qa, c.studyQuestion),
       notes: c.notes ?? [],
       attachments: c.attachments ?? [],
+      visuals: c.visuals ?? [],
       groupIndex,
       groupName,
       color,
@@ -304,6 +309,7 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
       notes: c.notes,
       sources: c.sources,
       attachments: c.attachments,
+      visuals: c.visuals,
       parentTags: c.parentTags,
     });
   }

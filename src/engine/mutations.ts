@@ -24,6 +24,8 @@ export type ConceptDraft = {
   studyQuestion?: { prompt: string; answer: string };
   sources: Source[];
   attachments?: Attachment[];
+  /** Left out, the node keeps the visuals it has. */
+  visuals?: string[];
   parentTags: string[];
 };
 
@@ -152,6 +154,7 @@ export function addConceptToBundle(
     notes: [],
     sources: draft.sources,
     attachments: draft.attachments ?? [],
+    ...(draft.visuals?.length && { visuals: draft.visuals }),
     parentTags,
   };
 
@@ -216,6 +219,7 @@ export function updateConceptInBundle(
           : undefined,
       sources: draft.sources,
       attachments: draft.attachments ?? c.attachments ?? [],
+      ...(draft.visuals && { visuals: draft.visuals.length ? draft.visuals : undefined }),
       parentTags,
     };
   });
@@ -407,6 +411,8 @@ export type GroupDraft = {
   studyQuestion?: { prompt: string; answer: string };
   sources: Source[];
   attachments?: Attachment[];
+  /** Left out, the node keeps the visuals it has. */
+  visuals?: string[];
   parentTags: string[];
 };
 
@@ -448,6 +454,7 @@ export function updateGroupInBundle(
     ...(draft.attachments !== undefined
       ? { attachments: draft.attachments.length ? draft.attachments : undefined }
       : {}),
+    ...(draft.visuals && { visuals: draft.visuals.length ? draft.visuals : undefined }),
     parentTags: normalizedTags.length ? normalizedTags : undefined,
   };
 
@@ -712,6 +719,7 @@ export function dissolveGroup(bundle: DatasetBundle, id: string, convert: boolea
     definition: group.definition ?? "",
     sources: group.sources ?? [],
     attachments: group.attachments ?? [],
+    ...(group.visuals && { visuals: group.visuals }),
     qa: group.qa ?? [], notes: group.notes ?? [], studyQuestion: group.studyQuestion,
     parentTags: tags,
   });

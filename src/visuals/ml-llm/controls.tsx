@@ -1,5 +1,5 @@
 /**
- * Small custom controls for the ML/LLM labs, replacing native range inputs and
+ * Small custom controls for the ML/LLM visuals, replacing native range inputs and
  * plain option buttons with themed, animated versions.
  *
  * @example
@@ -75,7 +75,7 @@ export function Slider({
     <div>
       <div className="flex items-center justify-between gap-4 font-semibold">
         <span id={id}>{label}</span>
-        <span className="font-mono text-base text-accent tabular-nums">{valueText}</span>
+        <span className="shrink-0 font-mono text-base text-accent tabular-nums">{valueText}</span>
       </div>
       <div
         ref={track}

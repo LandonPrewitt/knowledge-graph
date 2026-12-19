@@ -16,7 +16,6 @@
     "Trace a released model to its creators and distinguish training material from evaluation tasks."
   ],
   "defaultConceptId": "llm",
-  "extensionId": "ml-llm",
   "groups": [
     {
       "id": "data-tasks",

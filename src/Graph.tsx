@@ -10,6 +10,7 @@ import { Button } from "./components/ui/Button";
 import { noMoves, recordMove, restoreMove, type Moves, type Direction } from "./engine/moves";
 import { AnimatePresence, motion } from "motion/react";
 import {
+  Fragment,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -75,6 +76,8 @@ import {
 import Split from "./Split";
 import { deleteAttachmentFile, type StorageMode } from "./storage/api";
 import { AttachmentLightbox, AttachmentsGallery, LinksList } from "./MediaControls";
+import { isVisualId, visualName } from "./visuals/catalog";
+import { NodeVisual } from "./visuals/registry";
 import { cn } from "./lib/cn";
 import { Combobox } from "./components/ui/Combobox";
 import { useConfirm } from "./components/ui/ConfirmDialog";
@@ -96,7 +99,6 @@ import { LinkIcon } from "./components/icons/link";
 import { LoaderCircleIcon } from "./components/icons/loader-circle";
 import { LocateIcon } from "./components/icons/locate";
 import { MaximizeIcon } from "./components/icons/maximize";
-import { PlayIcon } from "./components/icons/play";
 import { PlusIcon } from "./components/icons/plus";
 import { RedoIcon } from "./components/icons/redo";
 import { RouteIcon } from "./components/icons/route";
@@ -203,7 +205,6 @@ function fit(
 
 /** A full-width list row that leads somewhere: text plus an animated trailing icon. */
 function NavRow({
-  icon: Icon = ChevronRightIcon,
   hint,
   children,
   className,
@@ -212,7 +213,7 @@ function NavRow({
   onFocus,
   onBlur,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { icon?: AnimatedIcon; hint?: ReactNode }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { hint?: ReactNode }) {
   const icon = useRef<AnimatedIconHandle>(null);
   return (
     <button
@@ -244,7 +245,7 @@ function NavRow({
         {children}
         {hint && <small className={cn(meta, "mt-[3px] block")}>{hint}</small>}
       </span>
-      <Icon
+      <ChevronRightIcon
         ref={icon}
         size={16}
         aria-hidden="true"
@@ -317,9 +318,6 @@ export type GraphProps = {
   ) => void;
   initialSelection?: { id: string; nonce: number } | null;
   initialQuestion?: { id: string; nonce: number } | null;
-  extensionLessonFor?: (
-    conceptId: string,
-  ) => { label: string; open: () => void } | undefined;
 };
 
 type EditorMode =
@@ -354,7 +352,6 @@ export default function Graph({
   onChangeExpanded,
   initialSelection,
   initialQuestion,
-  extensionLessonFor,
 }: GraphProps) {
   const [surface, bindSurface] = useState<HTMLDivElement | null>(null);
   const [size, resize] = useState({ w: 1200, h: 830 });
@@ -406,6 +403,7 @@ export default function Graph({
     attachments: Attachment[];
     index: number;
   } | null>(null);
+  const [largeVisual, setLargeVisual] = useState("");
   const confirm = useConfirm();
 
   function cleanupRemovedAttachments(prevBundle: DatasetBundle, nextBundle: DatasetBundle) {
@@ -1623,6 +1621,38 @@ export default function Graph({
     );
   }
 
+  /** One section per visual. They share an open state, so it carries over between nodes (D11). */
+  function visualSections(visuals: string[]) {
+    return visuals.map((id) => (
+      <Fragment key={id}>
+        {section(
+          "visual",
+          "Visual · " + visualName(id),
+          isVisualId(id) ? (
+            <NodeVisual id={id} large={largeVisual === id} onCloseLarge={() => setLargeVisual("")} />
+          ) : (
+            <p className={cn(reading, "text-muted")}>This app doesn’t have this visual.</p>
+          ),
+          undefined,
+          isVisualId(id) && (
+            <IconButton
+              icon={MaximizeIcon}
+              label={"Open " + visualName(id) + " large"}
+              variant="ghost"
+              size="sm"
+              className="text-accent"
+              onClick={() => {
+                // The large view belongs to the section, which has to be open to show it.
+                onChangeExpanded((old) => (old.visual ? old : { ...old, visual: true }));
+                setLargeVisual(id);
+              }}
+            />
+          ),
+        )}
+      </Fragment>
+    ));
+  }
+
   function linksSection(sources: Source[]) {
     if (sources.length === 0) return null;
     return section("source", "Links", <LinksList links={sources} />, sources.length);
@@ -1756,7 +1786,6 @@ export default function Graph({
 
   function termPanel() {
     if (!selected) return null;
-    const lesson = extensionLessonFor?.(selected.id);
     return (
       <>
         {panelTop(selected.groupName, selected.groupId)}
@@ -1793,6 +1822,7 @@ export default function Graph({
             library={library}
           />
         </div>
+        {visualSections(selected.visuals)}
         {connectionsSection(selected.id)}
         {renderQaNotesSection(
           selected.id,
@@ -1802,14 +1832,6 @@ export default function Graph({
         )}
         {attachmentsSection(selected.attachments)}
         {linksSection(selected.sources)}
-        {lesson &&
-          section(
-            "lesson",
-            "Interactive lesson",
-            <NavRow icon={PlayIcon} className="border-t-0 font-sans text-[15px] text-accent" onClick={lesson.open}>
-              {lesson.label}
-            </NavRow>,
-          )}
         {journey.aside && section("check", "Chapter check", journey.aside)}
       </>
     );
@@ -1986,6 +2008,7 @@ export default function Graph({
           </div>
         )}
         <Branches tag={tag} model={model} tree={tree} visit={filterBy} pick={pick} />
+        {selectedGroup && visualSections(selectedGroup.visuals)}
         {selectedGroup && (links.length > 0 || canEdit) && connectionsSection(selectedGroup.id)}
         {selectedGroup &&
           renderQaNotesSection(selectedGroup.id, selectedGroup.name, selectedGroup.qa, selectedGroup.notes)}
@@ -2107,7 +2130,7 @@ export default function Graph({
   // Panning and zooming re-render Graph on every frame. These parts of the page do not
   // depend on the camera, the viewport size or the hovered concept, so they are built once
   // per change of everything else. Handlers inside read the camera and size through refs.
-  const stillDeps = [clipboard, onCopyNode, model, layout, bundle, canEdit, busy, moves, persist, userState, onUpdateUserState, saved, storageMode, autoFocus, onChangeAutoFocus, expanded, onChangeExpanded, extensionLessonFor, chosen, focus, group, query, tag, armed, pathMode, pathFrom, pathTo, pathDirectedOnly, editorMode, openRelations, connectionFilter, onlySelected, preview, tree, confirm, panelKey, accent, last];
+  const stillDeps = [clipboard, onCopyNode, model, layout, bundle, canEdit, busy, moves, persist, userState, onUpdateUserState, saved, storageMode, autoFocus, onChangeAutoFocus, expanded, onChangeExpanded, largeVisual, chosen, focus, group, query, tag, armed, pathMode, pathFrom, pathTo, pathDirectedOnly, editorMode, openRelations, connectionFilter, onlySelected, preview, tree, confirm, panelKey, accent, last];
   const headerStart = useMemo(() => (
     <>
         <div className="mr-auto min-w-0 max-[880px]:w-full">

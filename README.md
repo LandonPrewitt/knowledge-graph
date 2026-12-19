@@ -19,10 +19,19 @@ Open **Node appearance** to style Concepts and Things separately across your map
 
 Choose **None** for either the icon or the texture to use just one, or turn both off. You can also combine them with different borders, shapes, fills, colors, and labels. These preferences change how nodes look without changing what they represent.
 
+## Interactive visuals
+
+A node can carry interactive visuals: small experiments with controls, a goal to reach, a quick check and its sources. Select the node and open **Visual** in the side panel, or use the expand button beside it for a large view. In the demo, eight nodes have one, such as KV cache, Quantization and Pretraining.
+
+To add or remove visuals on any node or group in your own maps, edit the node and use **Visuals**. They are saved as ids in the node’s optional `visuals` list, for example `"visuals": ["kv-cache"]`. The available ids are in `src/visuals/catalog.ts`. An id the app doesn’t know is kept and shown as unavailable, and `npm run validate` warns about it.
+
+To build a new visual, add its id and name to `src/visuals/catalog.ts` and its component to `src/visuals/registry.tsx`.
+
 ## Architecture
 
 - **Reusable Engine (`src/`):** Subject-agnostic React + TypeScript + Vite workspace with an infinite SVG canvas, Folio reading panel, category DAG filtering, personal tag editing, guided learning paths, and automatic compound grouped layout (`elkjs`).
-- **Built-in Demo Dataset (`demo/ml-llm/`):** The Machine Learning & Large Language Models dataset is the only dataset persisted in git, paired with its optional interactive labs extension (`src/extensions/ml-llm/`).
+- **Built-in Demo Dataset (`demo/ml-llm/`):** The Machine Learning & Large Language Models dataset is the only dataset persisted in git.
+- **Visuals (`src/visuals/`):** The interactive pieces a node can list by id, available to every map.
 - **Local User Datasets & State (`~/.knowledge-graph/`):** All user-created mind maps and learner state are stored locally outside the git repository (overridable via `KG_DATA_DIR`):
   - `~/.knowledge-graph/graphs/<slug>/` — local subject datasets (`subject.json`, `concepts.json`, `relationships.json`, `taxonomy.json`, optional `learning-path.json` & `layout.json`)
   - `~/.knowledge-graph/state/` — disk-backed preferences and per-map learner state (personal tags, guided path progress)
@@ -30,7 +39,7 @@ Choose **None** for either the icon or the texture to use just one, or turn both
 
 ## Design Document
 
-See [docs/design.md](docs/design.md) for the living design record (decisions D01–D15, schema rules, and open questions).
+See [docs/design.md](docs/design.md) for the living design record (decisions D01–D16, schema rules, and open questions).
 
 ## Getting Started
 

@@ -17,7 +17,6 @@ import { renameGraph } from "./engine/renameGraph";
 import { SquarePenIcon } from "./components/icons/square-pen";
 import { NewGraphModal, RenameGraphModal } from "./Editor";
 import { buildGraphModelWithLayout, type GraphModel } from "./engine/graphModel";
-import { getExtension } from "./extensions/registry";
 import Graph from "./Graph";
 import { Notebook } from "./Notebook";
 import type { DatasetBundle, Preferences, SubjectUserState } from "./schema";
@@ -94,58 +93,50 @@ const ThemeIcon = forwardRef<AnimatedIconHandle, AnimatedIconProps>(
   },
 );
 
-// One view tab. Built-in views show an animated icon with a tooltip; lesson tabs keep their names.
+// One view tab: an animated icon with a tooltip.
 function TabButton({
   active,
   onSelect,
   icon: Icon,
   label,
-  children,
 }: {
   active: boolean;
   onSelect: () => void;
-  icon?: AnimatedIcon;
-  label?: string;
-  children?: ReactNode;
+  icon: AnimatedIcon;
+  label: string;
 }) {
   const iconRef = useRef<AnimatedIconHandle>(null);
-  const button = (
-    <button
-      type="button"
-      aria-pressed={active}
-      aria-label={Icon ? label : undefined}
-      onClick={onSelect}
-      onPointerEnter={() => iconRef.current?.startAnimation()}
-      onPointerLeave={() => iconRef.current?.stopAnimation()}
-      onFocus={(e) => {
-        if (e.currentTarget.matches(":focus-visible")) iconRef.current?.startAnimation();
-      }}
-      onBlur={() => iconRef.current?.stopAnimation()}
-      className={cn(
-        "relative -mb-px flex cursor-pointer items-center rounded-t-control border-0 bg-transparent gap-2 px-4 py-2.5 font-sans text-sm font-semibold text-muted transition",
-        "hover:bg-accent/7 hover:text-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
-        "max-[900px]:p-[7px] max-[900px]:text-sm",
-        active && "bg-accent/7 text-accent",
-      )}
-    >
-      {Icon && <Icon ref={iconRef} size={20} aria-hidden="true" className="pointer-events-none" />}
-      {children}
-      {active && (
-        <motion.span
-          layoutId="active-tab"
-          aria-hidden="true"
-          transition={{ duration: 0.3, ease: fluid }}
-          className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-accent"
-        />
-      )}
-    </button>
-  );
-  return Icon ? (
+  return (
     <Tooltip content={label} side="bottom" describe={false}>
-      {button}
+      <button
+        type="button"
+        aria-pressed={active}
+        aria-label={label}
+        onClick={onSelect}
+        onPointerEnter={() => iconRef.current?.startAnimation()}
+        onPointerLeave={() => iconRef.current?.stopAnimation()}
+        onFocus={(e) => {
+          if (e.currentTarget.matches(":focus-visible")) iconRef.current?.startAnimation();
+        }}
+        onBlur={() => iconRef.current?.stopAnimation()}
+        className={cn(
+          "relative -mb-px flex cursor-pointer items-center rounded-t-control border-0 bg-transparent px-4 py-2.5 text-muted transition",
+          "hover:bg-accent/7 hover:text-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
+          "max-[900px]:p-[7px]",
+          active && "bg-accent/7 text-accent",
+        )}
+      >
+        <Icon ref={iconRef} size={20} aria-hidden="true" className="pointer-events-none" />
+        {active && (
+          <motion.span
+            layoutId="active-tab"
+            aria-hidden="true"
+            transition={{ duration: 0.3, ease: fluid }}
+            className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-accent"
+          />
+        )}
+      </button>
     </Tooltip>
-  ) : (
-    button
   );
 }
 
@@ -166,7 +157,7 @@ export default function App() {
   const [prefsReady, setPrefsReady] = useState(false);
   const [activeSlug, setActiveSlug] = useState<string>("");
   const [loaded, setLoaded] = useState<LoadedGraphState | null>(null);
-  const [activeTab, setActiveTab] = useState<string>("map");
+  const [activeTab, setActiveTab] = useState<"map" | "notebook">("map");
   const [error, setError] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [saved, setSaved] = useState(true);
@@ -352,35 +343,11 @@ export default function App() {
     setPrefs((prev) => ({ ...prev, activeGraphSlug: slug }));
   };
 
-  const extension = useMemo(
-    () => getExtension(loaded?.model.subject.extensionId),
-    [loaded?.model.subject.extensionId],
-  );
-
-  const extensionLessonFor = useMemo(() => {
-    if (!extension) return undefined;
-    return (conceptId: string) => {
-      const tabId = extension.conceptToTab[conceptId];
-      if (!tabId) return undefined;
-      return {
-        label: "Try the interactive lesson",
-        open: () => {
-          setActiveTab(tabId);
-          window.scrollTo(0, 0);
-        },
-      };
-    };
-  }, [extension]);
-
   const toggleTheme = () => {
     setPrefs((prev) => ({ ...prev, theme: isDark ? "light" : "dark" }));
   };
 
   const isMap = activeTab === "map";
-  const openTab = (tabId: string) => {
-    setActiveTab(tabId);
-    window.scrollTo(0, 0);
-  };
 
   let view: ReactNode;
   let viewKey: string;
@@ -433,10 +400,9 @@ export default function App() {
         onChangeExpanded={handleChangeExpanded}
         initialSelection={pendingJump}
         initialQuestion={pendingQuestion}
-        extensionLessonFor={extensionLessonFor}
       />
     );
-  } else if (activeTab === "notebook") {
+  } else {
     viewKey = "notebook:" + loaded.slug;
     view = (
       <Notebook
@@ -452,9 +418,6 @@ export default function App() {
         }}
       />
     );
-  } else {
-    viewKey = "tab:" + activeTab + ":" + loaded.slug;
-    view = extension ? extension.renderTab(activeTab, setActiveTab) : null;
   }
 
   const canClone = storageMode === "disk" && loaded?.source === "demo";
@@ -556,29 +519,14 @@ export default function App() {
             label="Knowledge map"
           />
           <TabButton
-            active={activeTab === "notebook"}
-            onSelect={() => openTab("notebook")}
+            active={!isMap}
+            onSelect={() => {
+              setActiveTab("notebook");
+              window.scrollTo(0, 0);
+            }}
             icon={BookTextIcon}
             label="Q&A and notes"
           />
-          {extension && extension.tabs.length > 0 && (
-            <span aria-hidden="true" className="mx-2 h-5 w-px bg-line" />
-          )}
-          {extension &&
-            extension.tabs.map((tab) => (
-              <TabButton
-                key={tab.id}
-                active={activeTab === tab.id}
-                onSelect={() => openTab(tab.id)}
-              >
-                {tab.prefix && (
-                  <span className="mr-[9px] font-mono text-sm font-normal opacity-85 max-[900px]:hidden">
-                    {tab.prefix}
-                  </span>
-                )}
-                {tab.label}
-              </TabButton>
-            ))}
         </nav>
 
         <AnimatePresence mode="wait" initial={false}>

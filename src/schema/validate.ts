@@ -6,6 +6,7 @@ import type { QuestionsFile } from "./questions";
 import type { RelationshipsFile } from "./relationships";
 import type { Group, Subgroup, Subject } from "./subject";
 import type { TaxonomyFile } from "./taxonomy";
+import { isVisualId, visualIds } from "../visuals/catalog";
 
 export type DatasetBundle = {
   subject: Subject;
@@ -44,7 +45,7 @@ export type ValidationResult = {
 function collectSubgroups(
   subgroups: Subgroup[] | undefined,
   seen: Set<string>,
-  allGroups: Map<string, { id: string; name: string; parentTags?: string[] }>,
+  allGroups: Map<string, { id: string; name: string; parentTags?: string[]; visuals?: string[] }>,
   groupId: string,
   issues: ValidationIssue[],
 ) {
@@ -94,7 +95,7 @@ export function validateDataset(
   const groupSubgroups = new Map<string, Set<string>>();
   const allGroupEntities = new Map<
     string,
-    { id: string; name: string; parentTags?: string[] }
+    { id: string; name: string; parentTags?: string[]; visuals?: string[] }
   >();
   for (const group of subject.groups) {
     if (allGroupEntities.has(group.id)) {
@@ -193,6 +194,23 @@ export function validateDataset(
         file: "concepts.json",
         message: `Concept "${concept.id}" cannot list itself in parentTags (D06).`,
       });
+    }
+  }
+
+  for (const [file, nodes] of [
+    ["concepts.json", conceptMap.values()],
+    ["subject.json", allGroupEntities.values()],
+  ] as const) {
+    for (const node of nodes) {
+      for (const visual of node.visuals ?? []) {
+        if (isVisualId(visual)) continue;
+        issues.push({
+          severity: "warning",
+          code: "UNKNOWN_VISUAL",
+          file,
+          message: `Node "${node.id}" lists unknown visual "${visual}". Available: ${visualIds.join(", ")}.`,
+        });
+      }
     }
   }
 

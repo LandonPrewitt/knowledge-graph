@@ -111,6 +111,20 @@ function DialogPanel({
     if (!isPresent) release.current?.();
   }, [isPresent]);
 
+  // A focused control that becomes disabled (a reset button, say) drops focus to the page,
+  // where the panel can't hear keys. The next key press brings focus back.
+  useEffect(() => {
+    if (!isPresent) return;
+    const recover = (e: globalThis.KeyboardEvent) => {
+      if (document.activeElement && document.activeElement !== document.body) return;
+      if ([...document.querySelectorAll('[aria-modal="true"]')].at(-1) !== panel.current) return;
+      panel.current?.focus({ preventScroll: true });
+      if (e.key === "Escape" && latest.current.dismissable) latest.current.onClose();
+    };
+    document.addEventListener("keydown", recover);
+    return () => document.removeEventListener("keydown", recover);
+  }, [isPresent]);
+
   const onKeyDown = (e: KeyboardEvent) => {
     if (!isPresent) return;
     if (e.key === "Escape") {

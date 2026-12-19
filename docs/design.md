@@ -1,6 +1,6 @@
 ﻿# Mind Maps for learning
 
-Living design document · Version 0.18 · 16 December 2026 · Architecture phase
+Living design document · Version 0.19 · 19 December 2026 · Architecture phase
 
 A learner should be able to name a subject and get an interactive map they can explore from first principles. The long-term goal is mastery. A useful test is whether the learner can explain a concept independently, place it in a broader category, describe how it connects to another concept and apply it to an unfamiliar example.
 
@@ -78,7 +78,7 @@ Let the learner resize the details panel. As the boundary moves, reflow the text
 
 ### D11 · Remember the reading layout (33, 35)
 
-Always show the term heading, its tags and the full definition without collapse controls. Keep navigation visible. Start all other sections collapsed. Let the learner open or close the question, sources, lessons, chapter checks and relationships independently. Apply each choice to every subsequently selected term until the learner changes it, even if an intervening term lacks that section.
+Always show the term heading, its tags and the full definition without collapse controls. Keep navigation visible. Start all other sections collapsed. Let the learner open or close the question, sources, visuals, chapter checks and relationships independently. Apply each choice to every subsequently selected term until the learner changes it, even if an intervening term lacks that section.
 
 When the learner explicitly follows a relationship label, reveal the relevant explanation. Individual relationship explanations belong to that connection. The surrounding section preference belongs to the learner.
 
@@ -108,13 +108,21 @@ Prefer layouts, hierarchy and visual cues that explain themselves over helper te
 
 Never let the interface change abruptly. Animate elements smoothly when they move, expand, collapse, appear or disappear, and respect the system’s reduced-motion setting. Style with Tailwind CSS using the shared theme tokens, so spacing, color and motion stay consistent across the app.
 
+### D16 · Visuals belong to nodes (19 December 2026)
+
+An interactive visual is a piece of a node, like its definition, links or attachments. Any node or group in any map can have one or more. Show each as its own section directly below the tags, with a button that opens it large. Both views share the same state, so opening the large one keeps what the learner has set. Add and remove visuals in the node editor.
+
+This replaces the row of lesson tabs above the map, which kept the visuals apart from the concepts they explain. A visual stands alone: it doesn’t know which map it is in, so it has no next or previous lesson. The guided path (D07) provides the order.
+
+Visuals keep the app’s own accent instead of the panel’s group color (D12), so the series in a figure stay distinct in every group. Text must never rely on a color’s name to identify a series.
+
 ## 2. Prototype choices we can change
 
 The ML and LLM demo has 89 concepts and 18 real-world examples across 10 groups and 28 subgroups, with 155 relationships and a 15-chapter path. The connection filter shows all connections, only concept pairs, or only thing pairs. Mixed pairs appear only in the full view.
 
 The interface uses a searchable, zoomable canvas, a focused view of incoming and outgoing connections, a side panel, group shortcuts, tag filtering and a way to return to the full map. Each term has a short question and answer. Color helps identify groups, while text labels convey the same information.
 
-The path currently visits each term once. Learners can jump between steps, return from a detour, answer a chapter question and resume from browser-local progress. Completion records navigation. The seven interactive labs and the small prediction exercise are subject-specific teaching aids.
+The path currently visits each term once. Learners can jump between steps, return from a detour, answer a chapter question and resume from browser-local progress. Completion records navigation. The seven interactive experiments and the small prediction exercise are visuals on eight of the demo’s nodes (D16).
 
 The tag implementation stores direct parents and derives their ancestors. Personal additions and exclusions are local to one term in this browser. New tags can have an optional parent. Restore defaults removes personal overrides for that term. Group navigation drills into the existing map, keeping node positions stable. The subject-specific definitions, educational questions, relationships and teaching order are maintained separately from the canvas renderer. The prototype runs in Vibe Canvas in Chrome with light and dark themes. The eventual delivery environment is undecided.
 
@@ -132,7 +140,7 @@ Start with the requested topic and any explicit constraints. Identify its bounda
 
 Subject — A title, scope, learning goals and meaningful groups. Give each concept a stable identifier so renaming it preserves connections and progress.
 
-Concept — One canonical entry for the displayed term, aliases, group, definition, explanatory detail, source and direct parent categories. Guided steps refer to that entry by identifier.
+Concept — One canonical entry for the displayed term, aliases, group, definition, explanatory detail, source, direct parent categories and any interactive visuals, listed by id. Guided steps refer to that entry by identifier.
 
 Relationship — Two concept identifiers, a direction mode, a brief label and a relationship-specific explanation. Keep the general connections separate from the parent hierarchy. Feedback loops can be valid in a subject mind map. A category cannot be its own ancestor.
 
