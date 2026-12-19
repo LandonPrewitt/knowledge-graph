@@ -28,7 +28,6 @@ import { ChevronDownIcon } from "./components/icons/chevron-down";
 import { ChevronLeftIcon } from "./components/icons/chevron-left";
 import { ChevronUpIcon } from "./components/icons/chevron-up";
 import { ChevronsLeftRightIcon } from "./components/icons/chevrons-left-right";
-import { CircleCheckIcon } from "./components/icons/circle-check";
 import { CircleHelpIcon } from "./components/icons/circle-help";
 import { Link2Icon } from "./components/icons/link-2";
 import { PlusIcon } from "./components/icons/plus";
@@ -1015,18 +1014,15 @@ function QuestionItem({
           <span className="font-serif text-[14.5px] leading-[1.38] font-medium text-ink">
             {question.prompt}
           </span>
-          {answered ? (
-            <CircleCheckIcon
-              size={15}
-              aria-hidden="true"
-              className="mt-0.5 flex-none text-accent"
-            />
-          ) : (
-            <span
-              aria-hidden="true"
-              className="mt-1.5 size-2 flex-none rounded-full bg-warning"
-            />
-          )}
+          <span
+            aria-hidden="true"
+            className={cn(
+              "mt-1.5 size-2 flex-none rounded-full",
+              answered
+                ? "bg-[#16d85a] shadow-[0_0_6px_rgba(22,216,90,0.65)] dark:bg-[#39ff7a] dark:shadow-[0_0_8px_#39ff7a]"
+                : "bg-warning",
+            )}
+          />
         </div>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-muted">
           <time dateTime={question.createdAt}>{formatTimestamp(question.createdAt)}</time>
