@@ -71,6 +71,7 @@ import {
   type Relationship,
   type Source,
   type StudyQuestion,
+  type Subgroup,
   type SubjectUserState,
 } from "./schema";
 import Split from "./Split";
@@ -2051,6 +2052,52 @@ export default function Graph({
     );
   }
 
+  /** One group in the map overview. It opens to its own groups, then the nodes that sit directly in it. */
+  function overviewGroup(grp: Subgroup, nested = false): ReactNode {
+    const inside = model.concepts.filter((c) => c.groupPathIds.includes(grp.id));
+    const direct = inside.filter((c) => c.groupPathIds.at(-1) === grp.id);
+    const color = model.entityById.get(grp.id)?.color;
+    return (
+      <Disclosure
+        key={grp.id}
+        className="border-t border-line first:border-t-0"
+        headerClassName={cn("text-ink hover:text-accent", nested ? "py-1.5 text-[15px]" : "py-2")}
+        contentClassName={cn("pb-2", nested ? "pl-[19px]" : "pl-[21px]")}
+        open={openGroups.has(grp.id)}
+        onOpenChange={(isOpen) =>
+          setOpenGroups((old) => {
+            const next = new Set(old);
+            if (isOpen) next.add(grp.id);
+            else next.delete(grp.id);
+            return next;
+          })
+        }
+        title={
+          <span className="flex items-center gap-2.5">
+            {/* Outer groups get a filled dot; groups inside them an outlined box, like on the map. */}
+            <i
+              aria-hidden="true"
+              className={cn("flex-none", nested ? "size-[9px] rounded-[3px] border-[1.5px]" : "size-[11px] rounded-full")}
+              style={nested ? { borderColor: color } : { background: color }}
+            />
+            <span className="min-w-0 flex-1">{grp.name}</span>
+            <small className={meta}>{inside.length}</small>
+          </span>
+        }
+      >
+        {grp.subgroups?.map((sub) => overviewGroup(sub, true))}
+        {direct.map((c) => (
+          <NavRow key={c.id} onClick={() => pick(c.id)} className="py-1.5 text-[15px] first:border-t-0">
+            {c.name}
+          </NavRow>
+        ))}
+        {!grp.subgroups?.length && !direct.length && (
+          <p className="m-0 py-1.5 text-[15px] text-muted">No nodes yet.</p>
+        )}
+      </Disclosure>
+    );
+  }
+
   function overviewPanel() {
     return (
       <>
@@ -2058,40 +2105,7 @@ export default function Graph({
           <small className={eyebrow}>Map overview</small>
         </div>
         <div className="mt-[18px]">
-          {model.groups.map((grp) => (
-            <Disclosure
-              key={grp.id}
-              className="border-t border-line first:border-t-0"
-              headerClassName="py-2 text-ink hover:text-accent"
-              contentClassName="pb-2 pl-[21px]"
-              open={openGroups.has(grp.id)}
-              onOpenChange={(isOpen) =>
-                setOpenGroups((old) => {
-                  const next = new Set(old);
-                  if (isOpen) next.add(grp.id);
-                  else next.delete(grp.id);
-                  return next;
-                })
-              }
-              title={
-                <span className="flex items-center gap-2.5">
-                  <i aria-hidden="true" className="size-[11px] flex-none rounded-full" style={{ background: grp.color }} />
-                  <span className="min-w-0 flex-1">{grp.name}</span>
-                  <small className={meta}>{grp.concepts.length}</small>
-                </span>
-              }
-            >
-              {grp.concepts.length ? (
-                grp.concepts.map((c) => (
-                  <NavRow key={c.id} onClick={() => pick(c.id)} className="py-1.5 text-[15px] first:border-t-0">
-                    {c.name}
-                  </NavRow>
-                ))
-              ) : (
-                <p className="m-0 py-1.5 text-[15px] text-muted">No nodes yet.</p>
-              )}
-            </Disclosure>
-          ))}
+          {model.subject.groups.map((grp) => overviewGroup(grp))}
         </div>
       </>
     );
