@@ -128,7 +128,7 @@ export function ListboxPopup({
     <Portal>
       <AnimatePresence>
         {open && (items.length > 0 || empty) && (
-          <div ref={floatingRef} style={floatingStyles} className="z-400 flex flex-col">
+          <div ref={floatingRef} style={floatingStyles} className="z-550 flex flex-col">
             <motion.div
               ref={listRef}
               id={id}

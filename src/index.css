@@ -31,7 +31,7 @@
  *   uses it with a 200ms duration.
  *   Focus ring convention: focus-visible:outline-2 focus-visible:outline-offset-2
  *   focus-visible:outline-accent.
- *   Stacking: popovers/listboxes z-400, dialogs z-500, tooltips z-600 (legacy CSS stays < 300).
+ *   Stacking: popovers z-400, dialogs z-500, listboxes z-550, tooltips z-600 (legacy CSS stays < 300).
  *
  * CASCADE LAYERS, lowest priority first: theme, base (Tailwind preflight + the rules
  * below), legacy (the old hand-written stylesheets, which wrap themselves in

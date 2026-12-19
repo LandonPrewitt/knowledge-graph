@@ -20,7 +20,11 @@ const style = z.object({
   color: HexColorSchema.optional(),
 });
 export type NodeStyle = z.infer<typeof style>;
-export const AppearanceSchema = z.object({ concept: style, thing: style });
+export const AppearanceSchema = z.object({
+  concept: style,
+  thing: style,
+  showGrid: z.boolean().default(true),
+});
 export type Appearance = z.infer<typeof AppearanceSchema>;
 const base = {
   border: "automatic",
@@ -31,4 +35,5 @@ const base = {
 export const defaults: Appearance = {
   concept: { ...base, icon: "network", texture: "contours" },
   thing: { ...base, icon: "cube", texture: "grid" },
+  showGrid: true,
 };

@@ -2511,24 +2511,30 @@ export default function Graph({
           ref={bindSurface}
           className={cn(
             "space relative overflow-hidden bg-[color-mix(in_srgb,var(--plane)_42%,var(--bg))]",
-            "bg-[radial-gradient(color-mix(in_srgb,var(--muted)_17%,transparent)_1px,transparent_1.2px)]",
             "transition-[height] duration-300 motion-reduce:transition-none",
             paneHeight,
             tall && paneHeightTall,
             "max-[880px]:row-start-3 max-[880px]:h-auto max-[880px]:min-h-0",
           )}
-          style={{
-            backgroundSize:
-              Math.max(13, dot) + "px " + Math.max(13, dot) + "px",
-            backgroundPosition: cam.x + "px " + cam.y + "px",
-          }}
         >
+          <div
+            aria-hidden="true"
+            className={cn(
+              "pointer-events-none absolute inset-0 bg-[radial-gradient(color-mix(in_srgb,var(--muted)_17%,transparent)_1px,transparent_1.2px)] transition-opacity duration-300 motion-reduce:transition-none",
+              appearance.showGrid ? "opacity-100" : "opacity-0",
+            )}
+            style={{
+              backgroundSize:
+                Math.max(13, dot) + "px " + Math.max(13, dot) + "px",
+              backgroundPosition: cam.x + "px " + cam.y + "px",
+            }}
+          />
           <svg
             width="100%"
             height="100%"
             role="group"
             aria-label="Interactive mind map"
-            className="block cursor-grab touch-none select-none active:cursor-grabbing"
+            className="relative block cursor-grab touch-none select-none active:cursor-grabbing"
             onMouseDown={(e) => { clickCount.current = e.detail; }}
             onPointerDown={(e) => {
               clickCount.current = 0;
