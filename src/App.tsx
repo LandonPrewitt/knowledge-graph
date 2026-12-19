@@ -1,4 +1,3 @@
-import { AppearanceSettings } from "./AppearanceSettings";
 import type { NodeClipboard } from "./engine/clipboard";
 import { noMoves, type Moves } from "./engine/moves";
 import { AnimatePresence, motion } from "motion/react";
@@ -40,9 +39,7 @@ import {
 } from "./storage/api";
 import { BookTextIcon } from "./components/icons/book-text";
 import { CopyIcon } from "./components/icons/copy";
-import { EarthIcon } from "./components/icons/earth";
 import { FolderPlusIcon } from "./components/icons/folder-plus";
-import { FoldersIcon } from "./components/icons/folders";
 import { LoaderCircleIcon } from "./components/icons/loader-circle";
 import { MoonIcon } from "./components/icons/moon";
 import { RefreshCwIcon } from "./components/icons/refresh-cw";
@@ -386,11 +383,6 @@ export default function App() {
   };
 
   let view: ReactNode;
-  const storageLabel =
-    storageMode === "disk"
-      ? "Mind maps and progress are saved on this device"
-      : "Browser · bundled demo, progress kept in this browser";
-
   let viewKey: string;
   const canEdit = storageMode === "disk" && loaded?.source === "local" &&
     loaded.slug === activeSlug && !loading && !error;
@@ -432,6 +424,7 @@ export default function App() {
         saved={saved}
         storageMode={storageMode}
         appearance={prefs.appearance}
+        onChangeAppearance={(appearance) => setPrefs((prev) => ({ ...prev, appearance }))}
         autoFocus={prefs.mapAutoFocus}
         onChangeAutoFocus={(mapAutoFocus) => setPrefs((prev) => ({ ...prev, mapAutoFocus }))}
         questionsOpen={prefs.questionsOpen}
@@ -539,24 +532,6 @@ export default function App() {
                 onClick={() => setCreatingGraph(true)}
               />
             )}
-            <Tooltip
-              content={storageLabel}
-              describe={false}
-            >
-              <span
-                tabIndex={0}
-                role="img"
-                aria-label={storageLabel}
-                className="inline-grid size-8 place-items-center rounded-full text-muted transition hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                {storageMode === "disk" ? (
-                  <FoldersIcon size={17} aria-hidden="true" />
-                ) : (
-                  <EarthIcon size={17} aria-hidden="true" />
-                )}
-              </span>
-            </Tooltip>
-            <AppearanceSettings value={prefs.appearance} onSave={appearance => setPrefs(prev => ({ ...prev, appearance }))}/>
             <DarkContext.Provider value={isDark}>
               <IconButton
                 icon={ThemeIcon}

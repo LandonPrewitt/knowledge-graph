@@ -28,6 +28,8 @@ export function AppearanceSettings({
       <IconButton
         icon={SettingsIcon}
         label="Node appearance"
+        variant="ghost"
+        tooltipSide="bottom"
         onClick={() => setDraft(value)}
       />
       <Dialog

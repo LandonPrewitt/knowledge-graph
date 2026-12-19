@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { PreferencesSchema } from "../src/schema/user-state";
 import { choices, defaults } from "../src/schema/appearance";
 import { borderStroke, Decoration, outline, MeaningIcon, NodeFace, contrast, highlightNode } from "../src/NodeFace";
+import { AppearanceSettings } from "../src/AppearanceSettings";
 
 test("focus views suppress automatic neighbor outlines but keep path highlights", () => {
   assert.equal(highlightNode(true, true, false), false);
@@ -107,4 +108,12 @@ test("groups use the same border modes as single nodes at every nesting radius",
     }
   }
   assert.equal(borderStroke("none", "blue", "mint").stroke, "mint");
+});
+
+test("appearance settings trigger uses ghost styling for the map toolbar", () => {
+  const html = renderToStaticMarkup(
+    createElement(AppearanceSettings, { value: defaults, onSave: () => {} }),
+  );
+  assert.match(html, /aria-label="Node appearance"/);
+  assert.match(html, /data-variant="ghost"/);
 });

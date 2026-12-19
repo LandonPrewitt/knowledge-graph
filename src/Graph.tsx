@@ -1,5 +1,6 @@
 import { convertNode, hasChildren, previewNode, type NodePreview } from "./engine/nodePreview";
 import { viewHistory } from "./engine/viewHistory";
+import { AppearanceSettings } from "./AppearanceSettings";
 import { MeaningIcon, NodeFace, Decoration, TextureDefs, borderStroke, highlightNode, outline } from "./NodeFace";
 import type { Appearance } from "./schema/appearance";
 import { doubleClickTarget, toggleConcept } from "./engine/selection";
@@ -305,6 +306,7 @@ export type GraphProps = {
   saved: boolean;
   storageMode: StorageMode;
   appearance: Appearance;
+  onChangeAppearance: (appearance: Appearance) => void;
   autoFocus: boolean;
   onChangeAutoFocus: (enabled: boolean) => void;
   questionsOpen: boolean;
@@ -343,6 +345,7 @@ export default function Graph({
   saved,
   storageMode,
   appearance,
+  onChangeAppearance,
   autoFocus,
   onChangeAutoFocus,
   questionsOpen,
@@ -2179,9 +2182,10 @@ export default function Graph({
             </motion.span>
           )}
         </AnimatePresence>
+        <AppearanceSettings value={appearance} onSave={onChangeAppearance} />
       </div>
     </>
-  ), [...stillDeps, packed]);
+  ), [...stillDeps, packed, appearance, onChangeAppearance]);
   const pathBar = useMemo(() => (
     <>
       <AnimatePresence initial={false}>
@@ -3017,7 +3021,7 @@ export default function Graph({
             )}
           </AnimatePresence>
           <div className="@container pointer-events-none absolute inset-x-3.5 top-3.5">
-            <div className="grid grid-cols-[1fr_auto] items-start gap-2 @[800px]:grid-cols-[minmax(160px,1fr)_minmax(0,540px)_minmax(160px,1fr)]">
+            <div className="grid grid-cols-[1fr_auto] items-start gap-2 @[800px]:grid-cols-[minmax(160px,1fr)_minmax(0,540px)_minmax(max-content,1fr)]">
               <div className="col-start-1 row-start-1 flex flex-wrap gap-2 [&>*]:pointer-events-auto">
                 <div className={toolCluster} role="group" aria-label="Questions pane">
                   <div className="relative">
