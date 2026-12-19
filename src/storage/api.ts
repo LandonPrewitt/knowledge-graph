@@ -3,6 +3,7 @@ import {
   LayoutFileSchema,
   LearningPathFileSchema,
   PreferencesSchema,
+  QuestionsFileSchema,
   RelationshipsFileSchema,
   SubjectSchema,
   SubjectUserStateSchema,
@@ -52,6 +53,7 @@ function getBundledDemos(): Map<string, DatasetBundle> {
         ? LearningPathFileSchema.parse(files["learning-path"])
         : undefined,
       layout: files.layout ? LayoutFileSchema.parse(files.layout) : undefined,
+      questions: files.questions ? QuestionsFileSchema.parse(files.questions) : undefined,
     });
   }
   return bundles;

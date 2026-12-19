@@ -10,6 +10,7 @@ import {
 } from "../schema";
 import { groupTree, membership } from "./spatial";
 import { DEFAULT_PALETTE } from "./graphModel";
+import { relationshipKey } from "./questions";
 
 export type ConceptDraft = {
   meaning?: NodeMeaning;
@@ -73,18 +74,6 @@ export function addGroupToBundle(
   };
 }
 
-function freshTag(bundle: DatasetBundle, id: string) {
-  const reserved = new Set([
-    ...groupTree(bundle.subject.groups).keys(),
-    ...bundle.concepts.concepts.map(c => c.id),
-    ...bundle.taxonomy.categories.map(c => c.id),
-  ]);
-  let tag = id + "-topics";
-  let n = 2;
-  while (reserved.has(tag)) tag = id + "-topics-" + n++;
-  return tag;
-}
-
 function ensureDeclaredTags(
   bundle: DatasetBundle,
   extraConceptIds: string[],
@@ -132,13 +121,9 @@ export function addConceptToBundle(
     id = `${baseSlug}-${n++}`;
   }
 
-  const normalizedTags = [
+  const parentTags = [
     ...new Set(draft.parentTags.map(toSlug).filter((t) => t && t !== id)),
   ];
-  const idFallback = id + "-topics";
-  const fallbackTag =
-    targetGroupId === id ? `${targetGroupId}-topics` : targetGroupId || idFallback;
-  const parentTags = normalizedTags.length ? normalizedTags : [fallbackTag];
 
   const concept: Concept = {
     id,
@@ -198,15 +183,11 @@ export function updateConceptInBundle(
     targetGroupId = added.groupId;
   }
 
-  const normalizedTags = [
+  const parentTags = [
     ...new Set(
       draft.parentTags.map(toSlug).filter((t) => t && t !== conceptId),
     ),
   ];
-  const idFallback = freshTag(working, conceptId);
-  const fallbackTag =
-    targetGroupId === conceptId ? `${targetGroupId}-topics` : targetGroupId || idFallback;
-  const parentTags = normalizedTags.length ? normalizedTags : [fallbackTag];
 
   const concepts = working.concepts.concepts.map((c) => {
     if (c.id !== conceptId) return c;
@@ -260,36 +241,40 @@ export function deleteConceptFromBundle(
 ): DatasetBundle {
   const retainTag = bundle.taxonomy.categories.some(c => c.id === conceptId);
   const remaining = bundle.concepts.concepts.filter((c) => c.id !== conceptId);
-  const extraFallbackTags: string[] = [];
 
   const cleanedConcepts = remaining.map((c) => {
     if (retainTag || !c.parentTags.includes(conceptId)) return c;
-    const filtered = c.parentTags.filter((t) => t !== conceptId);
-    if (filtered.length === 0) {
-      const fallback = freshTag(bundle, c.id);
-      extraFallbackTags.push(fallback);
-      return { ...c, parentTags: [fallback] };
-    }
-    return { ...c, parentTags: filtered };
+    return { ...c, parentTags: c.parentTags.filter((t) => t !== conceptId) };
   });
 
+  const removedRelKeys = new Set(
+    bundle.relationships.relationships
+      .filter((r) => r.from === conceptId || r.to === conceptId)
+      .map(relationshipKey),
+  );
   const relationships = bundle.relationships.relationships.filter(
     (r) => r.from !== conceptId && r.to !== conceptId,
   );
 
-  let taxonomy = {
+  const taxonomy = {
     categories: bundle.taxonomy.categories.map((cat) => ({
       ...cat,
       parents: retainTag ? cat.parents : cat.parents.filter((p) => p !== conceptId),
     })),
   };
-  if (extraFallbackTags.length > 0) {
-    taxonomy = ensureDeclaredTags(
-      { ...bundle, concepts: { concepts: cleanedConcepts }, taxonomy },
-      [],
-      extraFallbackTags,
-    );
-  }
+
+  const questions = bundle.questions
+    ? {
+        questions: bundle.questions.questions.map((q) => ({
+          ...q,
+          nodeIds: q.nodeIds.filter((id) => id !== conceptId),
+          unlinkedNodeIds: (q.unlinkedNodeIds ?? []).filter((id) => id !== conceptId),
+          relationshipIds: (q.relationshipIds ?? []).filter(
+            (key) => !removedRelKeys.has(key),
+          ),
+        })),
+      }
+    : undefined;
 
   let learningPath = bundle.learningPath;
   if (learningPath) {
@@ -335,6 +320,7 @@ export function deleteConceptFromBundle(
     taxonomy,
     learningPath,
     layout,
+    questions,
   };
 }
 
@@ -380,11 +366,23 @@ export function deleteRelationshipFromBundle(
   bundle: DatasetBundle,
   target: Relationship,
 ): DatasetBundle {
+  const targetKey = relationshipKey(target);
+  const questions = bundle.questions
+    ? {
+        questions: bundle.questions.questions.map((q) => ({
+          ...q,
+          relationshipIds: (q.relationshipIds ?? []).filter(
+            (key) => key !== targetKey,
+          ),
+        })),
+      }
+    : undefined;
   return {
     ...bundle,
     relationships: {
       relationships: bundle.relationships.relationships.filter((r) => r !== target),
     },
+    questions,
   };
 }
 
@@ -685,7 +683,7 @@ export function dissolveGroup(bundle: DatasetBundle, id: string, convert: boolea
   }
   if (!convert) return deleteConceptFromBundle(next, id);
 
-  const tags = group.parentTags?.length ? group.parentTags : [freshTag(next, id)];
+  const tags = group.parentTags ?? [];
   next.taxonomy = ensureDeclaredTags(next, [id], tags);
   let name = group.name;
   let suffix = 2;
@@ -694,8 +692,8 @@ export function dissolveGroup(bundle: DatasetBundle, id: string, convert: boolea
   next.concepts.concepts.push({
     id, name, meaning: group.meaning ?? "concept", ...membership(groups, parent),
     aliases: group.aliases ?? [],
-    definition: group.definition ?? "Add a definition for this node.",
-    sources: group.sources?.length ? group.sources : [{ status: "unresolved", note: "Add a reference for this node." }],
+    definition: group.definition ?? "",
+    sources: group.sources ?? [],
     qa: group.qa ?? [], notes: group.notes ?? [], studyQuestion: group.studyQuestion,
     parentTags: tags,
   });

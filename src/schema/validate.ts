@@ -1,6 +1,7 @@
 import type { ConceptsFile } from "./concepts";
 import type { LayoutFile } from "./layout";
 import type { LearningPathFile } from "./learning-path";
+import type { QuestionsFile } from "./questions";
 import type { RelationshipsFile } from "./relationships";
 import type { Group, Subgroup, Subject } from "./subject";
 import type { TaxonomyFile } from "./taxonomy";
@@ -12,6 +13,7 @@ export type DatasetBundle = {
   taxonomy: TaxonomyFile;
   learningPath?: LearningPathFile;
   layout?: LayoutFile;
+  questions?: QuestionsFile;
 };
 
 export type ValidationSeverity = "error" | "warning";
@@ -31,6 +33,7 @@ export type ValidationResult = {
     groups: number;
     concepts: number;
     relationships: number;
+    questions: number;
     categories: number;
     chapters: number;
     unresolvedSources: number;
@@ -73,7 +76,7 @@ export function validateDataset(
   options?: { expectedSlug?: string },
 ): ValidationResult {
   const issues: ValidationIssue[] = [];
-  const { subject, concepts: conceptsFile, relationships: relFile, taxonomy: taxFile, learningPath, layout } =
+  const { subject, concepts: conceptsFile, relationships: relFile, taxonomy: taxFile, learningPath, layout, questions: questionsFile } =
     bundle;
 
   if (options?.expectedSlug && subject.slug !== options.expectedSlug) {
@@ -266,14 +269,16 @@ export function validateDataset(
       incidentCounts.set(rel.from, (incidentCounts.get(rel.from) ?? 0) + 1);
       incidentCounts.set(rel.to, (incidentCounts.get(rel.to) ?? 0) + 1);
 
-      const trivialRestatement = normalizePhrase(`${fromEntity.name} ${rel.label} ${toEntity.name}`);
-      if (normalizePhrase(rel.explanation) === trivialRestatement) {
-        issues.push({
-          severity: "warning",
-          code: "TRIVIAL_EDGE_EXPLANATION",
-          file: "relationships.json",
-          message: `Relationship "${rel.from} (${rel.label}) ${rel.to}" explanation merely restates the label (D05).`,
-        });
+      if (rel.explanation.trim().length > 0) {
+        const trivialRestatement = normalizePhrase(`${fromEntity.name} ${rel.label} ${toEntity.name}`);
+        if (normalizePhrase(rel.explanation) === trivialRestatement) {
+          issues.push({
+            severity: "warning",
+            code: "TRIVIAL_EDGE_EXPLANATION",
+            file: "relationships.json",
+            message: `Relationship "${rel.from} (${rel.label}) ${rel.to}" explanation merely restates the label (D05).`,
+          });
+        }
       }
     }
   }
@@ -509,6 +514,33 @@ export function validateDataset(
     }
   }
 
+  // 7. Questions (optional)
+  if (questionsFile) {
+    const seenQuestionIds = new Set<string>();
+    for (const q of questionsFile.questions) {
+      if (seenQuestionIds.has(q.id)) {
+        issues.push({
+          severity: "error",
+          code: "DUPLICATE_QUESTION_ID",
+          file: "questions.json",
+          message: `Duplicate question id "${q.id}".`,
+        });
+      } else {
+        seenQuestionIds.add(q.id);
+      }
+      for (const nodeId of q.nodeIds) {
+        if (!conceptMap.has(nodeId) && !allGroupEntities.has(nodeId)) {
+          issues.push({
+            severity: "error",
+            code: "UNKNOWN_QUESTION_NODE",
+            file: "questions.json",
+            message: `Question "${q.id}" references unknown node "${nodeId}".`,
+          });
+        }
+      }
+    }
+  }
+
   const errors = issues.filter((i) => i.severity === "error");
   const warnings = issues.filter((i) => i.severity === "warning");
 
@@ -520,6 +552,7 @@ export function validateDataset(
       groups: groupMap.size,
       concepts: conceptMap.size,
       relationships: relFile.relationships.length,
+      questions: questionsFile?.questions.length ?? 0,
       categories: categoryMap.size,
       chapters: learningPath?.chapters.length ?? 0,
       unresolvedSources,

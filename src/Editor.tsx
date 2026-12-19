@@ -531,8 +531,8 @@ export function NodeEditorForm({
   const [questionAnswer, setQuestionAnswer] = useState(
     concept?.studyQuestion?.answer ?? "",
   );
-  const [sourceStatus, setSourceStatus] = useState<SourceStatus>(
-    firstSource?.status ?? "verified",
+  const [sourceStatus, setSourceStatus] = useState<"none" | SourceStatus>(
+    firstSource?.status ?? "none",
   );
   const [sourceUrl, setSourceUrl] = useState(
     firstSource?.status === "verified" ? firstSource.url : "",
@@ -550,7 +550,7 @@ export function NodeEditorForm({
   );
   const [detailsOpen, setDetailsOpen] = useState(false);
 
-  const needsSource = !isGroup || !!sourceUrl.trim() || !!sourcePublisher.trim();
+  const needsVerified = sourceStatus === "verified";
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
 
@@ -579,19 +579,21 @@ export function NodeEditorForm({
       setErrors(invalid);
       return;
     }
-    const source: Source =
-      sourceStatus === "verified"
-        ? {
-            status: "verified",
-            title: `${name.trim() || "Node"} — ${sourcePublisher.trim() || "Reference"}`,
-            publisher: sourcePublisher.trim(),
-            kind: sourceKind,
-            url: sourceUrl.trim(),
-          }
-        : {
-            status: "unresolved",
-            note: sourceNote.trim() || "Authoritative source pending review.",
-          };
+    const source: Source | null =
+      sourceStatus === "none"
+        ? null
+        : sourceStatus === "verified"
+          ? {
+              status: "verified",
+              title: `${name.trim() || "Node"} — ${sourcePublisher.trim() || "Reference"}`,
+              publisher: sourcePublisher.trim(),
+              kind: sourceKind,
+              url: sourceUrl.trim(),
+            }
+          : {
+              status: "unresolved",
+              note: sourceNote.trim() || "Authoritative source pending review.",
+            };
 
     const extraSources = concept ? concept.sources.slice(1) : [];
     const draft: ConceptDraft = {
@@ -608,7 +610,7 @@ export function NodeEditorForm({
         questionPrompt.trim() && questionAnswer.trim()
           ? { prompt: questionPrompt, answer: questionAnswer }
           : undefined,
-      sources: needsSource || sourceStatus === "unresolved" ? [source, ...extraSources] : [],
+      sources: source ? [source, ...extraSources] : extraSources,
       parentTags: parseParentTags(parentTags),
     };
 
@@ -639,18 +641,13 @@ export function NodeEditorForm({
 
   const details = (
     <div className="flex flex-col gap-3">
-      <Field
-        label="Definition"
-        extra={<Counter count={definition.trim().length} min={20} optional={isGroup} />}
-      >
+      <Field label="Definition">
         <textarea
           className={textareaClass}
-          required={!isGroup}
-          minLength={20}
           rows={4}
           value={definition}
           onChange={(e) => setDefinition(e.target.value)}
-          placeholder="Explain what kind of thing this is and what distinguishes it, from first principles…"
+          placeholder="Optional — add a definition whenever you're ready…"
         />
       </Field>
 
@@ -680,6 +677,7 @@ export function NodeEditorForm({
           value={sourceStatus}
           onChange={setSourceStatus}
           options={[
+            { value: "none", label: "None" },
             { value: "verified", label: "Verified URL", icon: LinkIcon },
             { value: "unresolved", label: "Flag unresolved", icon: CircleHelpIcon },
           ]}
@@ -689,7 +687,7 @@ export function NodeEditorForm({
             <input
               className={fieldClass}
               type="url"
-              required={needsSource}
+              required={needsVerified}
               value={sourceUrl}
               onChange={(e) => setSourceUrl(e.target.value)}
               placeholder="https://…"
@@ -699,7 +697,7 @@ export function NodeEditorForm({
             <Field label="Publisher">
               <input
                 className={fieldClass}
-                required={needsSource}
+                required={needsVerified}
                 value={sourcePublisher}
                 onChange={(e) => setSourcePublisher(e.target.value)}
                 placeholder="e.g. arXiv, PyTorch"
@@ -719,7 +717,7 @@ export function NodeEditorForm({
           <Field label="Why unresolved?">
             <input
               className={fieldClass}
-              required
+              required={sourceStatus === "unresolved"}
               value={sourceNote}
               onChange={(e) => setSourceNote(e.target.value)}
               placeholder="No single official standard yet…"
@@ -980,15 +978,13 @@ export function RelationshipEditorForm({
         </Field>
       )}
 
-      <Field label="Explanation" extra={<Counter count={explanation.trim().length} min={20} />}>
+      <Field label="Explanation">
         <textarea
           className={textareaClass}
-          required
-          minLength={20}
           rows={4}
           value={explanation}
           onChange={(e) => setExplanation(e.target.value)}
-          placeholder="Explain how or why these two nodes connect without merely restating the label…"
+          placeholder="Optional — explain how or why these two nodes connect…"
         />
       </Field>
 
@@ -1314,10 +1310,7 @@ export function GroupEditorForm({
         <input className={fieldClass} required value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
 
-      <Field
-        label={kind === "group" ? "Description" : "Definition"}
-        extra={<Counter count={definition.trim().length} min={20} optional />}
-      >
+      <Field label={kind === "group" ? "Description" : "Definition"}>
         <textarea
           className={textareaClass}
           rows={4}

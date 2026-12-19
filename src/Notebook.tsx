@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import type { GraphEntity, GraphModel } from "./engine/graphModel";
+import { isQuestionAnswered, type Question } from "./schema";
 import { ArrowRightIcon } from "./components/icons/arrow-right";
 import { CircleHelpIcon } from "./components/icons/circle-help";
 import { FileTextIcon } from "./components/icons/file-text";
@@ -14,6 +15,14 @@ import { Tooltip } from "./components/ui/Tooltip";
 import { cn } from "./lib/cn";
 
 export type NotebookEntry =
+  | {
+      kind: "question";
+      question: Question;
+      entities: GraphEntity[];
+      primaryName: string;
+      createdAt: string;
+      timeMs: number;
+    }
   | {
       kind: "qa";
       entity: GraphEntity;
@@ -102,9 +111,11 @@ function FilterPill({
 export function Notebook({
   model,
   onJumpToEntity,
+  onJumpToQuestion,
 }: {
   model: GraphModel;
   onJumpToEntity: (entityId: string) => void;
+  onJumpToQuestion?: (questionId: string) => void;
 }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -112,6 +123,20 @@ export function Notebook({
 
   const entries = useMemo(() => {
     const all: NotebookEntry[] = [];
+    for (const question of model.questions) {
+      const entities = question.nodeIds
+        .map((id) => model.entityById.get(id))
+        .filter((e): e is GraphEntity => !!e);
+      const ms = Date.parse(question.createdAt);
+      all.push({
+        kind: "question",
+        question,
+        entities,
+        primaryName: entities[0]?.name ?? question.prompt,
+        createdAt: question.createdAt,
+        timeMs: Number.isNaN(ms) ? 0 : ms,
+      });
+    }
     for (const entity of model.entityById.values()) {
       entity.qa.forEach((item, index) => {
         const ms = item.createdAt ? Date.parse(item.createdAt) : 0;
@@ -144,8 +169,8 @@ export function Notebook({
     let qa = 0;
     let note = 0;
     for (const e of entries) {
-      if (e.kind === "qa") qa++;
-      else note++;
+      if (e.kind === "note") note++;
+      else qa++;
     }
     return { total: entries.length, qa, note };
   }, [entries]);
@@ -153,23 +178,29 @@ export function Notebook({
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     const filtered = entries.filter((e) => {
-      if (filter !== "all" && e.kind !== filter) return false;
+      if (filter === "qa" && e.kind === "note") return false;
+      if (filter === "note" && e.kind !== "note") return false;
       if (!q) return true;
       const haystack =
-        e.kind === "qa"
-          ? `${e.entity.name} ${e.entity.groupName} ${e.prompt} ${e.answer}`
-          : `${e.entity.name} ${e.entity.groupName} ${e.text}`;
+        e.kind === "question"
+          ? `${e.entities.map((ent) => ent.name).join(" ")} ${e.question.prompt} ${e.question.answer ?? ""}`
+          : e.kind === "qa"
+            ? `${e.entity.name} ${e.entity.groupName} ${e.prompt} ${e.answer}`
+            : `${e.entity.name} ${e.entity.groupName} ${e.text}`;
       return haystack.toLowerCase().includes(q);
     });
 
+    const entryName = (e: NotebookEntry) =>
+      e.kind === "question" ? e.primaryName : e.entity.name;
+
     return [...filtered].sort((a, b) => {
       if (sortBy === "newest") {
-        return b.timeMs - a.timeMs || a.entity.name.localeCompare(b.entity.name);
+        return b.timeMs - a.timeMs || entryName(a).localeCompare(entryName(b));
       }
       if (sortBy === "oldest") {
-        return a.timeMs - b.timeMs || a.entity.name.localeCompare(b.entity.name);
+        return a.timeMs - b.timeMs || entryName(a).localeCompare(entryName(b));
       }
-      return a.entity.name.localeCompare(b.entity.name) || b.timeMs - a.timeMs;
+      return entryName(a).localeCompare(entryName(b)) || b.timeMs - a.timeMs;
     });
   }, [entries, filter, query, sortBy]);
 
@@ -283,7 +314,83 @@ export function Notebook({
             {empty}
           </motion.p>
         ) : (
-          visible.map((entry) => (
+          visible.map((entry) => {
+            if (entry.kind === "question") {
+              const answered = isQuestionAnswered(entry.question);
+              const accentColor = entry.entities[0]?.color ?? "var(--mint)";
+              return (
+                <motion.div
+                  key={`question:${entry.question.id}`}
+                  layout="position"
+                  initial={{ opacity: 0, scale: 0.98 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.98 }}
+                  transition={{ duration: 0.22, ease: fluid }}
+                  className="mb-3.5 rounded-[14px] border border-l-[3px] border-line border-l-(--card-accent) bg-surface px-5 py-4"
+                  style={{ "--card-accent": accentColor } as React.CSSProperties}
+                >
+                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-x-3.5 gap-y-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {entry.entities.length > 0 ? (
+                        entry.entities.map((entity) => (
+                          <Tooltip key={entity.id} content="Open in map" describe={false}>
+                            <button
+                              type="button"
+                              onClick={() => onJumpToEntity(entity.id)}
+                              className="group inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-transparent py-[3px] pr-2 pl-1.5 font-sans text-sm font-semibold text-ink transition hover:bg-accent/7 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            >
+                              <i aria-hidden="true" className="size-[9px] flex-none rounded-full" style={{ background: entity.color }} />
+                              <span>{entity.name}</span>
+                              <ArrowRightIcon
+                                size={13}
+                                aria-hidden="true"
+                                className="-ml-0.5 opacity-0 transition group-hover:ml-0 group-hover:opacity-100"
+                              />
+                            </button>
+                          </Tooltip>
+                        ))
+                      ) : (
+                        <span className="text-xs font-medium text-muted">Unlinked question</span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2.5 font-mono text-xs leading-[1.2] text-muted">
+                      <span
+                        className={cn(
+                          "rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                          answered
+                            ? "bg-accent/12 text-accent"
+                            : "bg-warning/15 text-warning",
+                        )}
+                      >
+                        {answered ? "Answered" : "Open"}
+                      </span>
+                      <time dateTime={entry.createdAt}>{formatDateTime(entry.createdAt)}</time>
+                      {onJumpToQuestion && (
+                        <IconButton
+                          icon={ArrowRightIcon}
+                          label="Open in Questions"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => onJumpToQuestion(entry.question.id)}
+                        />
+                      )}
+                    </div>
+                  </div>
+                  <h3 className="m-0 mb-1.5 font-serif text-[17px] leading-[1.4] font-semibold text-ink">
+                    {entry.question.prompt}
+                  </h3>
+                  {answered ? (
+                    <p className="m-0 max-w-none whitespace-pre-wrap font-serif text-[15px] leading-[1.62] text-ink">
+                      {entry.question.answer}
+                    </p>
+                  ) : (
+                    <p className="m-0 max-w-none font-sans text-sm text-muted">Unanswered</p>
+                  )}
+                </motion.div>
+              );
+            }
+
+            return (
             <motion.div
               key={`${entry.entity.id}:${entry.kind}:${entry.index}`}
               layout="position"
@@ -348,7 +455,8 @@ export function Notebook({
                 </p>
               )}
             </motion.div>
-          ))
+            );
+          })
         )}
       </AnimatePresence>
     </section>

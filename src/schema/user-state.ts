@@ -30,6 +30,7 @@ export const PreferencesSchema = z.object({
   theme: z.enum(["light", "dark", "system"]).default("system"),
   activeGraphSlug: SlugSchema.optional(),
   mapAutoFocus: z.boolean().default(true),
+  questionsOpen: z.boolean().default(false),
   expandedSections: z.record(z.string(), z.boolean()).default({}),
   panelWidth: z.number().int().min(260).max(720).optional(),
 });

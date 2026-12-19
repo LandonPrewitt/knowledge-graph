@@ -6,6 +6,7 @@ import {
   ConceptsFileSchema,
   LayoutFileSchema,
   LearningPathFileSchema,
+  QuestionsFileSchema,
   RelationshipsFileSchema,
   SubjectSchema,
   TaxonomyFileSchema,
@@ -203,6 +204,7 @@ async function validateDirectory(dir: string, verifyUrls: boolean): Promise<bool
     schemaIssues,
   );
   const layout = await readAndParse(dir, "layout.json", LayoutFileSchema, false, schemaIssues);
+  const questions = await readAndParse(dir, "questions.json", QuestionsFileSchema, false, schemaIssues);
 
   const label = path.relative(REPO_ROOT, dir).startsWith("..") ? dir : path.relative(REPO_ROOT, dir);
 
@@ -221,6 +223,7 @@ async function validateDirectory(dir: string, verifyUrls: boolean): Promise<bool
     taxonomy,
     learningPath,
     layout,
+    questions,
   };
 
   const result = validateDataset(bundle, { expectedSlug: folderName });
@@ -228,7 +231,7 @@ async function validateDirectory(dir: string, verifyUrls: boolean): Promise<bool
   const allErrors = [...result.errors, ...urlIssues.filter((i) => i.severity === "error")];
   const allWarnings = [...result.warnings, ...urlIssues.filter((i) => i.severity === "warning")];
 
-  const statsSummary = `${result.stats.groups} groups, ${result.stats.concepts} concepts, ${result.stats.relationships} relationships, ${result.stats.categories} categories${result.stats.chapters ? `, ${result.stats.chapters} chapters` : ""}`;
+  const statsSummary = `${result.stats.groups} groups, ${result.stats.concepts} concepts, ${result.stats.relationships} relationships, ${result.stats.categories} categories${result.stats.questions ? `, ${result.stats.questions} questions` : ""}${result.stats.chapters ? `, ${result.stats.chapters} chapters` : ""}`;
 
   if (allErrors.length === 0) {
     console.log(

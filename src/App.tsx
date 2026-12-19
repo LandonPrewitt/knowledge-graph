@@ -180,6 +180,10 @@ export default function App() {
     id: string;
     nonce: number;
   } | null>(null);
+  const [pendingQuestion, setPendingQuestion] = useState<{
+    id: string;
+    nonce: number;
+  } | null>(null);
 
   const refreshLibrary = useCallback(async (preferredSlug?: string) => {
     const [listing, loadedPrefs] = await Promise.all([
@@ -430,9 +434,12 @@ export default function App() {
         appearance={prefs.appearance}
         autoFocus={prefs.mapAutoFocus}
         onChangeAutoFocus={(mapAutoFocus) => setPrefs((prev) => ({ ...prev, mapAutoFocus }))}
+        questionsOpen={prefs.questionsOpen}
+        onChangeQuestionsOpen={(questionsOpen) => setPrefs((prev) => ({ ...prev, questionsOpen }))}
         expanded={prefs.expandedSections}
         onChangeExpanded={handleChangeExpanded}
         initialSelection={pendingJump}
+        initialQuestion={pendingQuestion}
         extensionLessonFor={extensionLessonFor}
       />
     );
@@ -443,6 +450,11 @@ export default function App() {
         model={loaded.model}
         onJumpToEntity={(entityId) => {
           setPendingJump({ id: entityId, nonce: Date.now() });
+          setActiveTab("map");
+        }}
+        onJumpToQuestion={(questionId) => {
+          setPrefs((prev) => ({ ...prev, questionsOpen: true }));
+          setPendingQuestion({ id: questionId, nonce: Date.now() });
           setActiveTab("map");
         }}
       />

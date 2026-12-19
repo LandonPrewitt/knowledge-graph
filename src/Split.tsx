@@ -6,9 +6,13 @@ const clamp = (n: number, min: number, max: number) =>
 export default function Split({
   children,
   guide,
+  left,
+  leftOpen = false,
 }: {
   children: [ReactNode, ReactNode];
   guide: boolean;
+  left?: ReactNode;
+  leftOpen?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [dims, setDims] = useState({ stack: false, total: 1400 });
@@ -21,9 +25,14 @@ export default function Split({
     return () => window.clearTimeout(t);
   }, []);
   const { stack, total } = dims;
+  const hasLeft = Boolean(left);
+  const leftWidth =
+    hasLeft && leftOpen && !stack ? Math.round(clamp(total * 0.24, 300, 380)) : 0;
   const axis = stack ? "tall" : "wide",
     min = stack ? 195 : 275,
-    max = stack ? total - 235 : Math.min(total * 0.6, total - 380);
+    max = stack
+      ? total - 235
+      : Math.max(min, Math.min(total * 0.6, total - leftWidth - 360));
   const normal = stack
     ? (guide ? 0.52 : 0.4) * total
     : guide
@@ -58,7 +67,9 @@ export default function Split({
       // "graphbody" stays as a hook for graph.css rules that place the map and the panel.
       className={cn(
         "graphbody grid overflow-hidden rounded-card border border-line bg-surface shadow-raised",
-        "grid-cols-[minmax(0,1fr)_12px_var(--panel)]",
+        hasLeft
+          ? "grid-cols-[var(--left)_minmax(0,1fr)_12px_var(--panel)]"
+          : "grid-cols-[minmax(0,1fr)_12px_var(--panel)]",
         "max-[880px]:h-[max(540px,84dvh)] max-[880px]:grid-cols-[minmax(0,1fr)] max-[880px]:grid-rows-[var(--panel)_12px_minmax(0,1fr)]",
         // Glide to a new width when the guide opens or the size is reset; follow the pointer exactly while dragging.
         settled &&
@@ -67,15 +78,33 @@ export default function Split({
         dragging && "select-none",
       )}
       ref={box}
-      style={{ "--panel": extent + "px" } as React.CSSProperties}
+      style={
+        {
+          "--panel": extent + "px",
+          "--left": leftWidth + "px",
+        } as React.CSSProperties
+      }
     >
+      {hasLeft && (
+        <div
+          aria-hidden={!leftOpen}
+          inert={!leftOpen ? true : undefined}
+          className={cn(
+            "row-start-1 col-start-1 h-0 min-h-full min-w-0 overflow-hidden",
+            stack && (leftOpen ? "row-start-1 col-start-1 z-20 h-auto min-h-0 max-h-[45dvh]" : "hidden"),
+          )}
+        >
+          {left}
+        </div>
+      )}
       {children[0]}
       <Tooltip content="Drag to resize · double-click to reset">
         <div
           role="separator"
           // "divider" stays as a hook for graph.css (it stops text selection in the panel mid-drag).
           className={cn(
-            "divider group relative row-start-1 col-start-2 grid cursor-col-resize touch-none place-items-center bg-canvas select-none",
+            "divider group relative row-start-1 grid cursor-col-resize touch-none place-items-center bg-canvas select-none",
+            hasLeft ? "col-start-3" : "col-start-2",
             "after:absolute after:inset-y-0 after:-inset-x-1 after:content-['']",
             "focus-visible:outline-none",
             "max-[880px]:row-start-2 max-[880px]:col-start-1 max-[880px]:cursor-row-resize max-[880px]:after:inset-x-0 max-[880px]:after:-inset-y-1.5",

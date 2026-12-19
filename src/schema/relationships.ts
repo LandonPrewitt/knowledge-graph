@@ -13,7 +13,7 @@ export const RelationshipSchema = z.object({
   to: SlugSchema,
   direction: DirectionSchema.default("one"),
   label: z.string().min(1).max(48),
-  explanation: z.string().min(20),
+  explanation: z.string().default(""),
 });
 
 export const RelationshipsFileSchema = z.object({

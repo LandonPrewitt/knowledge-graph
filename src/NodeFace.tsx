@@ -188,6 +188,7 @@ type FaceProps = {
   name: string;
   current?: boolean;
   highlighted?: boolean;
+  unresolved?: boolean;
 };
 
 export function highlightNode(inFocusView: boolean, isNeighbor: boolean, isOnPath: boolean) {
@@ -202,6 +203,7 @@ export const NodeFace = memo(function NodeFace({
   name,
   current,
   highlighted,
+  unresolved,
 }: FaceProps) {
   const color = style.color ?? inherited;
   const solid = current || style.fill === "solid";
@@ -210,13 +212,18 @@ export const NodeFace = memo(function NodeFace({
     style.shape === "pill" ? 32 : style.shape === "rounded" ? 15 : 0;
   const path = outline(218, 64, radius, style.shape);
   const words = lines(name);
+  const strokeProps = borderStroke(
+    unresolved && style.border !== "none" ? "dashed" : style.border,
+    color,
+    current || highlighted ? "var(--ink)" : undefined,
+  );
   return (
     <>
       <path d={path} fill="var(--plane)" />
       <path
         d={path}
         fill={color}
-        fillOpacity={solid ? 1 : style.fill === "wash" ? 0.13 : 0}
+        fillOpacity={solid ? 1 : style.fill === "wash" ? (unresolved ? 0.08 : 0.13) : 0}
       />
       <Decoration
         {...{ style, meaning, prefix, ink }}
@@ -228,10 +235,20 @@ export const NodeFace = memo(function NodeFace({
       <path
         d={path}
         fill="none"
-        {...borderStroke(style.border, color, current || highlighted ? "var(--ink)" : undefined)}
+        {...strokeProps}
         strokeWidth={current ? 5 : highlighted ? 3.5 : 1.6}
         className="transition-[stroke-width,stroke] duration-200 group-hover/node:stroke-ink group-hover/node:[stroke-width:4px] group-focus-visible/node:stroke-ink group-focus-visible/node:[stroke-width:4px]"
       />
+      {unresolved && (
+        <circle
+          cx={95}
+          cy={-19}
+          r={4.5}
+          fill={solid ? ink : "var(--gold)"}
+          fillOpacity={solid ? 0.8 : 0.95}
+          pointerEvents="none"
+        />
+      )}
       {words.map((word, j) => (
         <text
           key={j}

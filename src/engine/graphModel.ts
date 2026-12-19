@@ -8,6 +8,7 @@ import type {
   Group,
   NoteItem,
   Point,
+  Question,
   Relationship,
   Source,
   StudyQuestion,
@@ -128,6 +129,8 @@ export type GraphModel = {
   /** Geometric bounds for clipping edges to either concept chips or group boxes */
   boundsById: Map<string, NodeBounds>;
   relationships: Relationship[];
+  questions: Question[];
+  questionsForEntity: (entityId: string) => Question[];
   points: Map<string, Point>;
   defaultConceptId: string;
   learningPath: LearningPathView | null;
@@ -499,6 +502,16 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
     boundsById.set(id, { center: pt, halfW: 111, halfH: 34 });
   }
 
+  const questions = bundle.questions?.questions ?? [];
+  const questionsByEntity = new Map<string, Question[]>();
+  for (const q of questions) {
+    for (const nodeId of q.nodeIds) {
+      const list = questionsByEntity.get(nodeId) ?? [];
+      list.push(q);
+      questionsByEntity.set(nodeId, list);
+    }
+  }
+
   return {
     subject,
     groups,
@@ -509,6 +522,8 @@ export function buildGraphModel(bundle: DatasetBundle): GraphModel {
     entityById,
     boundsById,
     relationships: relFile.relationships,
+    questions,
+    questionsForEntity: (entityId: string) => questionsByEntity.get(entityId) ?? [],
     points,
     defaultConceptId,
     learningPath: learningPathView,

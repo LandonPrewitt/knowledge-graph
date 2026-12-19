@@ -26,13 +26,13 @@ export const ConceptSchema = z.object({
   aliases: z.array(z.string().min(1)).default([]),
   groupId: SlugSchema.or(z.literal("")), // Empty for a free-standing concept.
   subgroupId: SlugSchema.optional(),
-  definition: z.string().min(20),
+  definition: z.string().default(""),
   /** Legacy single study question (normalized into `qa` at runtime) */
   studyQuestion: StudyQuestionSchema.optional(),
   qa: z.array(StudyQuestionSchema).default([]),
   notes: z.array(NoteSchema).default([]),
-  sources: z.array(SourceSchema).min(1),
-  parentTags: z.array(SlugSchema).min(1),
+  sources: z.array(SourceSchema).default([]),
+  parentTags: z.array(SlugSchema).default([]),
 });
 
 export const ConceptsFileSchema = z.object({

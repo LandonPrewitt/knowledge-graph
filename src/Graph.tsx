@@ -47,16 +47,26 @@ import {
   updateGroupInBundle,
   updateRelationshipInBundle,
 } from "./engine/mutations";
+import {
+  attachNodeToQuestionInBundle,
+  attachRelationshipToQuestionInBundle,
+  createRelationshipId,
+  isUnresolvedNode,
+} from "./engine/questions";
+import { QuestionsPane } from "./QuestionsPane";
 import { connectionLayers } from "./connectionLayers";
 import { findShortestPath } from "./engine/pathfinder";
 import { useJourney } from "./Journey";
-import type {
-  DatasetBundle,
-  NoteItem,
-  Point,
-  Relationship,
-  StudyQuestion,
-  SubjectUserState,
+import {
+  isQuestionAnswered,
+  type DatasetBundle,
+  type Direction as RelDirection,
+  type NodeMeaning,
+  type NoteItem,
+  type Point,
+  type Relationship,
+  type StudyQuestion,
+  type SubjectUserState,
 } from "./schema";
 import Split from "./Split";
 import type { StorageMode } from "./storage/api";
@@ -72,6 +82,7 @@ import { ArrowBigRightIcon } from "./components/icons/arrow-big-right";
 import { ArrowLeftIcon } from "./components/icons/arrow-left";
 import { ArrowRightIcon } from "./components/icons/arrow-right";
 import { ChevronRightIcon } from "./components/icons/chevron-right";
+import { CircleHelpIcon } from "./components/icons/circle-help";
 import { ExternalLinkIcon } from "./components/icons/external-link";
 import { EyeIcon } from "./components/icons/eye";
 import { EyeOffIcon } from "./components/icons/eye-off";
@@ -293,11 +304,14 @@ export type GraphProps = {
   appearance: Appearance;
   autoFocus: boolean;
   onChangeAutoFocus: (enabled: boolean) => void;
+  questionsOpen: boolean;
+  onChangeQuestionsOpen: (open: boolean) => void;
   expanded: Record<string, boolean>;
   onChangeExpanded: (
     updater: (prev: Record<string, boolean>) => Record<string, boolean>,
   ) => void;
   initialSelection?: { id: string; nonce: number } | null;
+  initialQuestion?: { id: string; nonce: number } | null;
   extensionLessonFor?: (
     conceptId: string,
   ) => { label: string; open: () => void } | undefined;
@@ -328,9 +342,12 @@ export default function Graph({
   appearance,
   autoFocus,
   onChangeAutoFocus,
+  questionsOpen,
+  onChangeQuestionsOpen,
   expanded,
   onChangeExpanded,
   initialSelection,
+  initialQuestion,
   extensionLessonFor,
 }: GraphProps) {
   const [surface, bindSurface] = useState<HTMLDivElement | null>(null);
@@ -348,7 +365,29 @@ export default function Graph({
   const [pathFrom, setPathFrom] = useState("");
   const [pathTo, setPathTo] = useState("");
   const [pathDirectedOnly, setPathDirectedOnly] = useState(false);
+  const [selectedQuestionId, setSelectedQuestionId] = useState("");
   const [editorMode, setEditorMode] = useState<EditorMode>(null);
+
+  useEffect(() => {
+    if (!initialQuestion?.id) return;
+    setSelectedQuestionId(initialQuestion.id);
+    onChangeQuestionsOpen(true);
+  }, [initialQuestion, onChangeQuestionsOpen]);
+
+  const selectedQuestion = useMemo(
+    () => model.questions.find((q) => q.id === selectedQuestionId),
+    [model.questions, selectedQuestionId],
+  );
+  const questionNodeSet = useMemo(
+    () => new Set(selectedQuestion?.nodeIds ?? []),
+    [selectedQuestion],
+  );
+  const questionHighlightOn =
+    questionsOpen && questionNodeSet.size > 0 && !pathMode && !tag;
+  const openQuestionCount = useMemo(
+    () => model.questions.filter((q) => !isQuestionAnswered(q)).length,
+    [model.questions],
+  );
   const second = editorMode?.kind === "add-rel" ? editorMode.fixedTo ?? "" : "";
   function clearPair() {
     if (second) setEditorMode(null);
@@ -626,15 +665,114 @@ export default function Graph({
     let name = "New node";
     for (let n = 2; names.has(name.toLowerCase()); n++) name = "New node " + n;
     const { bundle: next, id } = addNodeToBundle(pin(bundle, model), {
-      name, definition: "Add a definition for this node.",
+      name, definition: "",
       groupId: "", aliases: [], parentTags: [],
-      sources: [{ status: "unresolved", note: "Add a reference for this node." }],
+      sources: [],
     }, "concept");
     const placed = placeNewNode(next, model, id, "", point);
     if ((await onSaveBundle(placed, noMoves)).ok) {
       selectEdited(id, false);
       setEditorMode({ kind: "edit-concept", conceptId: id, selectName: true });
     }
+  }
+
+  function spawnPointNear(linkedNodeIds: string[], targetGroupId: string): Point {
+    if (targetGroupId) return insertionPoint(targetGroupId);
+    const pts = linkedNodeIds
+      .map((id) => model.boundsById.get(id)?.center ?? model.points.get(id))
+      .filter((p): p is Point => !!p);
+    const base: Point = pts.length
+      ? {
+          x: pts.reduce((sum, p) => sum + p.x, 0) / pts.length + 250,
+          y: pts.reduce((sum, p) => sum + p.y, 0) / pts.length,
+        }
+      : {
+          x: (sizeRef.current.w / 2 - camRef.current.x) / camRef.current.k,
+          y: (sizeRef.current.h / 2 - camRef.current.y) / camRef.current.k,
+        };
+    // Avoid dropping directly on top of an existing node.
+    const existing = [...model.points.values()];
+    for (let attempt = 0; attempt < 24; attempt++) {
+      const angle = (attempt * Math.PI) / 4;
+      const radius = attempt === 0 ? 0 : 90 + Math.floor((attempt - 1) / 8) * 110;
+      const candidate = {
+        x: Math.round(base.x + Math.cos(angle) * radius),
+        y: Math.round(base.y + Math.sin(angle) * radius),
+      };
+      const overlaps = existing.some(
+        (p) => Math.abs(p.x - candidate.x) < 220 && Math.abs(p.y - candidate.y) < 76,
+      );
+      if (!overlaps) return candidate;
+    }
+    return base;
+  }
+
+  async function handleCreateNodeFromQuestion(input: {
+    name: string;
+    meaning: NodeMeaning;
+    groupId: string;
+    questionId?: string;
+    linkedNodeIds: string[];
+  }): Promise<{ ok: boolean; nodeId?: string; errors?: string[] }> {
+    const trimmed = input.name.trim();
+    if (!trimmed) return { ok: false, errors: ["Enter a node title."] };
+    const duplicate = model.concepts.find(
+      (c) => c.name.trim().toLowerCase() === trimmed.toLowerCase(),
+    );
+    if (duplicate) {
+      if (input.questionId) {
+        const linked = attachNodeToQuestionInBundle(bundle, input.questionId, duplicate.id);
+        const res = await onSaveBundle(linked);
+        return { ...res, nodeId: duplicate.id };
+      }
+      return { ok: true, nodeId: duplicate.id };
+    }
+
+    const { bundle: added, id } = addNodeToBundle(
+      pin(bundle, model),
+      {
+        name: trimmed,
+        meaning: input.meaning,
+        groupId: input.groupId,
+        aliases: [],
+        definition: "",
+        sources: [],
+        parentTags: [],
+      },
+      "concept",
+    );
+    const point = spawnPointNear(input.linkedNodeIds, input.groupId);
+    let next: DatasetBundle = placeNewNode(added, model, id, input.groupId, point);
+    if (input.questionId) {
+      next = attachNodeToQuestionInBundle(next, input.questionId, id);
+    }
+    const res = await onSaveBundle(next, noMoves);
+    return res.ok ? { ok: true, nodeId: id } : res;
+  }
+
+  async function handleCreateRelationshipFromQuestion(input: {
+    from: string;
+    to: string;
+    direction: RelDirection;
+    label: string;
+    explanation: string;
+    questionId?: string;
+  }): Promise<{ ok: boolean; relationshipId?: string; errors?: string[] }> {
+    const id = createRelationshipId(bundle, input.from, input.label, input.to);
+    const rel: Relationship = {
+      id,
+      from: input.from,
+      to: input.to,
+      direction: input.direction,
+      label: input.label.trim(),
+      explanation: input.explanation.trim(),
+    };
+    let next = addRelationshipToBundle(bundle, rel);
+    if (input.questionId) {
+      next = attachRelationshipToQuestionInBundle(next, input.questionId, rel);
+    }
+    const res = await onSaveBundle(next);
+    return res.ok ? { ok: true, relationshipId: id } : res;
   }
 
   async function changeKind(next: DatasetBundle, id: string, remove = false) {
@@ -1335,7 +1473,11 @@ export default function Graph({
             }
             contentClassName="pb-4"
           >
-            <p className={reading}>{explanation}</p>
+            {explanation.trim() ? (
+              <p className={reading}>{explanation}</p>
+            ) : (
+              <p className={cn(reading, "text-muted")}>No explanation yet.</p>
+            )}
             <div className="mt-2 flex items-center gap-1">
               <IconButton
                 icon={ArrowRightIcon}
@@ -1367,6 +1509,7 @@ export default function Graph({
   }
 
   function sourcesSection(name: string, sources: { status: string; url?: string; publisher?: string; kind?: string; note?: string }[]) {
+    if (sources.length === 0) return null;
     return section(
       "source",
       sources.length > 1 ? "Official resources" : "Official resource",
@@ -1410,13 +1553,64 @@ export default function Graph({
     qaList: StudyQuestion[],
     notesList: NoteItem[],
   ) {
-    const total = qaList.length + notesList.length;
+    const linkedQuestions = model.questionsForEntity(entityId);
+    const total = linkedQuestions.length + qaList.length + notesList.length;
     if (total === 0 && !canEdit) return null;
     return section(
       "question",
       "Q&A + Notes",
       <>
         {total === 0 && <p className={cn(reading, "text-muted")}>No Q&amp;As or notes yet.</p>}
+        {linkedQuestions.map((q) => {
+          const answered = isQuestionAnswered(q);
+          return (
+            <Disclosure
+              key={`q:${q.id}`}
+              chevronStart
+              className="group/qa border-t border-line first:border-t-0"
+              headerClassName={cn(
+                "items-baseline py-2.5 font-serif text-[15px] leading-normal text-ink hover:bg-transparent @[540px]:text-lg",
+                "group-data-open/qa:text-accent [&>:first-child]:self-center",
+              )}
+              title={
+                <span className="flex flex-wrap items-center gap-2">
+                  <span>{q.prompt}</span>
+                  <span
+                    className={cn(
+                      "rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wide uppercase",
+                      answered
+                        ? "bg-accent/12 text-accent"
+                        : "bg-warning/15 text-warning",
+                    )}
+                  >
+                    {answered ? "Answered" : "Open"}
+                  </span>
+                </span>
+              }
+              contentClassName="pb-4"
+            >
+              {answered ? (
+                <p className={cn(reading, "whitespace-pre-wrap")}>{q.answer}</p>
+              ) : (
+                <p className={cn(reading, "text-muted")}>Unanswered.</p>
+              )}
+              <div className="mt-2 flex items-center justify-between gap-2">
+                <small className="font-sans text-xs text-muted">{formatTimestamp(q.createdAt)}</small>
+                <IconButton
+                  icon={ArrowRightIcon}
+                  label="Open in Questions"
+                  variant="ghost"
+                  size="sm"
+                  className="text-accent"
+                  onClick={() => {
+                    setSelectedQuestionId(q.id);
+                    onChangeQuestionsOpen(true);
+                  }}
+                />
+              </div>
+            </Disclosure>
+          );
+        })}
         {qaList.map((item, idx) => (
           <Disclosure
             key={`qa:${idx}`}
@@ -1489,15 +1683,22 @@ export default function Graph({
           <h2 className={heading}>{headingName(selected.id)}</h2>
           {nodeActions(false)}
         </div>
-        <p
-          className={cn(
-            reading,
-            "p-0 leading-normal",
-            "first-letter:float-left first-letter:pt-1 first-letter:pr-1.5 first-letter:font-serif first-letter:text-[44px] first-letter:leading-[0.84] first-letter:text-accent first-letter:uppercase",
-          )}
-        >
-          {selected.definition}
-        </p>
+        {selected.definition.trim() ? (
+          <p
+            className={cn(
+              reading,
+              "p-0 leading-normal",
+              "first-letter:float-left first-letter:pt-1 first-letter:pr-1.5 first-letter:font-serif first-letter:text-[44px] first-letter:leading-[0.84] first-letter:text-accent first-letter:uppercase",
+            )}
+          >
+            {selected.definition}
+          </p>
+        ) : (
+          <p className={cn(reading, "flex items-center gap-2 p-0 text-muted")}>
+            <span className="inline-block size-2 rounded-full bg-warning" aria-hidden="true" />
+            <span>No definition yet.</span>
+          </p>
+        )}
         <div
           className="tagGrid mt-[13px] mb-[18px] flex flex-wrap gap-x-[5px] gap-y-1"
           role="group"
@@ -2240,7 +2441,33 @@ export default function Graph({
       )}
       {journey.nav}
       {pathBar}
-      <Split guide={journey.on || pathMode}>
+      <Split
+        guide={journey.on || pathMode}
+        leftOpen={questionsOpen}
+        left={
+          <QuestionsPane
+            model={model}
+            bundle={bundle}
+            canEdit={canEdit}
+            busy={busy}
+            selectedQuestionId={selectedQuestionId}
+            onSelectQuestion={setSelectedQuestionId}
+            onClose={() => onChangeQuestionsOpen(false)}
+            onJumpToEntity={(id) => exploreNode(id, false)}
+            onEditEntity={(id) => {
+              exploreNode(id, false);
+              if (model.conceptById.has(id)) {
+                setEditorMode({ kind: "edit-concept", conceptId: id });
+              } else {
+                setEditorMode({ kind: "edit-group", groupId: id });
+              }
+            }}
+            onCreateNodeFromQuestion={handleCreateNodeFromQuestion}
+            onCreateRelationshipFromQuestion={handleCreateRelationshipFromQuestion}
+            onSaveBundle={(next) => onSaveBundle(next)}
+          />
+        }
+      >
         <div
           ref={bindSurface}
           className={cn(
@@ -2468,7 +2695,9 @@ export default function Graph({
                   const stepNum = pathEdgeIndex.get(edge);
                   const lit = pathMode
                     ? stepNum !== undefined
-                    : from === active || to === active;
+                    : questionHighlightOn
+                      ? questionNodeSet.has(from) && questionNodeSet.has(to)
+                      : from === active || to === active;
                   const marker = lit ? "url(#lit)" : "url(#dim)";
                   const caption = verb + " " + symbols[direction];
                   const dx = b.x - a.x;
@@ -2622,6 +2851,7 @@ export default function Graph({
                       (c.id === pathResult.startId ||
                         c.id === pathResult.endId)));
                 const isOnPath = pathMode && pathNodeSet.has(c.id);
+                const isQuestionNode = questionHighlightOn && questionNodeSet.has(c.id);
                 const isNeighbor = neighbors.has(c.id);
                 const current = pathMode
                   ? isPathEndpoint
@@ -2649,9 +2879,13 @@ export default function Graph({
                             ? current || isNeighbor
                               ? 1
                               : 0.2
-                            : !active || current || isNeighbor
-                              ? 1
-                              : 0.31
+                            : questionHighlightOn
+                              ? isQuestionNode || current
+                                ? 1
+                                : 0.28
+                              : !active || current || isNeighbor
+                                ? 1
+                                : 0.31
                     }
                     aria-pressed={!pathMode && !tag && (c.id === chosen || c.id === second)}
                     data-concept={c.id}
@@ -2663,7 +2897,9 @@ export default function Graph({
                     }}
                   >
                     <NodeFace style={appearance[c.meaning]} meaning={c.meaning} inherited={c.color}
-                      prefix="map" name={c.name} current={current} highlighted={highlightNode(!!focus, isNeighbor, isOnPath)}/>
+                      prefix="map" name={c.name} current={current}
+                      highlighted={highlightNode(!!focus, isNeighbor, isOnPath) || isQuestionNode}
+                      unresolved={isUnresolvedNode({ kind: "kind" in c ? c.kind : "concept", definition: c.definition })}/>
                   </g>
                 );
               })}
@@ -2696,6 +2932,29 @@ export default function Graph({
           <div className="@container pointer-events-none absolute inset-x-3.5 top-3.5">
             <div className="grid grid-cols-[1fr_auto] items-start gap-2 @[800px]:grid-cols-[minmax(160px,1fr)_minmax(0,540px)_minmax(160px,1fr)]">
               <div className="col-start-1 row-start-1 flex flex-wrap gap-2 [&>*]:pointer-events-auto">
+                <div className={toolCluster} role="group" aria-label="Questions pane">
+                  <div className="relative">
+                    <IconButton
+                      icon={CircleHelpIcon}
+                      label={questionsOpen ? "Hide questions" : "Show questions"}
+                      tooltip={
+                        openQuestionCount > 0
+                          ? `Questions (${openQuestionCount} open)`
+                          : "Questions"
+                      }
+                      tooltipSide="bottom"
+                      variant="ghost"
+                      pressed={questionsOpen}
+                      onClick={() => onChangeQuestionsOpen(!questionsOpen)}
+                    />
+                    {openQuestionCount > 0 && !questionsOpen && (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-0.5 right-0.5 size-2 rounded-full bg-warning"
+                      />
+                    )}
+                  </div>
+                </div>
                 <div className={toolCluster} role="group" aria-label="View history">
                   <IconButton icon={ArrowLeftIcon} label="Back" tooltipSide="bottom" variant="ghost"
                     disabled={navigationDisabled || !last} onClick={() => navigate("back")} />

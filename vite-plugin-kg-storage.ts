@@ -7,6 +7,7 @@ import {
   ConceptsFileSchema,
   LayoutFileSchema,
   LearningPathFileSchema,
+  QuestionsFileSchema,
   RelationshipsFileSchema,
   SubjectSchema,
   TaxonomyFileSchema,
@@ -117,7 +118,12 @@ async function loadBundleFromDir(dir: string): Promise<DatasetBundle> {
     ? LayoutFileSchema.parse(await readJsonFile(layoutPath))
     : undefined;
 
-  return { subject, concepts, relationships, taxonomy, learningPath, layout };
+  const questionsPath = path.join(dir, "questions.json");
+  const questions = (await exists(questionsPath))
+    ? QuestionsFileSchema.parse(await readJsonFile(questionsPath))
+    : undefined;
+
+  return { subject, concepts, relationships, taxonomy, learningPath, layout, questions };
 }
 
 async function writeBundleToDir(dir: string, bundle: DatasetBundle): Promise<void> {
@@ -169,6 +175,19 @@ async function writeBundleToDir(dir: string, bundle: DatasetBundle): Promise<voi
     );
   } else if (await exists(layoutPath)) {
     writes.push(fs.unlink(layoutPath));
+  }
+
+  const questionsPath = path.join(dir, "questions.json");
+  if (bundle.questions && bundle.questions.questions.length > 0) {
+    writes.push(
+      fs.writeFile(
+        questionsPath,
+        JSON.stringify(bundle.questions, null, 2) + "\n",
+        "utf8",
+      ),
+    );
+  } else if (await exists(questionsPath)) {
+    writes.push(fs.unlink(questionsPath));
   }
 
   await Promise.all(writes);
@@ -239,6 +258,18 @@ function parseBundlePayload(raw: unknown): {
     );
   }
 
+  const questions =
+    obj.questions !== undefined
+      ? QuestionsFileSchema.safeParse(obj.questions)
+      : undefined;
+  if (questions && !questions.success) {
+    errors.push(
+      ...questions.error.issues.map(
+        (i) => `questions.${i.path.join(".")}: ${i.message}`,
+      ),
+    );
+  }
+
   if (
     errors.length > 0 ||
     !subject.success ||
@@ -257,6 +288,7 @@ function parseBundlePayload(raw: unknown): {
       taxonomy: taxonomy.data,
       learningPath: learningPath?.success ? learningPath.data : undefined,
       layout: layout?.success ? layout.data : undefined,
+      questions: questions?.success ? questions.data : undefined,
     },
     errors: [],
   };
