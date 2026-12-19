@@ -401,6 +401,8 @@ export default function Graph({
     index: number;
   } | null>(null);
   const [largeVisual, setLargeVisual] = useState("");
+  // Groups opened in the map overview; kept while visiting a node so the list is as you left it.
+  const [openGroups, setOpenGroups] = useState<ReadonlySet<string>>(new Set());
   const confirm = useConfirm();
 
   function cleanupRemovedAttachments(prevBundle: DatasetBundle, nextBundle: DatasetBundle) {
@@ -2057,13 +2059,38 @@ export default function Graph({
         </div>
         <div className="mt-[18px]">
           {model.groups.map((grp) => (
-            <NavRow key={grp.id} onClick={() => filterBy("@" + grp.id)} className="first:border-t-0">
-              <span className="flex items-center gap-2.5">
-                <i aria-hidden="true" className="size-[11px] flex-none rounded-full" style={{ background: grp.color }} />
-                <span className="min-w-0 flex-1">{grp.name}</span>
-                <small className={meta}>{grp.concepts.length}</small>
-              </span>
-            </NavRow>
+            <Disclosure
+              key={grp.id}
+              className="border-t border-line first:border-t-0"
+              headerClassName="py-2 text-ink hover:text-accent"
+              contentClassName="pb-2 pl-[21px]"
+              open={openGroups.has(grp.id)}
+              onOpenChange={(isOpen) =>
+                setOpenGroups((old) => {
+                  const next = new Set(old);
+                  if (isOpen) next.add(grp.id);
+                  else next.delete(grp.id);
+                  return next;
+                })
+              }
+              title={
+                <span className="flex items-center gap-2.5">
+                  <i aria-hidden="true" className="size-[11px] flex-none rounded-full" style={{ background: grp.color }} />
+                  <span className="min-w-0 flex-1">{grp.name}</span>
+                  <small className={meta}>{grp.concepts.length}</small>
+                </span>
+              }
+            >
+              {grp.concepts.length ? (
+                grp.concepts.map((c) => (
+                  <NavRow key={c.id} onClick={() => pick(c.id)} className="py-1.5 text-[15px] first:border-t-0">
+                    {c.name}
+                  </NavRow>
+                ))
+              ) : (
+                <p className="m-0 py-1.5 text-[15px] text-muted">No nodes yet.</p>
+              )}
+            </Disclosure>
           ))}
         </div>
       </>
@@ -2533,7 +2560,7 @@ export default function Graph({
             termPanel()
           )}
     </>
-  ), [...stillDeps, journey.aside]);
+  ), [...stillDeps, openGroups, journey.aside]);
 
   return (
     // Fills the space App leaves under its header; the map takes whatever the bars above it don't use.
