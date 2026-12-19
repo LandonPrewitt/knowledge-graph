@@ -64,6 +64,7 @@ import { useJourney } from "./Journey";
 import {
   isQuestionAnswered,
   type Attachment,
+  type ConnectionView,
   type DatasetBundle,
   type Direction as RelDirection,
   type NodeMeaning,
@@ -75,6 +76,7 @@ import {
   type Subgroup,
   type SubjectUserState,
 } from "./schema";
+import { connectionAnchor, ConnectionViews, ConnectionViewSwitch } from "./ConnectionViews";
 import Split from "./Split";
 import { deleteAttachmentFile, type StorageMode } from "./storage/api";
 import { AttachmentLightbox, AttachmentsGallery, LinksList } from "./MediaControls";
@@ -118,6 +120,7 @@ import { ZoomOutIcon } from "./components/icons/zoom-out";
 import "./panels.css";
 import "./graph.css";
 
+const noneOpen: ReadonlySet<number> = new Set();
 const symbols = { one: "→", both: "↔", none: "—" } as const;
 
 type Camera = Point & { k: number };
@@ -315,6 +318,8 @@ export type GraphProps = {
   onChangeExpanded: (
     updater: (prev: Record<string, boolean>) => Record<string, boolean>,
   ) => void;
+  connectionView: ConnectionView;
+  onChangeConnectionView: (view: ConnectionView) => void;
   initialSelection?: { id: string; nonce: number } | null;
   initialQuestion?: { id: string; nonce: number } | null;
 };
@@ -349,6 +354,8 @@ export default function Graph({
   onChangeQuestionsOpen,
   expanded,
   onChangeExpanded,
+  connectionView,
+  onChangeConnectionView,
   initialSelection,
   initialQuestion,
 }: GraphProps) {
@@ -396,9 +403,10 @@ export default function Graph({
     if (second) setEditorMode(null);
   }
   // Open relationship explanations, valid only for the panel they were opened in.
-  const [openRelations, setOpenRelations] = useState<{ panel: string; ids: Set<string> }>(
+  const [openRelations, setOpenRelations] = useState<{ panel: string; ids: ReadonlySet<number> }>(
     () => ({ panel: "", ids: new Set() }),
   );
+  const revealTimer = useRef(0);
   const [lightbox, setLightbox] = useState<{
     attachments: Attachment[];
     index: number;
@@ -961,6 +969,8 @@ export default function Graph({
     content: ReactNode,
     count?: number,
     action?: ReactNode,
+    /** Controls for the content itself, shown only while the section is open. */
+    tools?: ReactNode,
   ) {
     const number = String(++folio).padStart(2, "0");
     return (
@@ -980,6 +990,7 @@ export default function Graph({
             {count !== undefined && <small className="font-mono text-[13px] text-accent">{count}</small>}
           </span>
         }
+        tools={tools}
         actions={action}
         contentClassName="pb-[18px]"
       >
@@ -1001,7 +1012,7 @@ export default function Graph({
     );
   }
 
-  function explain(key: string) {
+  function explain(index: number) {
     // Relationship labels belong to the displayed neighborhood's inspector.
     const switching = !!focus && focus !== chosen;
     const target = switching ? focus : tag || chosen;
@@ -1014,17 +1025,23 @@ export default function Graph({
       onChangeExpanded((old) => (old.connections ? old : { ...old, connections: true }));
       setOpenRelations((old) => {
         const ids = new Set(old.panel === target ? old.ids : []);
-        ids.add(key);
+        ids.add(index);
         return { panel: target, ids };
       });
     });
-    const panel = inspector.current;
-    const row = document.getElementById(key);
-    if (!panel || !row) return;
-    panel.scrollTo({
-      top: panel.scrollTop + row.getBoundingClientRect().top - panel.getBoundingClientRect().top - 14,
-      behavior: prefersReducedMotion() ? "auto" : "smooth",
-    });
+    const reveal = () => {
+      const panel = inspector.current;
+      const row = document.getElementById(connectionAnchor(index));
+      if (!panel || !row) return;
+      panel.scrollTo({
+        top: panel.scrollTop + row.getBoundingClientRect().top - panel.getBoundingClientRect().top - 14,
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
+      });
+    };
+    reveal();
+    // The section and the explanation are still growing open, so the panel may not scroll far enough yet.
+    window.clearTimeout(revealTimer.current);
+    revealTimer.current = window.setTimeout(reveal, 280);
   }
 
   const selectedGroup = selectedGroupId
@@ -1527,85 +1544,34 @@ export default function Graph({
     );
   }
 
-  function relationList(ownerId: string) {
-    const ids = openRelations.panel === panelKey ? openRelations.ids : undefined;
-    return links.map((rel, i) => {
-      const { from, label, to, explanation, direction } = rel;
-      const key = "edge-" + i;
-      const otherId = from === ownerId ? to : from;
-      const fromName = model.entityById.get(from)?.name ?? from;
-      const toName = model.entityById.get(to)?.name ?? to;
-      const otherName = model.entityById.get(otherId)?.name ?? otherId;
-      return (
-        <div key={from + ":" + to + ":" + i} id={key} className="border-t border-line first:border-t-0">
-          <Disclosure
-            chevronStart
-            open={!!ids?.has(key)}
-            onOpenChange={(open) =>
-              setOpenRelations((old) => {
-                const next = new Set(old.panel === panelKey ? old.ids : []);
-                if (open) next.add(key);
-                else next.delete(key);
-                return { panel: panelKey, ids: next };
-              })
-            }
-            className="group/rel"
-            headerClassName={cn(
-              "items-baseline py-2.5 font-serif text-[15px] leading-normal text-ink hover:bg-transparent @[540px]:text-lg",
-              "group-data-open/rel:text-accent [&>:first-child]:self-center",
-            )}
-            title={
-              <>
-                <b className="font-[550]">{fromName}</b>{" "}
-                <span className="text-accent">
-                  {symbols[direction]} {label} {symbols[direction]}
-                </span>{" "}
-                <b className="font-[550]">{toName}</b>
-              </>
-            }
-            contentClassName="pb-4"
-          >
-            {explanation.trim() ? (
-              <p className={reading}>{explanation}</p>
-            ) : (
-              <p className={cn(reading, "text-muted")}>No explanation yet.</p>
-            )}
-            {rel.attachments.length > 0 && (
-              <AttachmentsGallery
-                slug={model.subject.slug}
-                attachments={rel.attachments}
-                compact
-                onOpen={(index) => setLightbox({ attachments: rel.attachments, index })}
-              />
-            )}
-            {rel.sources.length > 0 && <LinksList links={rel.sources} compact />}
-            <div className="mt-2 flex items-center gap-1">
-              <IconButton
-                icon={ArrowRightIcon}
-                label={"Explore " + otherName}
-                variant="ghost"
-                size="sm"
-                className="text-accent"
-                onClick={() => exploreNode(otherId)}
-              />
-              {canEdit &&
-                editButton("Edit relationship", () => setEditorMode({ kind: "edit-rel", rel: links[i] }))}
-            </div>
-          </Disclosure>
-        </div>
-      );
-    });
-  }
-
   function connectionsSection(ownerId: string) {
     return section(
       "connections",
       "Connections",
-      <>{relationList(ownerId)}</>,
+      <ConnectionViews
+        key={ownerId}
+        view={connectionView}
+        ownerId={ownerId}
+        model={model}
+        links={links}
+        open={openRelations.panel === panelKey ? openRelations.ids : noneOpen}
+        onOpenChange={(index, open) =>
+          setOpenRelations((old) => {
+            const ids = new Set(old.panel === panelKey ? old.ids : []);
+            if (open) ids.add(index);
+            else ids.delete(index);
+            return { panel: panelKey, ids };
+          })
+        }
+        onExplore={exploreNode}
+        onEdit={canEdit ? (rel) => setEditorMode({ kind: "edit-rel", rel }) : undefined}
+        onOpenAttachment={(attachments, index) => setLightbox({ attachments, index })}
+      />,
       links.length,
       canEdit
         ? addAction("Add connection", () => setEditorMode({ kind: "add-rel", fromId: ownerId }))
         : undefined,
+      links.length > 0 && <ConnectionViewSwitch view={connectionView} onChange={onChangeConnectionView} />,
     );
   }
 
@@ -2169,7 +2135,7 @@ export default function Graph({
   // Panning and zooming re-render Graph on every frame. These parts of the page do not
   // depend on the camera, the viewport size or the hovered concept, so they are built once
   // per change of everything else. Handlers inside read the camera and size through refs.
-  const stillDeps = [clipboard, onCopyNode, model, layout, bundle, canEdit, busy, moves, persist, userState, onUpdateUserState, saved, storageMode, autoFocus, onChangeAutoFocus, expanded, onChangeExpanded, largeVisual, chosen, focus, group, query, tag, armed, pathMode, pathFrom, pathTo, pathDirectedOnly, editorMode, openRelations, connectionFilter, onlySelected, preview, tree, confirm, panelKey, accent, last];
+  const stillDeps = [clipboard, onCopyNode, model, layout, bundle, canEdit, busy, moves, persist, userState, onUpdateUserState, saved, storageMode, autoFocus, onChangeAutoFocus, expanded, onChangeExpanded, connectionView, largeVisual, chosen, focus, group, query, tag, armed, pathMode, pathFrom, pathTo, pathDirectedOnly, editorMode, openRelations, connectionFilter, onlySelected, preview, tree, confirm, panelKey, accent, last];
   const mapControls = useMemo(() => (
     <>
       <div className="pointer-events-auto col-span-full row-start-2 mx-auto flex w-full max-w-[540px] items-center gap-2 @[960px]:col-span-1 @[960px]:col-start-2 @[960px]:row-start-1">
@@ -2682,7 +2648,7 @@ export default function Graph({
                   emptyClicks.current = 0;
                   open(target);
                 } else if (node?.hasAttribute("data-link"))
-                  explain(node.getAttribute("data-link")!);
+                  explain(Number(node.getAttribute("data-link")));
                 else if (node?.hasAttribute("data-concept"))
                   pick(node.getAttribute("data-concept")!, e.shiftKey);
                 else if (node) {
@@ -2932,7 +2898,7 @@ export default function Graph({
                   const v = focus ? b.y : b.y - dy * tB;
                   const mx = (x + u) / 2;
                   const my = (y + v) / 2;
-                  const linkId = focus ? "edge-" + display.related(focus).indexOf(edge) : "";
+                  const linkIndex = focus ? display.related(focus).indexOf(edge) : -1;
                   const fromEntity = display.entityById.get(from);
                   const toEntity = display.entityById.get(to);
                   const key = base + "#" + seen;
@@ -2991,7 +2957,7 @@ export default function Graph({
                       <g
                         key={key}
                         transform={`translate(${mx} ${my})`}
-                        data-link={linkId}
+                        data-link={linkIndex}
                         pointerEvents={hideEdges ? "none" : "all"}
                         opacity={hideEdges ? 0 : 1}
                         aria-hidden={hideEdges || undefined}
@@ -3012,7 +2978,7 @@ export default function Graph({
                         onKeyDown={(e) => {
                           if (e.key === "Enter" || e.key === " ") {
                             e.preventDefault();
-                            explain(linkId);
+                            explain(linkIndex);
                           }
                         }}
                       >

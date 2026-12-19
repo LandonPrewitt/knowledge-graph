@@ -23,6 +23,10 @@ Under **Canvas** in Settings, **Font** changes all text on the map: group titles
 
 To offer another font, add its `@fontsource` package, its file to `src/mapFonts.css`, its id to `src/schema/appearance.ts` and its name to `src/mapFonts.ts`.
 
+## Connections
+
+Open **Connections** in the side panel to see how a node or group relates to others. The three buttons in its header show the same connections as a list, as sentences or as a small diagram. Click a connection in any of them to read its explanation.
+
 ## Interactive visuals
 
 A node can carry interactive visuals: small experiments with controls, a goal to reach, a quick check and its sources. Select the node and open **Visual** in the side panel, or use the expand button beside it for a large view. In the demo, eight nodes have one, such as KV cache, Quantization and Pretraining.

@@ -53,3 +53,6 @@ settings, shrink, sliders-horizontal, square-pen, sun, undo, x.
 
 UseAnimations (no Lucide Animated equivalent): trash (`trash2`), zoom-in (`zoomIn`),
 zoom-out (`zoomOut`).
+
+Static Lucide drawings animated by hand in the same form, because neither library has them:
+book-open, list.

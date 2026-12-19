@@ -348,6 +348,8 @@ export default function App() {
         onChangeQuestionsOpen={(questionsOpen) => setPrefs((prev) => ({ ...prev, questionsOpen }))}
         expanded={prefs.expandedSections}
         onChangeExpanded={handleChangeExpanded}
+        connectionView={prefs.connectionView}
+        onChangeConnectionView={(connectionView) => setPrefs((prev) => ({ ...prev, connectionView }))}
         initialSelection={pendingJump}
         initialQuestion={pendingQuestion}
       />
