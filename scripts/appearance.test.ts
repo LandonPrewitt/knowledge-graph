@@ -229,10 +229,10 @@ test("settings dialog organizes Nodes and Canvas sections with updated meaning l
   assert.match(nodesHtml, /role="tablist"/);
   assert.match(nodesHtml, />Nodes</);
   assert.match(nodesHtml, />Canvas</);
-  assert.match(nodesHtml, />Ontology \(concept\)</);
-  assert.match(nodesHtml, />Knowledge graph \(thing\)</);
-  assert.match(nodesHtml, /aria-label="Ontology \(concept\) preview"/);
-  assert.match(nodesHtml, /aria-label="Knowledge graph \(thing\) preview"/);
+  assert.match(nodesHtml, />Concepts</);
+  assert.match(nodesHtml, />Things</);
+  assert.match(nodesHtml, /aria-label="Concepts preview"/);
+  assert.match(nodesHtml, /aria-label="Things preview"/);
   assert.equal(nodesHtml.includes("<select"), false);
 
   const canvasOnHtml = renderToStaticMarkup(

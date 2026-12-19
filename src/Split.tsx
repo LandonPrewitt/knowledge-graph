@@ -31,7 +31,7 @@ export default function Split({
   const axis = stack ? "tall" : "wide",
     min = stack ? 195 : 275,
     max = stack
-      ? total - 235
+      ? total - 340
       : Math.max(min, Math.min(total * 0.6, total - leftWidth - 360));
   const normal = stack
     ? (guide ? 0.52 : 0.4) * total
@@ -53,7 +53,7 @@ export default function Split({
   useLayoutEffect(() => {
     const el = box.current!;
     function measure() {
-      const stack = window.matchMedia("(max-width: 880px)").matches;
+      const stack = window.matchMedia("(width < 881px)").matches;
       setDims({ stack, total: stack ? el.clientHeight : el.clientWidth });
     }
     // Size the map before its first camera fit, including the stacked layout.
@@ -71,7 +71,7 @@ export default function Split({
         hasLeft
           ? "grid-cols-[var(--left)_minmax(0,1fr)_12px_var(--panel)]"
           : "grid-cols-[minmax(0,1fr)_12px_var(--panel)]",
-        "max-[880px]:h-[max(540px,84dvh)] max-[880px]:grid-cols-[minmax(0,1fr)] max-[880px]:grid-rows-[var(--panel)_12px_minmax(0,1fr)]",
+        "max-[881px]:h-[max(600px,calc(100dvh-120px))] max-[881px]:grid-cols-[minmax(0,1fr)] max-[881px]:grid-rows-[var(--panel)_12px_minmax(0,1fr)]",
         // Glide to a new width when the guide opens or the size is reset; follow the pointer exactly while dragging.
         settled &&
           !dragging &&
@@ -92,7 +92,7 @@ export default function Split({
           inert={!leftOpen ? true : undefined}
           className={cn(
             "row-start-1 col-start-1 h-0 min-h-full min-w-0 overflow-hidden",
-            stack && (leftOpen ? "row-start-1 col-start-1 z-20 h-auto min-h-0 max-h-[45dvh]" : "hidden"),
+            stack && (leftOpen ? "z-20 h-auto min-h-0" : "hidden"),
           )}
         >
           {left}
@@ -108,7 +108,7 @@ export default function Split({
             hasLeft ? "col-start-3" : "col-start-2",
             "after:absolute after:inset-y-0 after:-inset-x-1 after:content-['']",
             "focus-visible:outline-none",
-            "max-[880px]:row-start-2 max-[880px]:col-start-1 max-[880px]:cursor-row-resize max-[880px]:after:inset-x-0 max-[880px]:after:-inset-y-1.5",
+            "max-[881px]:row-start-2 max-[881px]:col-start-1 max-[881px]:cursor-row-resize max-[881px]:after:inset-x-0 max-[881px]:after:-inset-y-1.5",
           )}
           tabIndex={0}
           aria-label="Resize details panel"
@@ -151,13 +151,13 @@ export default function Split({
               "group-hover:h-[76px] group-hover:bg-accent group-hover:opacity-100",
               "group-focus-visible:h-[76px] group-focus-visible:bg-accent group-focus-visible:opacity-100",
               "group-active:bg-accent group-active:opacity-100",
-              "max-[880px]:h-1 max-[880px]:w-[52px] max-[880px]:group-hover:h-1 max-[880px]:group-hover:w-[76px] max-[880px]:group-focus-visible:h-1 max-[880px]:group-focus-visible:w-[76px]",
+              "max-[881px]:h-1 max-[881px]:w-[52px] max-[881px]:group-hover:h-1 max-[881px]:group-hover:w-[76px] max-[881px]:group-focus-visible:h-1 max-[881px]:group-focus-visible:w-[76px]",
               dragging && "bg-accent opacity-100",
             )}
           />
         </div>
       </Tooltip>
-      {children[1]}
+      <div className={stack && leftOpen && hasLeft ? "hidden" : "contents"}>{children[1]}</div>
     </div>
   );
 }

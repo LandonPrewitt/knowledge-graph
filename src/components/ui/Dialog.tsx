@@ -177,7 +177,7 @@ function DialogPanel({
         exit={{ opacity: 0, scale: 0.97, y: 4 }}
         transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
         className={cn(
-          "relative max-h-[calc(100vh-2rem)] w-full overflow-auto rounded-card border border-line bg-surface font-sans text-ink shadow-popover outline-none",
+          "relative max-h-[calc(100dvh-2rem)] w-full overflow-auto rounded-card border border-line bg-surface font-sans text-ink shadow-popover outline-none",
           compact ? "max-w-xs p-4" : "max-w-md p-5",
           className,
         )}

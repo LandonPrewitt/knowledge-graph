@@ -165,16 +165,6 @@ export function Notebook({
     return all;
   }, [model]);
 
-  const counts = useMemo(() => {
-    let qa = 0;
-    let note = 0;
-    for (const e of entries) {
-      if (e.kind === "note") note++;
-      else qa++;
-    }
-    return { total: entries.length, qa, note };
-  }, [entries]);
-
   const sorted = useMemo(() => {
     const entryName = (e: NotebookEntry) =>
       e.kind === "question" ? e.primaryName : e.entity.name;
@@ -200,24 +190,29 @@ export function Notebook({
     return [e, haystack.toLowerCase()] as const;
   })), [entries]);
 
-  const visible = useMemo(() => {
+  const matching = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return sorted.filter(e => {
-      if (filter === "qa" && e.kind === "note") return false;
-      if (filter === "note" && e.kind !== "note") return false;
-      return !q || searchText.get(e)!.includes(q);
-    });
-  }, [sorted, filter, query, searchText]);
+    return q ? sorted.filter(e => searchText.get(e)!.includes(q)) : sorted;
+  }, [sorted, query, searchText]);
+  const counts = useMemo(() => {
+    const note = matching.reduce((n, e) => n + Number(e.kind === "note"), 0);
+    return { total: matching.length, note, qa: matching.length - note };
+  }, [matching]);
+  const visible = useMemo(() => filter === "all" ? matching : matching.filter(
+    e => filter === "note" ? e.kind === "note" : e.kind !== "note",
+  ), [matching, filter]);
 
   const searchIcon = useRef<AnimatedIconHandle>(null);
 
   let empty: ReactNode = null;
   if (visible.length === 0) {
-    empty = entries.length === 0 ? "No Q&As or notes yet." : "No matches.";
+    empty = entries.length === 0 ? "No Q&As or notes yet."
+      : query.trim() ? "No matching " + (filter === "note" ? "notes." : filter === "qa" ? "Q&As." : "entries.")
+      : filter === "note" ? "No notes yet." : "No Q&As yet.";
   }
 
   return (
-    <section className="mx-auto max-w-[1120px]">
+    <section className="mx-auto max-w-[1120px] wrap-anywhere">
       <div className="mb-6 flex flex-col gap-4">
         <div>
           <h2 className="text-[34px] leading-[1.1] font-semibold tracking-[-0.035em]">
@@ -308,6 +303,7 @@ export function Notebook({
       <AnimatePresence initial={false} mode="popLayout">
         {empty ? (
           <motion.p
+            role="status"
             key="empty"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -357,7 +353,7 @@ export function Notebook({
                         <span className="text-xs font-medium text-muted">Unlinked question</span>
                       )}
                     </div>
-                    <div className="flex items-center gap-2.5 font-mono text-xs leading-[1.2] text-muted">
+                    <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs leading-[1.2] text-muted">
                       <span
                         className={cn(
                           "rounded-full px-2 py-0.5 text-[11px] font-semibold",

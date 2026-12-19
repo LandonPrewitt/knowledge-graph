@@ -409,6 +409,7 @@ function NodeChip({
 }
 
 export type QuestionsPaneProps = {
+  open: boolean;
   model: GraphModel;
   bundle: DatasetBundle;
   canEdit: boolean;
@@ -437,6 +438,7 @@ export type QuestionsPaneProps = {
 };
 
 export function QuestionsPane({
+  open,
   model,
   bundle,
   canEdit,
@@ -483,6 +485,28 @@ export function QuestionsPane({
     [model.questions, sortOrder],
   );
 
+  const body = useRef<HTMLDivElement>(null);
+  const [showUnanswered, setShowUnanswered] = useState(true);
+  const [showAnswered, setShowAnswered] = useState(true);
+  const selectedAnswered = answered.some(q => q.id === selectedQuestionId);
+  useEffect(() => {
+    if (!open || !selectedQuestionId) return;
+    if (selectedAnswered) setShowAnswered(true);
+    else setShowUnanswered(true);
+    // Scroll just the ledger, without moving the map or the surrounding page.
+    const reveal = () => {
+      const list = body.current;
+      const card = list?.querySelector("[data-selected-question]");
+      if (list && card) list.scrollTop += card.getBoundingClientRect().top - list.getBoundingClientRect().top - 8;
+    };
+    const frame = requestAnimationFrame(reveal);
+    const settled = window.setTimeout(reveal, 300);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(settled);
+    };
+  }, [open, selectedQuestionId, selectedAnswered]);
+
   async function handleCreateQuestion() {
     if (!draftPrompt.trim() || savingDraft || busy || !canEdit) return;
     setSavingDraft(true);
@@ -509,7 +533,7 @@ export function QuestionsPane({
   return (
     <aside
       aria-label="Questions ledger"
-      className="flex h-full min-h-0 flex-col border-r border-line bg-surface max-[880px]:border-r-0 max-[880px]:border-b"
+      className="flex h-full min-h-0 flex-col border-r border-line bg-surface max-[881px]:border-r-0 max-[881px]:border-b"
     >
       {/* Header */}
       <div className="flex flex-none items-center justify-between gap-2 border-b border-line px-3.5 py-2.5">
@@ -562,7 +586,7 @@ export function QuestionsPane({
       </div>
 
       {/* Body */}
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+      <div ref={body} className="min-h-0 flex-1 overflow-y-auto px-3 py-3 wrap-anywhere">
         {/* New Question Composer */}
         <AnimatePresence initial={false}>
           {composing && canEdit && (
@@ -711,7 +735,8 @@ export function QuestionsPane({
         {(unanswered.length > 0 || answered.length > 0) && (
           <div className="flex flex-col gap-3">
             <Disclosure
-              defaultOpen
+              open={showUnanswered}
+              onOpenChange={setShowUnanswered}
               title={
                 <span className="flex items-center gap-2 font-sans text-xs font-semibold tracking-[0.04em] text-muted uppercase">
                   <span className="size-2 rounded-full bg-warning" aria-hidden="true" />
@@ -756,7 +781,8 @@ export function QuestionsPane({
             </Disclosure>
 
             <Disclosure
-              defaultOpen
+              open={showAnswered}
+              onOpenChange={setShowAnswered}
               title={
                 <span className="flex items-center gap-2 font-sans text-xs font-semibold tracking-[0.04em] text-muted uppercase">
                   <span className="size-2 rounded-full bg-accent" aria-hidden="true" />
@@ -988,6 +1014,7 @@ function QuestionItem({
 
   return (
     <div
+      data-selected-question={selected || undefined}
       className={cn(
         "rounded-card border transition",
         selected

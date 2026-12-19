@@ -915,9 +915,9 @@ export function RelationshipEditorForm({
       {fixedTo ? (
         <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1 text-sm">
           <span className="text-muted">From</span>
-          <strong>{model.conceptById.get(from)?.name}</strong>
+          <strong>{model.entityById.get(from)?.name}</strong>
           <span className="text-muted">To</span>
-          <strong>{model.conceptById.get(to)?.name}</strong>
+          <strong>{model.entityById.get(to)?.name}</strong>
           <div className="col-span-2">
             <Button type="button" size="sm" disabled={saving} onClick={() => {
               setFrom(to);
@@ -931,7 +931,7 @@ export function RelationshipEditorForm({
         </Field>
       )}
 
-      <TwoCol>
+      <div className="grid gap-3 @[340px]:grid-cols-2">
         <Field as="div" label="Direction" labelId={directionLabel}>
           <Segmented
             labelledBy={directionLabel}
@@ -950,7 +950,7 @@ export function RelationshipEditorForm({
             placeholder="e.g. produces, requires"
           />
         </Field>
-      </TwoCol>
+      </div>
 
       {!fixedTo && (
         <Field label="To">

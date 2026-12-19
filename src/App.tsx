@@ -179,6 +179,8 @@ export default function App() {
     }
     let cancelled = false;
     setLoading(true);
+    setPendingJump(null);
+    setPendingQuestion(null);
     setError("");
     setActiveTab("map");
 
@@ -360,12 +362,15 @@ export default function App() {
       <Notebook
         model={loaded.model}
         onJumpToEntity={(entityId) => {
+          if (window.matchMedia("(width < 881px)").matches) setPrefs(prev => ({ ...prev, questionsOpen: false }));
           setPendingJump({ id: entityId, nonce: Date.now() });
+          window.scrollTo(0, 0);
           setActiveTab("map");
         }}
         onJumpToQuestion={(questionId) => {
           setPrefs((prev) => ({ ...prev, questionsOpen: true }));
           setPendingQuestion({ id: questionId, nonce: Date.now() });
+          window.scrollTo(0, 0);
           setActiveTab("map");
         }}
       />
@@ -385,20 +390,20 @@ export default function App() {
     >
       <div className={cn("mx-auto transition-[max-width] duration-300", isMap ? "flex min-h-0 w-full max-w-full flex-1 flex-col" : "max-w-[1520px]")}>
         <header className={cn(
-          "flex flex-wrap items-center justify-between gap-x-4 gap-y-3 font-sans tracking-normal normal-case",
+          "flex flex-wrap items-center justify-between gap-x-4 gap-y-3 max-[881px]:gap-2 font-sans tracking-normal normal-case",
           isMap ? "mb-3" : "mb-[34px]",
         )}>
-          <div className="flex flex-none items-center gap-2.5 font-serif text-[26px] leading-tight tracking-[-0.045em]">
+          <div className="flex flex-none items-center gap-2.5 max-[881px]:mr-auto max-[881px]:text-xl max-[480px]:[&>span]:sr-only font-serif text-[26px] leading-tight tracking-[-0.045em]">
             <svg aria-hidden="true" className="size-8 text-accent" viewBox="0 0 32 32" fill="currentColor">
               <path d="M5 16h6c7 0 3-10 12-10M11 16c7 0 3 10 12 10" fill="none" stroke="currentColor" strokeWidth="2" />
               <circle cx="5" cy="16" r="4" />
               <circle cx="25" cy="6" r="4" />
               <circle cx="25" cy="26" r="4" />
             </svg>
-            My Mind Map
+            <span>My Mind Map</span>
           </div>
           {loaded && (
-            <div className="min-w-[240px] flex-1 border-l border-line pl-4 max-[880px]:order-last max-[880px]:basis-full max-[880px]:border-l-0 max-[880px]:pl-0">
+            <div className="min-w-[240px] flex-1 border-l border-line pl-4 max-[1060px]:sr-only">
               <h1 className="m-0 truncate font-serif text-[22px] leading-[1.2] font-normal tracking-[-0.03em] text-ink">
                 {loaded.model.subject.title}
               </h1>
@@ -407,7 +412,7 @@ export default function App() {
               </span>
             </div>
           )}
-          <div className="flex flex-wrap items-center gap-2 text-sm leading-[1.3]">
+          <div className="flex flex-wrap items-center gap-2 text-sm leading-[1.3] max-[881px]:contents">
             <nav aria-label="Views" className="flex items-center gap-0.5 rounded-card border border-line bg-surface p-[3px]">
               <IconButton
                 icon={WaypointsIcon}
@@ -415,7 +420,7 @@ export default function App() {
                 variant="ghost"
                 tooltipSide="bottom"
                 pressed={isMap}
-                onClick={() => setActiveTab("map")}
+                onClick={() => { setActiveTab("map"); window.scrollTo(0, 0); }}
               />
               <IconButton
                 icon={BookTextIcon}
@@ -424,6 +429,8 @@ export default function App() {
                 tooltipSide="bottom"
                 pressed={!isMap}
                 onClick={() => {
+                  setPendingJump(null);
+                  setPendingQuestion(null);
                   setActiveTab("notebook");
                   window.scrollTo(0, 0);
                 }}
@@ -454,7 +461,7 @@ export default function App() {
               value={activeSlug}
               onChange={handleSelectGraph}
               disabled={busy || graphs.length === 0}
-              className="w-[min(320px,60vw)]"
+              className="w-[min(320px,60vw)] max-[881px]:order-last max-[881px]:w-full"
               options={graphs.map((g) => ({
                 value: g.slug,
                 label: g.title,

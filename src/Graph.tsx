@@ -22,7 +22,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { cameraTransform, overscan, useCamera } from "./useCamera";
-import { useMapDrag } from "./useMapDrag";
+import { useMapDrag, zoomAt } from "./useMapDrag";
 import { useTween } from "./useTween";
 import { packOffsets, shiftModel } from "./engine/packGroups";
 import { litContainers, pin, place, placeNewNode, settleEdit } from "./engine/spatial";
@@ -143,7 +143,7 @@ const folioTint =
 const eyebrow =
   "font-sans text-[11px] font-semibold leading-[1.3] tracking-[0.09em] uppercase text-accent";
 const heading =
-  "m-0 mt-[17px] mb-3 min-w-0 [overflow-wrap:anywhere] font-serif text-[clamp(30px,10cqi,44px)] leading-[1.1] font-normal italic tracking-[-0.03em] text-ink";
+  "m-0 mt-[17px] mb-3 min-w-0 [overflow-wrap:anywhere] font-serif text-[clamp(22px,9cqi,44px)] leading-[1.1] font-normal italic tracking-[-0.03em] text-ink";
 const categoryHeading = "text-[clamp(24px,7.5cqi,36px)]";
 const toolCluster = "flex items-center gap-0.5 rounded-card border border-line bg-surface p-[3px] shadow-raised";
 const reading = "m-0 max-w-none font-serif text-base leading-[1.65] text-ink";
@@ -377,14 +377,12 @@ export default function Graph({
   const [pathFrom, setPathFrom] = useState("");
   const [pathTo, setPathTo] = useState("");
   const [pathDirectedOnly, setPathDirectedOnly] = useState(false);
-  const [selectedQuestionId, setSelectedQuestionId] = useState("");
+  const [selectedQuestionId, setSelectedQuestionId] = useState(initialQuestion?.id ?? "");
   const [editorMode, setEditorMode] = useState<EditorMode>(null);
 
-  useEffect(() => {
-    if (!initialQuestion?.id) return;
-    setSelectedQuestionId(initialQuestion.id);
-    onChangeQuestionsOpen(true);
-  }, [initialQuestion, onChangeQuestionsOpen]);
+  function showDetails() {
+    if (questionsOpen && window.matchMedia("(width < 881px)").matches) onChangeQuestionsOpen(false);
+  }
 
   const selectedQuestion = useMemo(
     () => model.questions.find((q) => q.id === selectedQuestionId),
@@ -581,8 +579,9 @@ export default function Graph({
     if (history.current) history.current.cam = next;
     track(next, sizeRef.current);
   }
+  const fitScale = useMemo(() => fit(allPoints, [], size.w, size.h, 110).k, [allPoints, size]);
   const gesture = useMapDrag(model, bundle, canEdit && !busy && !packed && !pathMode && !focus && (!editorMode || !!second),
-    camRef, trackInput, next => onSaveBundle(next, recordMove(moves, bundle)));
+    camRef, fitScale, trackInput, next => onSaveBundle(next, recordMove(moves, bundle)));
   const canModifyMap = canEdit && !busy && !packed && !editorMode && !gesture.preview;
   function step(direction: Direction) {
     if (!canModifyMap || gesture.drag.current) return;
@@ -1158,7 +1157,9 @@ export default function Graph({
     const aspect = packed ? 0 : w / h;
     setPackAspect(aspect);
     // Frame the whole map where it will settle, while the groups move there.
-    if (!focus) glide(fit(extent(aspect ? shiftModel(live, packOffsets(live, aspect)) : live), [], w, h, 110));
+    if (focus) resetOverview();
+    const target = aspect ? shiftModel(live, packOffsets(live, aspect)) : live;
+    glide(fit(extent(target), [], w, h, 110), !!focus);
   }
 
   function deselect() {
@@ -1178,6 +1179,7 @@ export default function Graph({
   }
 
   function pick(id: string, shift = false) {
+    if (!shift) showDetails();
     if (shift && !pathMode) {
       if (busy || (editorMode && !second)) return;
       const [first, next] = toggleConcept(tag ? "" : chosen, second, id);
@@ -1228,6 +1230,7 @@ export default function Graph({
   }
 
   function exploreNode(nodeId: string, focusConcept = true) {
+    setPathMode(false);
     const entity = model.entityById.get(nodeId);
     if (entity?.kind === "group") {
       filterBy("@" + nodeId);
@@ -1236,23 +1239,17 @@ export default function Graph({
     }
   }
 
+  // Wait for the first fit so it cannot overwrite a jump from the notebook.
+  const priorSize = useRef<typeof size | undefined>(undefined);
+  const pendingSelection = useRef(initialSelection);
   useEffect(() => {
-    if (!initialSelection) return;
-    const entity = model.entityById.get(initialSelection.id);
-    if (!entity) return;
-    setPathMode(false);
-    setEditorMode(null);
-    if (entity.kind === "group") {
-      setTag("@" + entity.id);
-      isolate("");
-      choose("");
-    } else {
-      setTag("");
-      isolate("");
-      choose(entity.id);
-      arm(entity.id);
-    }
-  }, [initialSelection]);
+    const target = pendingSelection.current;
+    if (!target || !priorSize.current) return;
+    pendingSelection.current = null;
+    const entity = model.entityById.get(target.id);
+    if (entity?.kind === "group") filterBy("@" + entity.id, true);
+    else if (entity) open(entity.id, false);
+  }, [size, model]);
 
   function leaveFocus() {
     clearPair();
@@ -1271,6 +1268,7 @@ export default function Graph({
   }
 
   function open(id: string, local = true) {
+    showDetails();
     clearPair();
     if (local && !focus) previousView.current = { cam: camRef.current, id: chosen };
     // Entering, leaving or re-centering the focused view swaps the layout.
@@ -1293,12 +1291,8 @@ export default function Graph({
   }
 
   function zoomed(c: Camera, f: number, px: number, py: number): Camera {
-    const k = Math.max(0.075, Math.min(3.5, c.k * f));
-    return {
-      k,
-      x: px - ((px - c.x) * k) / c.k,
-      y: py - ((py - c.y) * k) / c.k,
-    };
+    const point = { x: px, y: py };
+    return zoomAt(c, f, point, point, fitScale);
   }
 
   function zoom(f: number, px = sizeRef.current.w / 2, py = sizeRef.current.h / 2) {
@@ -1312,7 +1306,6 @@ export default function Graph({
     glide(zoomed(glideTarget.current ?? camRef.current, f, w / 2, h / 2));
   }
 
-  const priorSize = useRef<typeof size | undefined>(undefined);
   const view = useRef({ focus, autoFocus, group, tag, tree });
   view.current = { focus, autoFocus, group, tag, tree };
 
@@ -1384,34 +1377,36 @@ export default function Graph({
       observer.disconnect();
       el.removeEventListener("wheel", wheel);
     };
-  }, [surface, mapModel]);
+  }, [surface, mapModel, fitScale]);
 
   const searchLimit = 200;
-  const lowerQuery = query.toLowerCase();
-  const searchIndex = useMemo(() => model.concepts.map(c => ({
+  const searchInput = useRef<HTMLInputElement>(null);
+  const lowerQuery = query.trim().toLowerCase();
+  const searchIndex = useMemo(() => [...model.entityById.values()].map(c => ({
     concept: c,
     name: c.name.toLowerCase(),
     text: [c.name, c.aliases.join(" "), c.groupName, c.definition,
       (tags[c.id] ?? []).map(t => formatTag(t, model)).join(" ")].join(" ").toLowerCase(),
   })), [model, tags]);
   const matches = useMemo(() => {
-    // Preserve dataset order within both ranks and stop once the menu is full of name hits.
-    const names = [], others = [];
+    // Exact names come first, then partial names and finally matches in supporting text.
+    const exact = [], names = [], others = [];
     if (!lowerQuery) return [];
     for (const { concept, name, text } of searchIndex) {
       if (!text.includes(lowerQuery)) continue;
-      if (name.includes(lowerQuery)) {
-        names.push(concept);
-        if (names.length === searchLimit) break;
+      if (name === lowerQuery) exact.push(concept);
+      else if (name.includes(lowerQuery)) {
+        if (names.length < searchLimit) names.push(concept);
       } else if (others.length < searchLimit) others.push(concept);
     }
-    return names.concat(others).slice(0, searchLimit);
+    return exact.concat(names, others).slice(0, searchLimit);
   }, [lowerQuery, searchIndex]);
 
   const journey = useJourney(
     model,
     tag ? "" : chosen,
     (id) => {
+      setPathMode(false);
       open(id);
       if (inspector.current) inspector.current.scrollTop = 0;
     },
@@ -1425,6 +1420,7 @@ export default function Graph({
   );
 
   function filterBy(t: string, zoom = autoFocus) {
+    showDetails();
     const wasFocused = !!focus;
     resetOverview();
     setTag(t);
@@ -1448,7 +1444,7 @@ export default function Graph({
     );
   }
 
-  function panelTop(label: string, groupId?: string) {
+  function panelTop(label: string, groupId?: string, actions?: ReactNode) {
     const destination =
       last &&
       (last.tag
@@ -1468,7 +1464,7 @@ export default function Graph({
             onClick={() => navigate("back")}
           />
         )}
-        <small className={cn(eyebrow, destination && "text-right")}>
+        <small className={cn(eyebrow, "min-w-0 flex-1")}>
           {tag || !groupId ? (
             label
           ) : (
@@ -1484,6 +1480,7 @@ export default function Graph({
             </Tooltip>
           )}
         </small>
+        {actions}
       </div>
     );
   }
@@ -1764,11 +1761,8 @@ export default function Graph({
     if (!selected) return null;
     return (
       <>
-        {panelTop(selected.groupName, selected.groupId)}
-        <div className="flex items-center justify-between gap-4">
-          <h2 className={heading}>{headingName(selected.id)}</h2>
-          {nodeActions(false)}
-        </div>
+        {panelTop(selected.groupName, selected.groupId, nodeActions(false))}
+        <h2 className={heading}>{headingName(selected.id)}</h2>
         {selected.definition.trim() ? (
           <p
             className={cn(
@@ -1968,13 +1962,10 @@ export default function Graph({
   function tagPanel(tag: string) {
     return (
       <>
-        {panelTop((selectedGroup ? "Group" : "Matching nodes") + " · " + tagged.length)}
-        <div className="flex items-center justify-between gap-4">
-          <h2 className={cn(heading, categoryHeading)}>
-            {selectedGroup ? headingName(selectedGroup.id, formatTag(tag, model)) : formatTag(tag, model)}
-          </h2>
-          {selectedGroup && nodeActions(true)}
-        </div>
+        {panelTop((selectedGroup ? "Group" : "Matching nodes") + " · " + tagged.length, undefined, selectedGroup && nodeActions(true))}
+        <h2 className={cn(heading, categoryHeading)}>
+          {selectedGroup ? headingName(selectedGroup.id, formatTag(tag, model)) : formatTag(tag, model)}
+        </h2>
         {selectedGroup?.definition && (
           <p className={cn(reading, "leading-normal")}>{selectedGroup.definition}</p>
         )}
@@ -2421,10 +2412,10 @@ export default function Graph({
   // Camera movement periodically re-renders Graph. These parts of the page do not
   // depend on the camera, the viewport size or the hovered concept, so they are built once
   // per change of everything else. Handlers inside read the camera and size through refs.
-  const stillDeps = [clipboard, onCopyNode, model, layout, bundle, canEdit, busy, moves, persist, userState, onUpdateUserState, saved, storageMode, autoFocus, onChangeAutoFocus, expanded, onChangeExpanded, connectionView, largeVisual, chosen, focus, group, query, tag, armed, pathMode, pathFrom, pathTo, pathDirectedOnly, editorMode, openRelations, connectionFilter, onlySelected, preview, tree, confirm, panelKey, accent, last];
+  const stillDeps = [questionsOpen, clipboard, onCopyNode, model, layout, bundle, canEdit, busy, moves, persist, userState, onUpdateUserState, saved, storageMode, autoFocus, onChangeAutoFocus, expanded, onChangeExpanded, connectionView, largeVisual, chosen, focus, group, query, tag, armed, pathMode, pathFrom, pathTo, pathDirectedOnly, editorMode, openRelations, connectionFilter, onlySelected, preview, tree, confirm, panelKey, accent, last];
   const mapControls = useMemo(() => (
     <>
-      <div className="pointer-events-auto col-span-full row-start-2 mx-auto flex w-full max-w-[540px] items-center gap-2 @[960px]:col-span-1 @[960px]:col-start-2 @[960px]:row-start-1">
+      <div className="pointer-events-auto col-span-full row-start-3 @[600px]:row-start-2 mx-auto flex w-full max-w-[540px] items-center gap-2 @[960px]:col-span-1 @[960px]:col-start-2 @[960px]:row-start-1">
         <div className="relative min-w-0 flex-1 rounded-xl bg-surface shadow-raised">
           <SearchIcon
             size={18}
@@ -2432,8 +2423,9 @@ export default function Graph({
             className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted"
           />
           <Combobox
-            aria-label="Search nodes"
-            placeholder="Nodes or #tags"
+            ref={searchInput}
+            aria-label="Search nodes and groups"
+            placeholder={pathMode ? (!pathFrom ? "Start" : "Destination") : "Search or #tag"}
             value={query}
             onChange={search}
             filter={false}
@@ -2445,40 +2437,50 @@ export default function Graph({
                 ? matches.map((c) => ({
                     value: c.id,
                     label: c.name,
-                    hint: query.startsWith("#")
+                    hint: lowerQuery.startsWith("#")
                       ? (tags[c.id] ?? [])
                           .map((t) => formatTag(t, model))
                           .filter((t) => t.startsWith(lowerQuery))
                           .join(" ")
-                      : c.groupName,
+                      : c.kind === "group" ? "Group" : c.groupName,
                   }))
                 : []
             }
-            onSelect={(o) => open(o.value)}
+            onSelect={({ value }) => {
+              search("");
+              if (pathMode) pick(value);
+              else exploreNode(value);
+            }}
             onKeyDown={(e) => {
               if (e.key === "Escape") search("");
             }}
-            className="m-0 block h-10 w-full cursor-text rounded-xl pl-9 text-base"
+            className={cn("m-0 block h-10 w-full cursor-text rounded-xl pl-9 text-base", query && "pr-9")}
             listClassName="max-h-[55vh] max-w-[calc(100vw-16px)]"
           />
+          {query && (
+            <IconButton icon={XIcon} label="Clear search" size="sm" variant="ghost"
+              className="absolute top-1.5 right-1.5"
+              onClick={() => { search(""); searchInput.current?.focus(); }} />
+          )}
         </div>
-        <select
+        <Select<ConnectionFilter>
           aria-label="Filter connections"
-          className="h-10 max-w-[46%] cursor-pointer shadow-raised rounded-control border border-line bg-surface px-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent"
+          size="lg"
+          className="w-32 max-w-[44%] text-sm shadow-raised"
           value={connectionFilter}
-          onChange={(event) => {
-            const next = event.target.value as ConnectionFilter;
+          options={[
+            { value: "all", label: "All links" },
+            { value: "concept", label: "Concepts" },
+            { value: "thing", label: "Things" },
+          ]}
+          onChange={(next) => {
             setConnectionFilter(next);
             peek("");
             if (focus) frame([...neighborhood(filterConnections(layout, next), focus).values()], 0, true);
           }}
-        >
-          <option value="all">Everything</option>
-          <option value="concept">Ontology</option>
-          <option value="thing">Knowledge Graph</option>
-        </select>
+        />
       </div>
-      <div className={cn(toolCluster, "pointer-events-auto col-start-2 row-start-1 justify-self-end @[960px]:col-start-3")} role="group" aria-label="Map controls">
+      <div className={cn(toolCluster, "pointer-events-auto col-start-1 row-start-2 max-w-full flex-wrap justify-between @max-[330px]:gap-0 @max-[330px]:[&_button]:size-7 @[600px]:col-start-2 @[600px]:row-start-1 @[600px]:justify-self-end @[960px]:col-start-3")} role="group" aria-label="Map controls">
         {canEdit && (
           <IconButton
             icon={PlusIcon}
@@ -2487,6 +2489,7 @@ export default function Graph({
             pressed={editorMode?.kind === "add-node"}
             disabled={packed}
             onClick={() => {
+              showDetails();
               setPathMode(false);
               setEditorMode({ kind: "add-node" });
             }}
@@ -2499,6 +2502,7 @@ export default function Graph({
             variant="ghost" tooltipSide="bottom"
             pressed={editorMode?.kind === "add-rel"}
             onClick={() => {
+              showDetails();
               setPathMode(false);
               setTag("");
               setEditorMode({
@@ -2516,6 +2520,7 @@ export default function Graph({
           pressed={pathMode}
           onClick={() => {
             setEditorMode(null);
+            showDetails();
             togglePathMode();
           }}
         />
@@ -2639,7 +2644,7 @@ export default function Graph({
             <div
               role="group"
               aria-label="Link direction key"
-              className={toolCluster}
+              className={cn(toolCluster, "@max-[300px]:hidden")}
             >
               <DirectionGlyph mode="none" color={accent} label="Plain line: an association without direction" />
               <DirectionGlyph mode="one" color={accent} label="Single arrow: a one-way relationship, read from source to target" />
@@ -2849,6 +2854,7 @@ export default function Graph({
             bundle={bundle}
             canEdit={canEdit}
             busy={busy}
+            open={questionsOpen}
             selectedQuestionId={selectedQuestionId}
             onSelectQuestion={setSelectedQuestionId}
             onClose={() => onChangeQuestionsOpen(false)}
@@ -2867,11 +2873,84 @@ export default function Graph({
           />
         }
       >
+        <div className="@container relative flex min-w-0 min-h-0 flex-col bg-canvas max-[881px]:col-start-1 max-[881px]:row-start-3">
+          <div className="pointer-events-none z-10 shrink-0 p-2 pb-0 @[600px]:absolute @[600px]:inset-x-3.5 @[600px]:top-3.5 @[600px]:p-0">
+            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-1.5 @[600px]:grid-cols-[1fr_auto] @[600px]:gap-2 @[960px]:grid-cols-[minmax(260px,1fr)_minmax(0,540px)_minmax(max-content,1fr)]">
+              <div className="col-start-1 row-start-1 flex flex-wrap gap-1 @[600px]:gap-2 [&>*]:pointer-events-auto">
+                <div className={toolCluster} role="group" aria-label="Questions pane">
+                  <div className="relative">
+                    <IconButton
+                      icon={CircleHelpIcon}
+                      label={questionsOpen ? "Hide questions" : "Show questions"}
+                      tooltip={
+                        openQuestionCount > 0
+                          ? `Questions (${openQuestionCount} open)`
+                          : "Questions"
+                      }
+                      tooltipSide="bottom"
+                      variant="ghost"
+                      pressed={questionsOpen}
+                      onClick={() => onChangeQuestionsOpen(!questionsOpen)}
+                    />
+                    {openQuestionCount > 0 && !questionsOpen && (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-0.5 right-0.5 size-2 rounded-full bg-warning"
+                      />
+                    )}
+                  </div>
+                </div>
+                {journey.start && <div className={toolCluster} role="group" aria-label="Guided tour">{journey.start}</div>}
+                <div className={toolCluster} role="group" aria-label="View history">
+                  <IconButton icon={ArrowLeftIcon} label="Back" tooltipSide="bottom" variant="ghost"
+                    disabled={navigationDisabled || !last} onClick={() => navigate("back")} />
+                  <IconButton icon={ArrowRightIcon} label="Forward" tooltipSide="bottom" variant="ghost"
+                    disabled={navigationDisabled || !history.forward.length} onClick={() => navigate("forward")} />
+                </div>
+                {canEdit && <div className={toolCluster} role="group" aria-label="Move history">
+                  <IconButton
+                    icon={UndoIcon}
+                    label="Undo move"
+                    tooltip="Undo move (Ctrl or ⌘ + Z)"
+                    tooltipSide="bottom"
+                    variant="ghost"
+                    disabled={!canModifyMap || !moves.undo.length}
+                    aria-keyshortcuts="Control+Z Meta+Z"
+                    onClick={() => step("undo")}
+                  />
+                  <IconButton
+                    icon={RedoIcon}
+                    label="Redo move"
+                    tooltip="Redo move (Ctrl or ⌘ + Shift + Z, or Ctrl + Y)"
+                    tooltipSide="bottom"
+                    variant="ghost"
+                    disabled={!canModifyMap || !moves.redo.length}
+                    aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
+                    onClick={() => step("redo")}
+                  />
+                </div>}
+                {canEdit && clipboard && (
+                  <div className={toolCluster}>
+                    <Button
+                      variant="ghost"
+                      title={editorMode ? "Save or cancel your edits before pasting" : "Paste “" + clipboard.name + "”"}
+                      aria-keyshortcuts="Control+V Meta+V"
+                      disabled={!canModifyMap}
+                      onClick={pasteSelection}
+                    >
+                      Paste
+                    </Button>
+                  </div>
+                )}
+              </div>
+              {mapControls}
+            </div>
+          </div>
         <div
           ref={bindSurface}
           className={cn(
             "space relative overflow-clip bg-[color-mix(in_srgb,var(--plane)_42%,var(--bg))]",
-            "min-h-0 max-[880px]:row-start-3",
+            "min-h-0 flex-1",
           )}
         >
           <div
@@ -3132,80 +3211,8 @@ export default function Graph({
               </motion.div>
             )}
           </AnimatePresence>
-          <div className="@container pointer-events-none absolute inset-x-3.5 top-3.5">
-            <div className="grid grid-cols-[1fr_auto] items-start gap-2 @[960px]:grid-cols-[minmax(160px,1fr)_minmax(0,540px)_minmax(max-content,1fr)]">
-              <div className="col-start-1 row-start-1 flex flex-wrap gap-2 [&>*]:pointer-events-auto">
-                <div className={toolCluster} role="group" aria-label="Questions pane">
-                  <div className="relative">
-                    <IconButton
-                      icon={CircleHelpIcon}
-                      label={questionsOpen ? "Hide questions" : "Show questions"}
-                      tooltip={
-                        openQuestionCount > 0
-                          ? `Questions (${openQuestionCount} open)`
-                          : "Questions"
-                      }
-                      tooltipSide="bottom"
-                      variant="ghost"
-                      pressed={questionsOpen}
-                      onClick={() => onChangeQuestionsOpen(!questionsOpen)}
-                    />
-                    {openQuestionCount > 0 && !questionsOpen && (
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute top-0.5 right-0.5 size-2 rounded-full bg-warning"
-                      />
-                    )}
-                  </div>
-                </div>
-                {journey.start && <div className={toolCluster} role="group" aria-label="Guided tour">{journey.start}</div>}
-                <div className={toolCluster} role="group" aria-label="View history">
-                  <IconButton icon={ArrowLeftIcon} label="Back" tooltipSide="bottom" variant="ghost"
-                    disabled={navigationDisabled || !last} onClick={() => navigate("back")} />
-                  <IconButton icon={ArrowRightIcon} label="Forward" tooltipSide="bottom" variant="ghost"
-                    disabled={navigationDisabled || !history.forward.length} onClick={() => navigate("forward")} />
-                </div>
-                {canEdit && <div className={toolCluster} role="group" aria-label="Move history">
-                  <IconButton
-                    icon={UndoIcon}
-                    label="Undo move"
-                    tooltip="Undo move (Ctrl or ⌘ + Z)"
-                    tooltipSide="bottom"
-                    variant="ghost"
-                    disabled={!canModifyMap || !moves.undo.length}
-                    aria-keyshortcuts="Control+Z Meta+Z"
-                    onClick={() => step("undo")}
-                  />
-                  <IconButton
-                    icon={RedoIcon}
-                    label="Redo move"
-                    tooltip="Redo move (Ctrl or ⌘ + Shift + Z, or Ctrl + Y)"
-                    tooltipSide="bottom"
-                    variant="ghost"
-                    disabled={!canModifyMap || !moves.redo.length}
-                    aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
-                    onClick={() => step("redo")}
-                  />
-                </div>}
-                {canEdit && clipboard && (
-                  <div className={toolCluster}>
-                    <Button
-                      variant="ghost"
-                      title={editorMode ? "Save or cancel your edits before pasting" : "Paste “" + clipboard.name + "”"}
-                      aria-keyshortcuts="Control+V Meta+V"
-                      disabled={!canModifyMap}
-                      onClick={pasteSelection}
-                    >
-                      Paste
-                    </Button>
-                  </div>
-                )}
-              </div>
-              {mapControls}
-            </div>
-          </div>
           <div className={cn(toolCluster, "absolute bottom-3.5 left-3.5")}>
-            <IconButton icon={ZoomOutIcon} label="Zoom out" variant="ghost" onClick={() => zoomStep(0.78)} />
+            <IconButton icon={ZoomOutIcon} label="Zoom out" variant="ghost" disabled={cam.k <= Math.min(0.075, fitScale)} onClick={() => zoomStep(1 / 1.28)} />
             <Tooltip content="Fit view" describe={false}>
               <button
                 type="button"
@@ -3232,9 +3239,9 @@ export default function Graph({
                 <span ref={camera.percentage}>{Math.round(cam.k * 100) + "%"}</span>
               </button>
             </Tooltip>
-            <IconButton icon={ZoomInIcon} label="Zoom in" variant="ghost" onClick={() => zoomStep(1.28)} />
+            <IconButton icon={ZoomInIcon} label="Zoom in" variant="ghost" disabled={cam.k >= 3.5} onClick={() => zoomStep(1.28)} />
           </div>
-          <div className="absolute right-3.5 bottom-3.5 flex flex-col items-end gap-2">
+          <div className="absolute right-2 bottom-3.5 flex flex-col items-end gap-2">
             <AnimatePresence>
               {(preview || busy) && (
                 <motion.div
@@ -3285,6 +3292,7 @@ export default function Graph({
             )}
           </AnimatePresence>
         </div>
+        </div>
         <div
           style={accentStyle}
           ref={inspector}
@@ -3296,7 +3304,7 @@ export default function Graph({
             folioTint,
             "bg-surface text-ink transition-[background-color] duration-300 motion-reduce:transition-none",
             "p-[clamp(18px,calc(var(--panel)*0.055),32px)]",
-            "min-h-0 max-[880px]:row-start-1",
+            "min-h-0 max-[881px]:row-start-1 max-[881px]:col-start-1",
           )}
         >
           <motion.div

@@ -138,7 +138,7 @@ export function useJourney(
           exit={{ height: 0, opacity: 0 }}
           transition={{ duration: 0.3, ease: fluid }}
         >
-          <div className="mb-3.5 flex flex-wrap items-center gap-5 rounded-[14px] border border-line bg-[color-mix(in_srgb,var(--mint)_5%,var(--plane))] px-[22px] py-4 text-base max-[880px]:gap-3">
+          <div className="mb-3.5 flex flex-wrap items-center gap-5 rounded-[14px] border border-line bg-[color-mix(in_srgb,var(--mint)_5%,var(--plane))] px-[22px] py-4 text-base max-[881px]:gap-3">
             <div className="min-w-[180px]">
               <div className="flex items-baseline justify-between gap-4">
                 <b className="font-semibold text-accent">

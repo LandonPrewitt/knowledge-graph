@@ -32,8 +32,8 @@ const sections: ReadonlyArray<{
 ];
 
 const meanings = [
-  { key: "concept", label: "Ontology (concept)", sample: "RLHF" },
-  { key: "thing", label: "Knowledge graph (thing)", sample: "Dataset" },
+  { key: "concept", label: "Concepts", sample: "Machine learning" },
+  { key: "thing", label: "Things", sample: "Ada Lovelace" },
 ] as const;
 
 const previewColor = "#438e87";
@@ -450,7 +450,7 @@ export function SettingsContent({
           </AnimatePresence>
         </div>
       </div>
-      <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-4">
+      <div className="sticky -bottom-5 z-10 -mx-5 -mb-5 mt-5 flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface px-5 py-3 max-[380px]:gap-1 max-[380px]:[&_button]:px-2">
         <Button variant="ghost" className="mr-auto" onClick={onReset}>
           Reset defaults
         </Button>

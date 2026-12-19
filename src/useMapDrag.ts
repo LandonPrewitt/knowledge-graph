@@ -16,16 +16,47 @@ type Gesture = {
 type Preview = { moving: Set<string>; delta: Point; target: string; guides: AlignmentGuide[] };
 type Event = PointerEvent<SVGSVGElement>;
 
+export function zoomAt(cam: Camera, factor: number, from: Point, to: Point, fitScale: number): Camera {
+  // A large map can already be smaller than the usual zoom floor when fitted.
+  const k = Math.max(Math.min(cam.k, 0.075, fitScale), Math.min(3.5, cam.k * factor));
+  return {
+    x: to.x - (from.x - cam.x) * k / cam.k,
+    y: to.y - (from.y - cam.y) * k / cam.k,
+    k,
+  };
+}
+
+function pinchGeometry(a: Point, b: Point, rect: DOMRect) {
+  return {
+    center: { x: (a.x + b.x) / 2 - rect.left, y: (a.y + b.y) / 2 - rect.top },
+    distance: Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)),
+  };
+}
+
 export function useMapDrag(
   model: GraphModel, bundle: DatasetBundle, enabled: boolean,
-  camera: { current: Camera }, pan: (cam: Camera) => void,
+  camera: { current: Camera }, fitScale: number, pan: (cam: Camera) => void,
   save: (bundle: DatasetBundle) => Promise<unknown>,
 ) {
   const drag = useRef<Gesture | null>(null);
+  const touches = useRef(new Map<number, Point>());
+  const pinch = useRef<ReturnType<typeof pinchGeometry> | null>(null);
   const [preview, show] = useState<Preview | null>(null);
 
   function start(e: Event) {
+    if (e.pointerType === "touch" && touches.current.size === 1 && drag.current) {
+      const first = touches.current.get(drag.current.pointer)!;
+      const second = { x: e.clientX, y: e.clientY };
+      touches.current.set(e.pointerId, second);
+      e.currentTarget.setPointerCapture(e.pointerId);
+      pinch.current = pinchGeometry(first, second, e.currentTarget.parentElement!.getBoundingClientRect());
+      // Cancel any node preview. Neither finger may commit a move after pinching.
+      drag.current = { ...drag.current, id: undefined, cam: camera.current, moved: true };
+      show(null);
+      return;
+    }
     if (e.button !== 0 || drag.current || !e.isPrimary) return;
+    if (e.pointerType === "touch") touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const node = (e.target as Element).closest("[data-concept],[data-cluster]");
     const id = enabled && node ? node.getAttribute("data-concept") ?? node.getAttribute("data-cluster") : null;
     drag.current = {
@@ -37,6 +68,15 @@ export function useMapDrag(
 
   function update(e: Event) {
     const d = drag.current;
+    if (touches.current.has(e.pointerId)) {
+      touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (d && pinch.current) {
+        const [a, b] = touches.current.values();
+        const next = pinchGeometry(a, b, e.currentTarget.parentElement!.getBoundingClientRect());
+        pan(zoomAt(d.cam, next.distance / pinch.current.distance, pinch.current.center, next.center, fitScale));
+        return;
+      }
+    }
     if (!d || d.pointer !== e.pointerId) return;
     const x = e.clientX - d.start.x, y = e.clientY - d.start.y;
     if (!d.moved && Math.hypot(x, y) <= 4) return;
@@ -61,13 +101,23 @@ export function useMapDrag(
     return next;
   }
 
+  function releasePinch(e: Event) {
+    if (!touches.current.delete(e.pointerId) || !pinch.current) return false;
+    pinch.current = null;
+    const [[pointer, start]] = touches.current;
+    drag.current = { pointer, start, cam: camera.current, moving: new Set(), moved: true };
+    return true;
+  }
+
   function cancel(e: Event) {
+    if (releasePinch(e)) return;
     if (drag.current?.pointer !== e.pointerId) return;
     drag.current = null;
     show(null);
   }
 
   function finish(e: Event) {
+    if (releasePinch(e)) return false;
     const d = drag.current;
     if (!d || d.pointer !== e.pointerId) return false;
     const result = update(e);
