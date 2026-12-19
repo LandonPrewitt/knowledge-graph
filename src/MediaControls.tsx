@@ -696,13 +696,13 @@ export function AttachmentsEditor({
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.88 }}
                   transition={fluid}
-                  className="group/att relative aspect-square overflow-hidden rounded-lg border border-line bg-canvas"
+                  className="group/att relative grid aspect-square place-items-center overflow-hidden rounded-lg border border-line bg-canvas p-1"
                 >
                   <img
                     src={attachmentUrl(slug, att.filename)}
                     alt={att.name ?? "Attachment"}
                     loading="lazy"
-                    className="size-full object-cover"
+                    className="size-full object-contain object-center"
                   />
                   <IconButton
                     icon={XIcon}
@@ -767,16 +767,23 @@ export function AttachmentsGallery({
             onClick={() => onOpen(idx)}
             aria-label={att.name ? `View ${att.name}` : `View attachment ${idx + 1}`}
             className={cn(
-              "group/thumb relative cursor-pointer overflow-hidden rounded-lg border border-line bg-canvas p-0 text-left transition",
+              "group/thumb relative grid w-full cursor-pointer place-items-center overflow-hidden rounded-lg border border-line bg-canvas transition",
               "hover:border-accent/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-              compact ? "aspect-square" : attachments.length === 1 ? "max-h-56" : "aspect-4/3",
+              compact
+                ? "aspect-square p-1"
+                : attachments.length === 1
+                  ? "max-h-60 p-2"
+                  : "aspect-4/3 p-1.5",
             )}
           >
             <img
               src={attachmentUrl(slug, att.filename)}
               alt={att.name ?? "Attachment"}
               loading="lazy"
-              className="size-full object-cover transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/thumb:scale-[1.03]"
+              className={cn(
+                "object-contain object-center transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/thumb:scale-[1.03]",
+                !compact && attachments.length === 1 ? "max-h-56 max-w-full" : "size-full",
+              )}
             />
           </button>
         </Tooltip>
