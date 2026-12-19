@@ -4,7 +4,19 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PreferencesSchema } from "../src/schema/user-state";
 import { choices, defaults } from "../src/schema/appearance";
-import { borderStroke, Decoration, outline, MeaningIcon, NodeFace, contrast, highlightNode } from "../src/NodeFace";
+import {
+  borderStroke,
+  Decoration,
+  dimmedOpacity,
+  edgeOpacity,
+  outline,
+  MeaningIcon,
+  NodeFace,
+  nodeOpacity,
+  contrast,
+  highlightNode,
+} from "../src/NodeFace";
+import { litContainers } from "../src/engine/spatial";
 import { AppearanceSettings, SettingsContent } from "../src/AppearanceSettings";
 
 test("focus views suppress automatic neighbor outlines but keep path highlights", () => {
@@ -12,6 +24,61 @@ test("focus views suppress automatic neighbor outlines but keep path highlights"
   assert.equal(highlightNode(true, true, true), true);
   assert.equal(highlightNode(false, true, false), true);
   assert.equal(highlightNode(false, false, false), false);
+});
+
+test("dimming dulls unrelated nodes and edges while keeping selected and connected items bright", () => {
+  const base = {
+    outside: false,
+    pathMode: false,
+    isOnPath: false,
+    hasTag: false,
+    questionHighlight: false,
+    isQuestionNode: false,
+    hasActive: true,
+    current: false,
+    isNeighbor: false,
+  };
+  assert.equal(nodeOpacity(base), dimmedOpacity.node);
+  assert.equal(nodeOpacity({ ...base, current: true }), 1);
+  assert.equal(nodeOpacity({ ...base, isNeighbor: true }), 1);
+  assert.equal(nodeOpacity({ ...base, hasActive: false }), 1);
+  assert.equal(nodeOpacity({ ...base, current: true, outside: true }), dimmedOpacity.node);
+  assert.equal(nodeOpacity({ ...base, pathMode: true }), dimmedOpacity.pathNode);
+  assert.equal(nodeOpacity({ ...base, pathMode: true, isOnPath: true }), 1);
+  assert.equal(nodeOpacity({ ...base, questionHighlight: true }), dimmedOpacity.node);
+  assert.equal(nodeOpacity({ ...base, questionHighlight: true, isQuestionNode: true }), 1);
+
+  assert.equal(edgeOpacity({ pathMode: false, tagOnly: false, lit: true, hasHighlight: true, sameGroup: true }), 0.9);
+  assert.equal(edgeOpacity({ pathMode: false, tagOnly: false, lit: false, hasHighlight: true, sameGroup: true }), dimmedOpacity.edgeSameGroup);
+  assert.equal(edgeOpacity({ pathMode: false, tagOnly: false, lit: false, hasHighlight: true, sameGroup: false }), dimmedOpacity.edgeCrossGroup);
+  assert.equal(edgeOpacity({ pathMode: false, tagOnly: false, lit: false, hasHighlight: false, sameGroup: true }), 0.29);
+  assert.equal(edgeOpacity({ pathMode: false, tagOnly: false, lit: false, hasHighlight: false, sameGroup: false }), 0.13);
+});
+
+test("litContainers keeps ancestors and selected subtrees undimmed without lighting sibling groups", () => {
+  const groups = [
+    {
+      id: "arch",
+      name: "Model architecture",
+      subgroups: [
+        {
+          id: "attn",
+          name: "Attention mechanics",
+          subgroups: [
+            { id: "match", name: "Matching & content" },
+            { id: "rules", name: "Rules & variants" },
+          ],
+        },
+        { id: "blocks", name: "Transformer blocks" },
+      ],
+    },
+    { id: "eff", name: "Efficiency", subgroups: [{ id: "comp", name: "Compression" }] },
+  ];
+  assert.deepEqual([...litContainers(groups, ["match"])].sort(), ["arch", "attn", "match"]);
+  assert.deepEqual(
+    [...litContainers(groups, [], "attn")].sort(),
+    ["arch", "attn", "match", "rules"],
+  );
 });
 
 test("legacy preferences inherit paired icons and textures without overriding group colors", () => {

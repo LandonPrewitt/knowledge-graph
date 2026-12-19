@@ -29,6 +29,27 @@ export function members(model: GraphModel, id: string) {
   return result;
 }
 
+/** Group and subgroup IDs that stay undimmed for the current highlighted items. */
+export function litContainers(groups: Group[], litIds: Iterable<string>, selectedGroupId = "") {
+  const tree = groupTree(groups);
+  const lit = new Set<string>();
+  const addAncestors = (id: string) => {
+    for (let cur = id; cur && !lit.has(cur); cur = tree.get(cur)?.parent ?? "") lit.add(cur);
+  };
+  if (selectedGroupId && tree.has(selectedGroupId)) {
+    lit.add(selectedGroupId);
+    for (const [id, entry] of tree) {
+      if (lit.has(entry.parent)) lit.add(id);
+    }
+    const parent = tree.get(selectedGroupId)?.parent;
+    if (parent) addAncestors(parent);
+  }
+  for (const id of litIds) {
+    if (tree.has(id)) addAncestors(id);
+  }
+  return lit;
+}
+
 export function dropTarget(model: GraphModel, moving: Set<string>, p: Point) {
   return [...model.containers].reverse().find(box =>
     !moving.has(box.id) && Math.abs(box.center.x - p.x) <= box.width / 2 &&

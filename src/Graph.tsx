@@ -1,7 +1,7 @@
 import { convertNode, hasChildren, previewNode, type NodePreview } from "./engine/nodePreview";
 import { viewHistory } from "./engine/viewHistory";
 import { AppearanceSettings } from "./AppearanceSettings";
-import { MeaningIcon, NodeFace, Decoration, TextureDefs, borderStroke, highlightNode, outline } from "./NodeFace";
+import { MeaningIcon, NodeFace, Decoration, TextureDefs, borderStroke, dimmedOpacity, edgeOpacity, highlightNode, nodeOpacity, outline } from "./NodeFace";
 import type { Appearance } from "./schema/appearance";
 import { doubleClickTarget, toggleConcept } from "./engine/selection";
 import { copyNode, pasteNode, type NodeClipboard } from "./engine/clipboard";
@@ -22,7 +22,7 @@ import { flushSync } from "react-dom";
 import { useMapDrag } from "./useMapDrag";
 import { useTween } from "./useTween";
 import { packOffsets, shiftModel } from "./engine/packGroups";
-import { pin, place, placeNewNode, settleEdit } from "./engine/spatial";
+import { litContainers, pin, place, placeNewNode, settleEdit } from "./engine/spatial";
 import { Branches, EditTags, useCategories } from "./Categories";
 import {
   AddQaNoteForm,
@@ -143,15 +143,15 @@ const meta = "font-mono text-sm text-muted";
 // Map element classes, built once: the map renders them for every node on every frame.
 const boxRectClass =
   "cursor-pointer transition-[x,y,width,height,fill-opacity,stroke-opacity,stroke-width,stroke] duration-[220ms] ease-out motion-reduce:transition-none";
-const boxClassDragging = "transition-opacity duration-300 ease-fluid";
+const boxClassDragging = "transition-[opacity,filter] duration-300 ease-fluid";
 const boxClass =
-  "transition-[opacity,transform] duration-[220ms] ease-out motion-reduce:transition-opacity";
-// How faded a node or group is when its kind is outside the chosen connection filter.
-const outsideOpacity = 0.2;
-const nodeClass = "group/node cursor-pointer outline-none hover:opacity-100 focus-visible:opacity-100 ";
-const nodeClassStill = nodeClass + "transition-opacity duration-150 ease-out";
+  "transition-[opacity,filter,transform] duration-[220ms] ease-out motion-reduce:transition-[opacity,filter]";
+const dimmedFilter = "grayscale-75";
+const nodeClass =
+  "group/node cursor-pointer outline-none hover:opacity-100 hover:grayscale-0 focus-visible:opacity-100 focus-visible:grayscale-0 ";
+const nodeClassStill = nodeClass + "transition-[opacity,filter] duration-150 ease-out";
 const nodeClassMoving =
-  nodeClass + "transition-[opacity,transform] duration-[220ms] ease-out motion-reduce:transition-opacity";
+  nodeClass + "transition-[opacity,filter,transform] duration-[220ms] ease-out motion-reduce:transition-[opacity,filter]";
 // Map and toolbar heights: the map and the panel share the space under the header.
 const paneHeight = "h-[max(510px,calc(100dvh-275px))]";
 const paneHeightTall = "min-[881px]:h-[max(510px,calc(100dvh-402px))]";
@@ -1998,6 +1998,42 @@ export default function Graph({
   const hovered = hover ? model.conceptById.get(hover) : undefined;
   const hoveredPoint = hovered ? coords.get(hovered.id) : undefined;
   const edgeKeys = new Map<string, number>();
+  const hasHighlight = pathMode || !!tag || questionHighlightOn || !!active;
+  const activeContainers = !focus && !preview && hasHighlight
+    ? litContainers(
+        display.subject.groups,
+        [
+          ...(pathMode
+            ? pathNodeSet
+            : questionHighlightOn
+              ? [...questionNodeSet, ...(active ? [active] : [])]
+              : [...neighbors, ...(active ? [active] : []), ...(second ? [second] : [])]),
+          ...display.concepts.flatMap((c) => {
+            const isOnPath = pathMode && pathNodeSet.has(c.id);
+            const isQuestionNode = questionHighlightOn && questionNodeSet.has(c.id);
+            const isNeighbor = neighbors.has(c.id);
+            const current = pathMode
+              ? isOnPath
+              : tag
+                ? display.matchesTag(tree, c.id, tag)
+                : c.id === active || c.id === second;
+            const opacity = nodeOpacity({
+              outside: outsideFilter(c.meaning, connectionFilter),
+              pathMode,
+              isOnPath,
+              hasTag: !!tag,
+              questionHighlight: questionHighlightOn,
+              isQuestionNode,
+              hasActive: !!active,
+              current,
+              isNeighbor,
+            });
+            return opacity === 1 ? c.groupPathIds : [];
+          }),
+        ],
+        selectedGroupId,
+      )
+    : null;
   const contextAction = tag
     ? { key: "clear", icon: XIcon, label: tag.startsWith("@") ? "Clear group" : "Clear tag" }
     : focus
@@ -2654,12 +2690,15 @@ export default function Graph({
                     (pathMode && pathNodeSet.has(box.id));
                   const isNeighborBox = neighbors.has(box.id);
                   const moving = packMoving || preview?.moving.has(box.id);
+                  const outside = outsideFilter(meaning, connectionFilter);
+                  const boxDimmed = outside || (activeContainers !== null && !activeContainers.has(box.id));
+                  const boxOpacity = outside ? dimmedOpacity.node : boxDimmed ? dimmedOpacity.group : 1;
                   return (
                     <g
                       key={box.id}
-                      className={moving ? boxClassDragging : boxClass}
+                      className={cn(moving ? boxClassDragging : boxClass, boxDimmed && dimmedFilter)}
                       style={{ transform: `translate(${center.x}px, ${center.y}px)` }}
-                      opacity={outsideFilter(meaning, connectionFilter) ? outsideOpacity : 1}
+                      opacity={boxOpacity}
                     >
                       <path
                         data-cluster={box.id}
@@ -2841,19 +2880,13 @@ export default function Graph({
                           strokeDasharray={
                             direction === "none" ? "6 5" : undefined
                           }
-                          opacity={
-                            pathMode
-                              ? lit
-                                ? 0.96
-                                : 0.06
-                              : tag && !selectedGroupId
-                                ? 0.07
-                                : lit
-                                  ? 0.9
-                                  : fromEntity?.groupId === toEntity?.groupId
-                                    ? 0.29
-                                    : 0.13
-                          }
+                          opacity={edgeOpacity({
+                            pathMode,
+                            tagOnly: !!tag && !selectedGroupId,
+                            lit,
+                            hasHighlight: !!active || questionHighlightOn,
+                            sameGroup: fromEntity?.groupId === toEntity?.groupId,
+                          })}
                           markerStart={direction === "both" ? marker : undefined}
                           markerEnd={direction === "none" ? undefined : marker}
                           className="transition-[opacity,stroke,stroke-width] duration-300 ease-fluid starting:opacity-0"
@@ -2955,35 +2988,32 @@ export default function Graph({
                   : tag
                     ? display.matchesTag(tree, c.id, tag)
                     : c.id === active || c.id === second;
+                const opacity = nodeOpacity({
+                  outside: outsideFilter(c.meaning, connectionFilter),
+                  pathMode,
+                  isOnPath,
+                  hasTag: !!tag,
+                  questionHighlight: questionHighlightOn,
+                  isQuestionNode,
+                  hasActive: !!active,
+                  current,
+                  isNeighbor,
+                });
+                const dimmed = opacity < 1;
                 return (
                   <g
                     key={c.id}
-                    className={focus || packMoving || preview?.moving.has(c.id) ? nodeClassStill : nodeClassMoving}
+                    className={cn(
+                      focus || packMoving || preview?.moving.has(c.id) ? nodeClassStill : nodeClassMoving,
+                      dimmed && dimmedFilter,
+                    )}
                     style={{ transform: `translate(${p.x}px, ${p.y}px)` }}
                     onPointerEnter={() => peek(c.id)}
                     onPointerLeave={() => peek("")}
                     role="button"
                     tabIndex={0}
                     aria-label={c.name}
-                    opacity={
-                      outsideFilter(c.meaning, connectionFilter)
-                        ? outsideOpacity
-                        : pathMode
-                          ? isOnPath
-                            ? 1
-                            : 0.18
-                          : tag
-                            ? current || isNeighbor
-                              ? 1
-                              : 0.2
-                            : questionHighlightOn
-                              ? isQuestionNode || current
-                                ? 1
-                                : 0.28
-                              : !active || current || isNeighbor
-                                ? 1
-                                : 0.31
-                    }
+                    opacity={opacity}
                     aria-pressed={!pathMode && !tag && (c.id === chosen || c.id === second)}
                     data-concept={c.id}
                     onKeyDown={(e) => {

@@ -195,6 +195,63 @@ export function highlightNode(inFocusView: boolean, isNeighbor: boolean, isOnPat
   return isOnPath || (!inFocusView && isNeighbor);
 }
 
+// Shared opacity levels for dimmed map items unrelated to the active selection or filter.
+export const dimmedOpacity = {
+  node: 0.2,
+  pathNode: 0.16,
+  group: 0.42,
+  edgeSameGroup: 0.14,
+  edgeCrossGroup: 0.07,
+} as const;
+
+export function nodeOpacity({
+  outside,
+  pathMode,
+  isOnPath,
+  hasTag,
+  questionHighlight,
+  isQuestionNode,
+  hasActive,
+  current,
+  isNeighbor,
+}: {
+  outside: boolean;
+  pathMode: boolean;
+  isOnPath: boolean;
+  hasTag: boolean;
+  questionHighlight: boolean;
+  isQuestionNode: boolean;
+  hasActive: boolean;
+  current: boolean;
+  isNeighbor: boolean;
+}) {
+  if (outside) return dimmedOpacity.node;
+  if (pathMode) return isOnPath ? 1 : dimmedOpacity.pathNode;
+  if (hasTag) return current || isNeighbor ? 1 : dimmedOpacity.node;
+  if (questionHighlight) return isQuestionNode || current ? 1 : dimmedOpacity.node;
+  return !hasActive || current || isNeighbor ? 1 : dimmedOpacity.node;
+}
+
+export function edgeOpacity({
+  pathMode,
+  tagOnly,
+  lit,
+  hasHighlight,
+  sameGroup,
+}: {
+  pathMode: boolean;
+  tagOnly: boolean;
+  lit: boolean;
+  hasHighlight: boolean;
+  sameGroup: boolean;
+}) {
+  if (pathMode) return lit ? 0.96 : 0.06;
+  if (tagOnly) return 0.07;
+  if (lit) return 0.9;
+  if (hasHighlight) return sameGroup ? dimmedOpacity.edgeSameGroup : dimmedOpacity.edgeCrossGroup;
+  return sameGroup ? 0.29 : 0.13;
+}
+
 export const NodeFace = memo(function NodeFace({
   style,
   meaning,
