@@ -130,11 +130,10 @@ async function scanGraphDir(
   const entries = await fs.readdir(baseDir, { withFileTypes: true });
   const results: GraphSummary[] = [];
 
-  for (const entry of entries) {
-    if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
+  async function summary(entry: typeof entries[number]): Promise<GraphSummary | undefined> {
+    if (!entry.isDirectory() || entry.name.startsWith(".")) return;
     const dir = path.join(baseDir, entry.name);
     const subjectPath = path.join(dir, "subject.json");
-    if (!(await exists(subjectPath))) continue;
     try {
       const subject = SubjectSchema.parse(await readJsonFile(subjectPath));
       let conceptCount: number | undefined;
@@ -145,43 +144,40 @@ async function scanGraphDir(
           conceptCount = (c as { concepts: unknown[] }).concepts.length;
         }
       }
-      results.push({
+      return {
         slug: subject.slug,
         title: subject.title,
         subtitle: subject.subtitle,
         source,
         groupCount: subject.groups.length,
         conceptCount,
-      });
+      };
     } catch {
       // Skip malformed directories in listing; CLI validator reports details
     }
+  }
+  // Bound concurrent reads of potentially large concepts files and retain directory order.
+  for (let i = 0; i < entries.length; i += 8) {
+    const batch = await Promise.all(entries.slice(i, i + 8).map(summary));
+    for (const item of batch) if (item) results.push(item);
   }
   return results.sort((a, b) => a.title.localeCompare(b.title));
 }
 
 async function loadBundleFromDir(dir: string): Promise<DatasetBundle> {
-  const subject = SubjectSchema.parse(await readJsonFile(path.join(dir, "subject.json")));
-  const concepts = ConceptsFileSchema.parse(await readJsonFile(path.join(dir, "concepts.json")));
-  const relationships = RelationshipsFileSchema.parse(
-    await readJsonFile(path.join(dir, "relationships.json")),
-  );
-  const taxonomy = TaxonomyFileSchema.parse(await readJsonFile(path.join(dir, "taxonomy.json")));
-
-  const lpPath = path.join(dir, "learning-path.json");
-  const learningPath = (await exists(lpPath))
-    ? LearningPathFileSchema.parse(await readJsonFile(lpPath))
-    : undefined;
-
-  const layoutPath = path.join(dir, "layout.json");
-  const layout = (await exists(layoutPath))
-    ? LayoutFileSchema.parse(await readJsonFile(layoutPath))
-    : undefined;
-
-  const questionsPath = path.join(dir, "questions.json");
-  const questions = (await exists(questionsPath))
-    ? QuestionsFileSchema.parse(await readJsonFile(questionsPath))
-    : undefined;
+  const read = (file: string) => readJsonFile(path.join(dir, file));
+  async function optional<T>(file: string, schema: { parse(data: unknown): T }) {
+    return await exists(path.join(dir, file)) ? schema.parse(await read(file)) : undefined;
+  }
+  const [subject, concepts, relationships, taxonomy, learningPath, layout, questions] = await Promise.all([
+    read("subject.json").then(data => SubjectSchema.parse(data)),
+    read("concepts.json").then(data => ConceptsFileSchema.parse(data)),
+    read("relationships.json").then(data => RelationshipsFileSchema.parse(data)),
+    read("taxonomy.json").then(data => TaxonomyFileSchema.parse(data)),
+    optional("learning-path.json", LearningPathFileSchema),
+    optional("layout.json", LayoutFileSchema),
+    optional("questions.json", QuestionsFileSchema),
+  ]);
 
   return { subject, concepts, relationships, taxonomy, learningPath, layout, questions };
 }

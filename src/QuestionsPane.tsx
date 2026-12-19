@@ -20,7 +20,7 @@ import {
   attachNodeToQuestionInBundle,
   updateConceptDefinitionInBundle,
   updateQuestionInBundle,
-  type MatchableEntity,
+  QuestionMatcher,
 } from "./engine/questions";
 import { ArrowRightIcon } from "./components/icons/arrow-right";
 import { CheckIcon } from "./components/icons/check";
@@ -96,7 +96,7 @@ function AnnotatedText({
   className,
 }: {
   text: string;
-  entities: MatchableEntity[];
+  entities: QuestionMatcher;
   excludedIds: ReadonlySet<string>;
   entityById: Map<string, GraphEntity>;
   onJumpToEntity: (id: string) => void;
@@ -463,15 +463,7 @@ export function QuestionsPane({
   const [draftExtractMode, setDraftExtractMode] = useState<ExtractMode>(null);
   const [savingDraft, setSavingDraft] = useState(false);
 
-  const entities = useMemo<MatchableEntity[]>(
-    () =>
-      [...model.entityById.values()].map((e) => ({
-        id: e.id,
-        name: e.name,
-        aliases: e.aliases,
-      })),
-    [model.entityById],
-  );
+  const entities = useMemo(() => new QuestionMatcher(model.entityById.values()), [model.entityById]);
   const validIds = useMemo(() => new Set(model.entityById.keys()), [model.entityById]);
 
   const draftAffiliatedIds = useMemo(
@@ -837,7 +829,7 @@ function QuestionItem({
   onToggleSelect: () => void;
   model: GraphModel;
   bundle: DatasetBundle;
-  entities: MatchableEntity[];
+  entities: QuestionMatcher;
   validIds: ReadonlySet<string>;
   canEdit: boolean;
   busy: boolean;

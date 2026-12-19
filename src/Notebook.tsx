@@ -175,25 +175,11 @@ export function Notebook({
     return { total: entries.length, qa, note };
   }, [entries]);
 
-  const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const filtered = entries.filter((e) => {
-      if (filter === "qa" && e.kind === "note") return false;
-      if (filter === "note" && e.kind !== "note") return false;
-      if (!q) return true;
-      const haystack =
-        e.kind === "question"
-          ? `${e.entities.map((ent) => ent.name).join(" ")} ${e.question.prompt} ${e.question.answer ?? ""}`
-          : e.kind === "qa"
-            ? `${e.entity.name} ${e.entity.groupName} ${e.prompt} ${e.answer}`
-            : `${e.entity.name} ${e.entity.groupName} ${e.text}`;
-      return haystack.toLowerCase().includes(q);
-    });
-
+  const sorted = useMemo(() => {
     const entryName = (e: NotebookEntry) =>
       e.kind === "question" ? e.primaryName : e.entity.name;
 
-    return [...filtered].sort((a, b) => {
+    return [...entries].sort((a, b) => {
       if (sortBy === "newest") {
         return b.timeMs - a.timeMs || entryName(a).localeCompare(entryName(b));
       }
@@ -202,7 +188,26 @@ export function Notebook({
       }
       return entryName(a).localeCompare(entryName(b)) || b.timeMs - a.timeMs;
     });
-  }, [entries, filter, query, sortBy]);
+  }, [entries, sortBy]);
+
+  const searchText = useMemo(() => new Map(entries.map(e => {
+    const haystack =
+      e.kind === "question"
+        ? `${e.entities.map((ent) => ent.name).join(" ")} ${e.question.prompt} ${e.question.answer ?? ""}`
+        : e.kind === "qa"
+          ? `${e.entity.name} ${e.entity.groupName} ${e.prompt} ${e.answer}`
+          : `${e.entity.name} ${e.entity.groupName} ${e.text}`;
+    return [e, haystack.toLowerCase()] as const;
+  })), [entries]);
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return sorted.filter(e => {
+      if (filter === "qa" && e.kind === "note") return false;
+      if (filter === "note" && e.kind !== "note") return false;
+      return !q || searchText.get(e)!.includes(q);
+    });
+  }, [sorted, filter, query, searchText]);
 
   const searchIcon = useRef<AnimatedIconHandle>(null);
 

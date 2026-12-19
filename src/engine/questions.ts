@@ -24,39 +24,42 @@ function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/**
- * Finds non-overlapping matches of existing node names and aliases inside text,
- * preferring longer phrases first and returning matches ordered by position.
- */
+// Build once for the questions pane so typing only scans the current text.
+export class QuestionMatcher {
+  readonly terms: { entityId: string; phrase: string; pattern: RegExp }[] = [];
+
+  constructor(entities: Iterable<MatchableEntity>) {
+    const seen = new Set<string>();
+    for (const entity of entities) {
+      for (const raw of [entity.name, ...entity.aliases]) {
+        const phrase = raw.trim();
+        if (phrase.length < 2) continue;
+        const key = entity.id + "\0" + phrase.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        this.terms.push({
+          entityId: entity.id,
+          phrase,
+          pattern: new RegExp("(?<![\\p{L}\\p{N}])" + escapeRegExp(phrase) + "(?![\\p{L}\\p{N}])", "giu"),
+        });
+      }
+    }
+    this.terms.sort((a, b) => b.phrase.length - a.phrase.length);
+  }
+}
+
+/** Prefer longer non-overlapping phrases and return matches in reading order. */
 export function findMatchingTextRanges(
   text: string,
-  entities: Iterable<MatchableEntity>,
+  entities: Iterable<MatchableEntity> | QuestionMatcher,
   excludedIds?: ReadonlySet<string>,
 ): TextMatch[] {
   if (!text.trim()) return [];
-  const terms: { phrase: string; entityId: string }[] = [];
-  const seenKey = new Set<string>();
-
-  for (const entity of entities) {
-    if (excludedIds?.has(entity.id)) continue;
-    for (const raw of [entity.name, ...entity.aliases]) {
-      const phrase = raw.trim();
-      if (phrase.length < 2) continue;
-      const key = `${entity.id}\0${phrase.toLowerCase()}`;
-      if (seenKey.has(key)) continue;
-      seenKey.add(key);
-      terms.push({ phrase, entityId: entity.id });
-    }
-  }
-
-  terms.sort((a, b) => b.phrase.length - a.phrase.length);
-
+  const matcher = entities instanceof QuestionMatcher ? entities : new QuestionMatcher(entities);
   const matches: TextMatch[] = [];
-  for (const { phrase, entityId } of terms) {
-    const re = new RegExp(
-      `(?<![\\p{L}\\p{N}])${escapeRegExp(phrase)}(?![\\p{L}\\p{N}])`,
-      "giu",
-    );
+  for (const { entityId, pattern: re } of matcher.terms) {
+    if (excludedIds?.has(entityId)) continue;
+    re.lastIndex = 0;
     let m: RegExpExecArray | null;
     while ((m = re.exec(text)) !== null) {
       const start = m.index;
@@ -73,7 +76,7 @@ export function findMatchingTextRanges(
 
 export function detectMatchingNodeIds(
   text: string,
-  entities: Iterable<MatchableEntity>,
+  entities: Iterable<MatchableEntity> | QuestionMatcher,
   excludedIds?: ReadonlySet<string>,
 ): string[] {
   const seen = new Set<string>();
@@ -115,7 +118,7 @@ export function computeAffiliatedNodeIds({
   answer?: string;
   manualNodeIds?: string[];
   unlinkedNodeIds?: string[];
-  entities: Iterable<MatchableEntity>;
+  entities: Iterable<MatchableEntity> | QuestionMatcher;
   validIds?: ReadonlySet<string>;
 }): string[] {
   const unlinked = new Set(unlinkedNodeIds);

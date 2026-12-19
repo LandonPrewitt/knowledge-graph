@@ -68,7 +68,9 @@ npm run dev
 
 ### Measuring map responsiveness
 
-The app loads the ELK layout engine only when opening a map that needs automatic layout. Pan and zoom move a padded SVG immediately. React refreshes visible nodes, label sizes and arrows as the view moves beyond the padding, changes scale substantially or comes to rest.
+The local server reads each map's files in parallel and lists maps in batches of eight. The browser downloads the bundled demo only when it needs the static fallback and loads the ELK layout engine only for automatic layout.
+
+Pan and zoom move a padded SVG immediately. React refreshes visible nodes, label sizes and arrows as the view moves beyond the padding, changes scale substantially or comes to rest. Questions reuse name and alias patterns while you type, and notebook searches reuse sorted entries and searchable text.
 
 With the demo freshly loaded in an isolated Playwright CLI session, run `playwright-cli run-code --filename=scripts/benchmark-camera.js` in that session. Use the same browser, viewport and build for both runs. The script alternates small wheel events, discards six warmups, measures 60 updates and checks for zoom drift. It reports time to update the DOM transform and time between animation frames in milliseconds. Neither measures physical display latency.
 
